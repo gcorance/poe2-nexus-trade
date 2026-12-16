@@ -84,7 +84,7 @@
     [/^([\d.]+)%\s+reduced\s+Charges\s+per\s+Use$/i, (m) => `每次使用消耗充能降低 ${m[1]}%`]
   ];
 
-  const ITEM_HEADER_SEL = '.item-popup__header-line, .itemHeader, .itemName, .typeLine, .item-popup .name';
+  const ITEM_HEADER_SEL = '.item-popup__header-line, .itemHeader, .itemName, .typeLine, .item-popup .name, [class*="history"] a, [class*="history"] span, .history-row';
   const ITEM_MOD_SEL = '.item-mod, .explicitMod, .implicitMod, .enchantMod, .fracturedMod, .runeMod, .desecratedMod, .craftedMod, .lc.s[data-field], [data-field]';
   const ITEM_CARD_SEL = '.item-popup, .itemBoxContent, .resultset .row, .middle';
 
@@ -242,6 +242,17 @@
     }
 
     _matchDynamicPatterns(trimmed, i18n) {
+      // Merchant History combined line: "Sold: <Item Name> For:" or "Bought: <Item Name> For:"
+      const mh = /^(Sold|Bought)\s*:\s*(.+?)(?:\s+For\s*:?)?$/i.exec(trimmed);
+      if (mh) {
+        const verb = mh[1].toLowerCase() === 'sold' ? '售出' : '购入';
+        const hasFor = /\s+For\s*:?$/i.test(trimmed);
+        const itemPart = mh[2].trim();
+        const itemZh = i18n.translateName(itemPart) || itemPart;
+        const out = `${verb}: ${itemZh}${hasFor ? ' 成交价:' : ''}`;
+        return i18n.lang === 'zh-TW' ? i18n.toTraditional(out) : out;
+      }
+
       // POE2 Rune / Soul Core prefix: "Martial Weapon: ..." / "Wand or Staff: ..." / "Armour: ..."
       const mw = /^(Martial Weapon|Wand or Staff|Armour)\s*:\s*(.+)$/i.exec(trimmed);
       if (mw) {

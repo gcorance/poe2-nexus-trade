@@ -175,7 +175,7 @@
         if (dictState.ready && dictState.lang !== 'en') {
           const data = await resp.clone().json();
           if (url.includes('/data/stats')) translateStatsData(data);
-          else if (url.includes('/data/items')) translateItemsData(data);
+          else if (url.includes('/data/items')) { const uq = extractUniquesFromItemsData(data); if (uq.length) emit('ITEMS_DATA_CAPTURED', { uniques: uq }); translateItemsData(data); }
           else if (url.includes('/data/filters')) translateFiltersData(data);
           else if (url.includes('/data/static')) translateStaticData(data);
           const headers = new Headers(resp.headers);
@@ -272,7 +272,7 @@
             try {
               const data = JSON.parse(raw);
               if (url.includes('/data/stats')) translateStatsData(data);
-              else if (url.includes('/data/items')) translateItemsData(data);
+              else if (url.includes('/data/items')) { const uq = extractUniquesFromItemsData(data); if (uq.length) emit('ITEMS_DATA_CAPTURED', { uniques: uq }); translateItemsData(data); }
               else if (url.includes('/data/filters')) translateFiltersData(data);
               else if (url.includes('/data/static')) translateStaticData(data);
               cachedTranslated = JSON.stringify(data);
@@ -379,6 +379,53 @@
     return { ok: true };
   }
 
+  function extractUniquesFromItemsData(data) {
+    if (!data || !Array.isArray(data.result)) return [];
+    const out = [];
+    for (let i = 0; i < data.result.length; i++) {
+      const grp = data.result[i];
+      if (!grp || !Array.isArray(grp.entries)) continue;
+      const catId = String(grp.id || '').toLowerCase();
+      for (let j = 0; j < grp.entries.length; j++) {
+        const it = grp.entries[j];
+        if (!it || !it.flags || !it.flags.unique || !it.name) continue;
+        out.push({
+          en: String(it.name),
+          base: String(it.type || ''),
+          catId
+        });
+      }
+    }
+    return out;
+  }
+
+  function setUniqueInStore({ nameEn, baseEn, autoSearch = false }) {
+    const store = getVuexStore();
+    const q = getPersistentQuery();
+    if (!store || !q) return { ok: false };
+    try {
+      store.commit('setName', nameEn || null);
+    } catch (_) {
+      q.name = nameEn || undefined;
+    }
+    try {
+      store.commit('setType', baseEn || null);
+    } catch (_) {
+      q.type = baseEn || undefined;
+    }
+    try {
+      store.commit('setPropertyFilter', {
+        group: 'type_filters',
+        index: 'rarity',
+        value: { option: 'unique' }
+      });
+    } catch (_) {}
+    if (autoSearch) {
+      setTimeout(() => triggerSearchClick(), 80);
+    }
+    return { ok: true };
+  }
+
   function setBaseTypeInStore({ baseEn }) {
     const store = getVuexStore();
     const q = getPersistentQuery();
@@ -424,6 +471,24 @@
       if (dictReadyResolve) { dictReadyResolve(); dictReadyResolve = null; }
       if (payload.clearCache) clearTrade2LsCache();
       emit('DICT_ACK', { reqId, ready: true, statsCount: dictState.statById.size });
+      return;
+    }
+
+    if (type === 'SET_UNIQUE_QUERY') {
+      const res = setUniqueInStore(payload || {});
+      emit('CMD_ACK', { reqId, ...res });
+      return;
+    }
+
+    if (type === 'FETCH_ITEMS_DATA') {
+      origFetch('/api/trade2/data/items', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          const uq = extractUniquesFromItemsData(data);
+          if (uq.length) emit('ITEMS_DATA_CAPTURED', { uniques: uq });
+          emit('CMD_ACK', { reqId, ok: true, count: uq.length });
+        })
+        .catch(() => emit('CMD_ACK', { reqId, ok: false }));
       return;
     }
 

@@ -228,6 +228,9 @@
       this.allStatsIndex = [];
       this.statObjByBare = new Map();
       this.statObjById = new Map();
+      this.uniquesList = [];
+      this.uniquesByEn = new Map();
+      this.liveUniqueSynced = false;
     }
 
     async init(settings = {}) {
@@ -235,7 +238,7 @@
       this.bilingualSearch = settings.bilingualSearch !== false;
 
       const t0 = performance.now();
-      const [namesCn, namesTw, statCn, twData, classesData, poolsData, baseBank, tiersData, s2t, siteCn, manifest] = await Promise.all([
+      const [namesCn, namesTw, statCn, twData, classesData, poolsData, baseBank, tiersData, s2t, siteCn, uniquesData, manifest] = await Promise.all([
         loadJsonAsset('poe2-names.json'),
         loadJsonAsset('poe2-names-tw.json'),
         loadJsonAsset('poe2-stat-cn.json'),
@@ -246,8 +249,10 @@
         loadJsonAsset('poe2tiers.json'),
         loadJsonAsset('zh-hant.json').catch(() => ({})),
         loadJsonAsset('poe2-site-cn.json').catch(() => ({ m: {} })),
-        loadJsonAsset('manifest-data.json').catch(() => ({ dataVersion: '2026.12.15.4' }))
+        loadJsonAsset('poe2-uniques.json').catch(() => ({ items: [] })),
+        loadJsonAsset('manifest-data.json').catch(() => ({ dataVersion: '2026.12.15.5' }))
       ]);
+      this.uniquesRaw = uniquesData.items || [];
 
       this.namesCn = namesCn.m || namesCn || {};
       this.namesTw = namesTw.m || namesTw || {};
@@ -262,6 +267,7 @@
       this.dataVersion = manifest.dataVersion || '2026.12.15.2';
 
       this._buildIndices();
+      this._initUniquesIndex();
       this.loaded = true;
       console.log(`[POE2 Nexus] Indexed ${this.allStatsIndex.length} stats & ${Object.keys(this.poolsData.pool || {}).length} equipment pools in ${(performance.now() - t0).toFixed(1)}ms`);
     }
@@ -493,22 +499,48 @@
       const exact = this._lookupNameExact(lower);
       if (exact) return exact;
 
-      // 2. Multi-word partial match for magic/rare items (e.g. "Expedition Tablet of Ancient Evil")
       const words = trimmed.split(/\s+/);
-      if (words.length >= 2 && words.length <= 8) {
-        let best = null;
+      if (words.length < 2 || words.length > 9) return null;
+
+      // 2. Full DP segmentation for "UniqueName BaseType" (e.g. "Heatshiver Velvet Cap", "Undying Hate Timeless Jewel")
+      if (words.length <= 7) {
+        const dp = new Array(words.length + 1).fill(null);
+        dp[0] = [];
         for (let i = 0; i < words.length; i++) {
-          for (let j = i + 2; j <= words.length; j++) {
+          if (!dp[i]) continue;
+          for (let j = i + 1; j <= words.length; j++) {
             const sub = words.slice(i, j).join(' ').toLowerCase();
-            const zh = this._lookupNameExact(sub);
-            if (zh && (!best || (j - i) > best.len)) {
-              best = { i, j, zh, len: j - i };
+            const hit = this._lookupNameExact(sub);
+            if (hit && (!dp[j] || dp[j].length > dp[i].length + 1)) {
+              dp[j] = dp[i].concat(hit);
             }
           }
         }
-        if (best) {
-          return words.slice(0, best.i).concat([best.zh], words.slice(best.j)).join(' ');
+        if (dp[words.length] && dp[words.length].length <= 3) {
+          return dp[words.length].join(' ');
         }
+      }
+
+      // 3. Partial base match for magic/rare items (e.g. "Expedition Tablet of Ancient Evil", "Damnation Loop Topaz Ring")
+      let best = null;
+      for (let i = 0; i < words.length; i++) {
+        for (let j = i + 2; j <= words.length; j++) {
+          const sub = words.slice(i, j).join(' ').toLowerCase();
+          const zh = this._lookupNameExact(sub);
+          if (zh && (!best || (j - i) > best.len)) {
+            best = { i, j, zh, len: j - i };
+          }
+        }
+      }
+      if (best) {
+        // Also check if the prefix before the matched base is a known Unique name (e.g. "Beetlebite" + "Threaded Shoes")
+        const prefixWords = words.slice(0, best.i);
+        let prefixOut = prefixWords;
+        if (prefixWords.length > 0) {
+          const pHit = this._lookupNameExact(prefixWords.join(' ').toLowerCase());
+          if (pHit) prefixOut = [pHit];
+        }
+        return prefixOut.concat([best.zh], words.slice(best.j)).join(' ');
       }
       return null;
     }
@@ -747,6 +779,116 @@
 
     async saveHotPatch(filename, jsonObj) { return idbSet(`patch:${filename}`, jsonObj); }
     async clearHotPatches() { return idbClear(); }
+
+    // ---------- Unique Items Library (Offline Curated + Live /api/trade2/data/items) ----------
+    _mapTradeCatToUniqueCat(catId) {
+      const c = String(catId || '').toLowerCase();
+      if (c.includes('armour') || c.includes('armor')) return 'armour';
+      if (c.includes('weapon')) return 'weapon';
+      if (c.includes('accessory') || c.includes('ring') || c.includes('amulet') || c.includes('belt')) return 'accessory';
+      if (c.includes('jewel')) return 'jewel';
+      if (c.includes('flask') || c.includes('charm')) return 'flask';
+      return 'endgame';
+    }
+
+    _initUniquesIndex() {
+      this.uniquesList = [];
+      this.uniquesByEn.clear();
+      const raw = this.uniquesRaw || [];
+      for (let i = 0; i < raw.length; i++) {
+        const it = raw[i];
+        if (!it || !it.en) continue;
+        const key = it.en.toLowerCase();
+        const rec = {
+          en: it.en,
+          cn: it.cn || this.namesCnNorm.get(key) || it.en,
+          tw: it.tw || this.namesTwNorm.get(key) || this.toTraditional(it.cn || it.en),
+          base: it.base || '',
+          cat: it.cat || 'endgame',
+          slot: it.slot || '',
+          note: it.note || '',
+          slug: it.slug || it.en.replace(/\s+/g, '_').replace(/'/g, ''),
+          curated: true
+        };
+        rec.searchKey = `${rec.cn}|${rec.tw}|${rec.en}|${rec.base}|${rec.slot}|${rec.note}`.toLowerCase();
+        this.uniquesByEn.set(key, rec);
+        this.uniquesList.push(rec);
+      }
+    }
+
+    mergeLiveTradeItems(liveUniques = []) {
+      if (!Array.isArray(liveUniques) || liveUniques.length === 0) return 0;
+      let added = 0;
+      for (let i = 0; i < liveUniques.length; i++) {
+        const u = liveUniques[i];
+        if (!u || !u.en) continue;
+        const key = u.en.toLowerCase();
+        const existing = this.uniquesByEn.get(key);
+        if (existing) {
+          if (!existing.base && u.base) existing.base = u.base;
+          continue;
+        }
+        const cn = this.namesCnNorm.get(key) || u.en;
+        const tw = this.namesTwNorm.get(key) || (cn !== u.en ? this.toTraditional(cn) : u.en);
+        const baseCn = u.base ? (this.namesCnNorm.get(u.base.toLowerCase()) || u.base) : '';
+        const rec = {
+          en: u.en,
+          cn,
+          tw,
+          base: u.base || '',
+          cat: this._mapTradeCatToUniqueCat(u.catId),
+          slot: baseCn,
+          note: '',
+          slug: u.en.replace(/\s+/g, '_').replace(/'/g, ''),
+          curated: false
+        };
+        rec.searchKey = `${rec.cn}|${rec.tw}|${rec.en}|${rec.base}|${baseCn}`.toLowerCase();
+        this.uniquesByEn.set(key, rec);
+        this.uniquesList.push(rec);
+        added++;
+      }
+      this.liveUniqueSynced = true;
+      return added;
+    }
+
+    getUniqueCategoryCounts() {
+      const counts = { all: this.uniquesList.length, armour: 0, weapon: 0, accessory: 0, jewel: 0, flask: 0, endgame: 0 };
+      for (let i = 0; i < this.uniquesList.length; i++) {
+        const c = this.uniquesList[i].cat || 'endgame';
+        counts[c] = (counts[c] || 0) + 1;
+      }
+      return counts;
+    }
+
+    searchUniques(query = '', cat = 'all', limit = 60) {
+      const tokens = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const isTw = this.lang === 'zh-TW';
+      const isEn = this.lang === 'en';
+      const out = [];
+      for (let i = 0; i < this.uniquesList.length; i++) {
+        const u = this.uniquesList[i];
+        if (cat && cat !== 'all' && u.cat !== cat) continue;
+        if (tokens.length > 0) {
+          let ok = true;
+          for (let t = 0; t < tokens.length; t++) {
+            if (!u.searchKey.includes(tokens[t])) { ok = false; break; }
+          }
+          if (!ok) continue;
+        }
+        const baseLoc = u.base ? (this.translateName(u.base) || u.base) : '';
+        const langPath = isEn ? 'us' : (isTw ? 'tw' : 'cn');
+        out.push({
+          ...u,
+          displayName: isEn ? u.en : (isTw ? (u.tw || this.toTraditional(u.cn)) : u.cn),
+          displayBase: isEn ? u.base : (baseLoc && baseLoc !== u.base ? `${baseLoc} · ${u.base}` : u.base),
+          displayNote: isTw && u.note ? this.toTraditional(u.note) : u.note,
+          poe2dbUrl: `https://poe2db.tw/${langPath}/${encodeURIComponent(u.slug)}`
+        });
+        if (out.length >= limit) break;
+      }
+      return out;
+    }
+
   }
 
   window.NexusI18nEngine = new I18nEngine();

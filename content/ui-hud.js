@@ -487,6 +487,25 @@
       color: #fbbf24;
       border: 1px solid rgba(245, 158, 11, 0.45);
     }
+
+    .uq-card {
+      background: linear-gradient(135deg, rgba(36, 20, 10, 0.85), rgba(15, 23, 42, 0.92));
+      border: 1px solid rgba(175, 96, 37, 0.55);
+      border-radius: 9px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .uq-card:hover { border-color: #f59e0b; transform: translateY(-1px); }
+    .uq-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+    .uq-name { font-size: 13px; font-weight: 700; color: #fbbf24; }
+    .uq-en { font-size: 10.5px; color: #94a3b8; font-family: var(--mono); }
+    .uq-base { font-size: 11px; color: #38bdf8; }
+    .uq-note { font-size: 11px; color: #cbd5e1; line-height: 1.4; }
+    .uq-actions { display: flex; gap: 6px; margin-top: 2px; }
+    .uq-actions .btn { padding: 4px 8px; font-size: 11px; }
     .min-input { width: 52px; text-align: center; padding: 4px 4px; font-family: var(--mono); }
   `;
 
@@ -553,6 +572,8 @@
       this.selectedBaseEn = '';
       this.eqGridCollapsed = false;
       this.affixQuery = '';
+      this.uniqueQuery = '';
+      this.uniqueCat = 'all';
       this.pickedStatIds = new Set();
       this.extractedItemMods = null;
       this.toastTimer = null;
@@ -617,8 +638,9 @@
             <button class="close-btn" id="nx-close-drawer" title="收起">×</button>
           </div>
           <div class="tabs" id="nx-tabs">
-            <button class="tab-btn active" data-tab="affix">选装备/词条</button>
-            <button class="tab-btn" data-tab="calc">计算排序</button>
+            <button class="tab-btn active" data-tab="affix">词条</button>
+            <button class="tab-btn" data-tab="unique">传奇库</button>
+            <button class="tab-btn" data-tab="calc">计算</button>
             <button class="tab-btn" data-tab="seller">重复卖家</button>
             <button class="tab-btn" data-tab="fav">收藏同步</button>
             <button class="tab-btn" data-tab="update">热更新</button>
@@ -749,6 +771,7 @@
       const body = this.shadow?.querySelector('#nx-body');
       if (!body) return;
       if (this.activeTab === 'affix') this._renderAffixTab(body);
+      else if (this.activeTab === 'unique') this._renderUniqueTab(body);
       else if (this.activeTab === 'calc') this._renderCalcTab(body);
       else if (this.activeTab === 'seller') this._renderSellerTab(body);
       else if (this.activeTab === 'fav') this._renderFavTab(body);
@@ -967,6 +990,111 @@
           <button class="btn sm danger" data-affix-not="${escHtml(a.id)}">非</button>
         </div>
       `).join('') || '<div class="muted">当前装备/分区下未匹配到词条，可切换「全部」分区或更换关键词。</div>';
+    }
+
+    // ==================== TAB 1.5: UNIQUE ITEMS LIBRARY ====================
+    _renderUniqueTab(body) {
+      const i18n = window.NexusI18nEngine;
+      const counts = i18n.getUniqueCategoryCounts();
+      const cats = [
+        { id: 'all', label: `全部 (${counts.all})` },
+        { id: 'armour', label: `防具 (${counts.armour})` },
+        { id: 'weapon', label: `武器 (${counts.weapon})` },
+        { id: 'accessory', label: `饰品 (${counts.accessory})` },
+        { id: 'jewel', label: `珠宝 (${counts.jewel})` },
+        { id: 'flask', label: `药剂护符 (${counts.flask})` },
+        { id: 'endgame', label: `其它 (${counts.endgame})` }
+      ];
+
+      body.innerHTML = `
+        <div class="section-card">
+          <div class="section-title">
+            <span>传奇物品资料库 (${counts.all} 件)</span>
+            <button class="btn" id="nx-uq-sync" style="padding:2px 7px;font-size:10.5px;">${i18n.liveUniqueSynced ? '✓ 已同步市集' : '🔄 同步官方市集'}</button>
+          </div>
+          <div class="col-flex">
+            <input class="input" id="nx-uq-search" type="text" autocomplete="off" spellcheck="false" value="${escHtml(this.uniqueQuery)}" placeholder="搜中文/繁体/英文传奇名、底材或流派（如：独创、星芒、Temporalis）..." />
+            <div class="row-flex" style="flex-wrap:wrap;gap:5px;" id="nx-uq-cats">
+              ${cats.map((c) => `<button class="sort-chip ${this.uniqueCat === c.id ? 'active' : ''}" data-uq-cat="${c.id}">${escHtml(c.label)}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="col-flex" id="nx-uq-list"></div>
+      `;
+
+      const listEl = body.querySelector('#nx-uq-list');
+      const renderList = () => {
+        const items = i18n.searchUniques(this.uniqueQuery, this.uniqueCat, 60);
+        if (!items.length) {
+          listEl.innerHTML = '<div class="muted" style="text-align:center;padding:18px;">未找到匹配的传奇物品，可尝试切换分类或输入英文/底材名。</div>';
+          return;
+        }
+        listEl.innerHTML = items.map((u, idx) => `
+          <div class="uq-card" data-uq-idx="${idx}">
+            <div class="uq-head">
+              <span class="uq-name">${escHtml(u.displayName)}</span>
+              ${u.slot ? `<span class="tag gold">${escHtml(u.slot)}</span>` : ''}
+            </div>
+            <div class="uq-en">${escHtml(u.en)}${u.displayBase ? ` · <span class="uq-base">${escHtml(u.displayBase)}</span>` : ''}</div>
+            ${u.displayNote ? `<div class="uq-note">${escHtml(u.displayNote)}</div>` : ''}
+            <div class="uq-actions">
+              <button class="btn primary" data-uq-fill="${idx}" style="flex:1.2;">🎯 填入并搜索</button>
+              <button class="btn" data-uq-wiki="${idx}">📖 编年史</button>
+              <button class="btn gold" data-uq-fav="${idx}">★ 收藏</button>
+            </div>
+          </div>
+        `).join('');
+        listEl._items = items;
+      };
+      renderList();
+
+      body.querySelector('#nx-uq-search').addEventListener('input', (e) => {
+        this.uniqueQuery = e.target.value;
+        renderList();
+      });
+
+      body.querySelector('#nx-uq-cats').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-uq-cat]');
+        if (!btn) return;
+        this.uniqueCat = btn.getAttribute('data-uq-cat');
+        body.querySelectorAll('#nx-uq-cats button').forEach((b) => b.classList.toggle('active', b === btn));
+        renderList();
+      });
+
+      body.querySelector('#nx-uq-sync').addEventListener('click', () => {
+        window.NexusMain.sendBridge('FETCH_ITEMS_DATA', {});
+        this.showToast('正在从官方市集拉取最新传奇列表...');
+      });
+
+      listEl.addEventListener('click', async (e) => {
+        const items = listEl._items || [];
+        const fillBtn = e.target.closest('button[data-uq-fill]');
+        if (fillBtn) {
+          const u = items[Number(fillBtn.getAttribute('data-uq-fill'))];
+          if (!u) return;
+          window.NexusMain.sendBridge('SET_UNIQUE_QUERY', { nameEn: u.en, baseEn: u.base, autoSearch: true });
+          this.showToast(`已填入传奇「${u.displayName}」并触发搜索`);
+          return;
+        }
+        const wikiBtn = e.target.closest('button[data-uq-wiki]');
+        if (wikiBtn) {
+          const u = items[Number(wikiBtn.getAttribute('data-uq-wiki'))];
+          if (u?.poe2dbUrl) window.open(u.poe2dbUrl, '_blank', 'noopener');
+          return;
+        }
+        const favBtn = e.target.closest('button[data-uq-fav]');
+        if (favBtn) {
+          const u = items[Number(favBtn.getAttribute('data-uq-fav'))];
+          if (!u) return;
+          await window.NexusSyncEngine.saveSearch({
+            title: `传奇 · ${u.displayName}`,
+            url: location.href,
+            query: { name: u.en, type: u.base || undefined, filters: { type_filters: { filters: { rarity: { option: 'unique' } } } } },
+            note: u.displayNote || u.en
+          });
+          this.showToast(`已将「${u.displayName}」加入收藏`);
+        }
+      });
     }
 
     // ==================== TAB 2: SMART CONTEXT-AWARE CALC & SORT ====================

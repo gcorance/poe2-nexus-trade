@@ -1,8 +1,8 @@
 {
-  "extensionVersion": "1.1.4",
-  "dataVersion": "2026.12.16.02",
-  "changelog": "POE2 Nexus Trade v1.1.4 自动发布",
-  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/download/v1.1.4/poe2-nexus-trade.zip",
+  "extensionVersion": "1.1.6",
+  "dataVersion": "2026.12.15.6",
+  "changelog": "新增交易历史（Merchant History）全量简繁汉化，支持 Sold/Bought/For/Yesterday 及稀有/魔法/传奇组合名称分段翻译。",
+  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/latest/download/poe2-nexus-trade.zip",
   "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
   "files": {
     "poe2-names.json": {
@@ -28,6 +28,9 @@
     },
     "poe2-site-cn.json": {
       "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-site-cn.json"
+    },
+    "poe2-uniques.json": {
+      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-uniques.json"
     }
   }
 }

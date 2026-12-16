@@ -109,6 +109,17 @@
 
         if (type === 'BRIDGE_READY') {
           this.pushDictionaryToBridge(false);
+          if (!window.NexusI18nEngine.liveUniqueSynced) {
+            setTimeout(() => this.sendBridge('FETCH_ITEMS_DATA', {}), 1500);
+          }
+          return;
+        }
+
+        if (type === 'ITEMS_DATA_CAPTURED') {
+          const added = window.NexusI18nEngine.mergeLiveTradeItems(payload?.uniques || []);
+          if (added > 0 && window.NexusHudUI.drawerOpen && window.NexusHudUI.activeTab === 'unique') {
+            window.NexusHudUI.renderTab();
+          }
           return;
         }
 

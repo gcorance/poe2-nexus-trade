@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "POE2 Nexus Trade · 市集跃迁引擎",
   "short_name": "POE2 Nexus",
-  "version": "1.1.4",
+  "version": "1.1.6",
   "minimum_chrome_version": "111",
   "update_url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/updates.xml",
   "description": "极致性能的流放之路2官方市集扩展：poe2db.tw 全界面与物品卡简繁汉化、中英双语搜索、装备驱动分区词条选择器、去镶嵌物DPS/DPH/防御/抗性计算排序、重复卖家查找、收藏远程同步与GitHub CRX整包自动更新。",
@@ -73,6 +73,7 @@
       "resources": [
         "data/manifest-data.json",
         "data/poe2-site-cn.json",
+        "data/poe2-uniques.json",
         "data/poe2-names.json",
         "data/poe2-names-tw.json",
         "data/poe2-stat-cn.json",

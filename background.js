@@ -88,7 +88,8 @@ function buildDefaultFilesMap(repo, branch) {
     'poe2-classes.json',
     'poe2-pools.json',
     'poe2tiers.json',
-    'poe2-site-cn.json'
+    'poe2-site-cn.json',
+    'poe2-uniques.json'
   ];
   const files = {};
   for (const fn of names) files[fn] = { url: `${base}/${fn}` };
