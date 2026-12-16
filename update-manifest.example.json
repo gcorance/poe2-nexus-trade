@@ -1,7 +1,7 @@
 {
-  "extensionVersion": "1.3.5",
+  "extensionVersion": "1.3.6",
   "dataVersion": "2026.12.16.4",
-  "changelog": "v1.3.5: 修复「计算」标签页因 extAlive 未定义导致的脚本报错与空白面板，将扩展重载后的刷新提示移至热更新页。",
+  "changelog": "v1.3.6: 重写物品卡计算解析，兼容 POE2 [方括号] 文本标记、简繁英属性与词缀、独立火焰/冰霜/闪电伤害属性及官方 item.extended 回退；修正本地化页面下的防御、抗性与 DPS/DPH 计算，新增攻击速度、暴击率排序指标。",
   "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/latest/download/poe2-nexus-trade.zip",
   "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
   "files": {

@@ -1,11 +1,12 @@
 /**
- * POE2 Nexus Trade - Smart Context-Aware Calculation & Sorting Engine (v1.1.2)
+ * POE2 Nexus Trade - Smart Context-Aware Calculation & Sorting Engine (v1.3.6)
  * Features:
  *  - Dual-mode calculation controlled by 2 live checkboxes:
  *      1) excludeSockets (不考虑镶嵌物 / 剔除符文与灵魂核心)
  *      2) normalizeQ20   (未腐化装备统一折算至 20% 品质)
+ *  - Supports POE2 [Bracketed] markup, separate Fire/Cold/Lightning properties,
+ *    EN/zh-CN/zh-TW localized property & mod strings, and item.extended fallback
  *  - Auto-detects loaded search result item types and exposes ONLY relevant sort metrics
- *    (e.g., weapons never show Armour/ES/Evasion sort clutter!)
  *  - Single-reflow DocumentFragment O(N log N) DOM sorter
  */
 (() => {
@@ -16,6 +17,15 @@
     chaos: 3, exalted: 1, regal: 0.4, alchemy: 0.3, vaal: 0.5
   };
 
+  function cleanPropName(raw) {
+    return String(raw || '')
+      .replace(/\[([^\]|]+)\|([^\]]+)\]/g, '$1 $2')
+      .replace(/[\[\]:：]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
   function parsePropNumber(prop) {
     if (!prop || !Array.isArray(prop.values) || !prop.values[0]) return 0;
     const raw = String(prop.values[0][0] || '').replace(/,/g, '');
@@ -24,9 +34,14 @@
   }
 
   function parseDamageRange(str) {
-    const m = String(str || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+    const m = String(str || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*[-–~至]\s*(\d+(?:\.\d+)?)/);
     if (!m) return { min: 0, max: 0 };
     return { min: parseFloat(m[1]), max: parseFloat(m[2]) };
+  }
+
+  function addDamageRange(target, rng) {
+    target.min += rng.min || 0;
+    target.max += rng.max || 0;
   }
 
   function parseResistancesFromMods(mods) {
@@ -35,22 +50,42 @@
     for (let i = 0; i < mods.length; i++) {
       const line = String(mods[i] || '');
       let m;
-      if ((m = line.match(/([+-]?\d+)% to all Elemental Resistances/i))) {
+      // All Elemental Resistances (EN / CN / TW)
+      if ((m = line.match(/([+-]?\d+)%\s*to all Elemental Resistances/i))
+        || (m = line.match(/(?:所有|全)元素抗性\s*([+-]?\d+)%/))
+        || (m = line.match(/([+-]?\d+)%\s*(?:所有|全)?元素抗性/))) {
         const v = parseInt(m[1], 10); fire += v; cold += v; lightning += v; continue;
       }
-      if ((m = line.match(/([+-]?\d+)% to Fire and Cold Resistances/i))) {
+      // Dual Elemental Resistances
+      if ((m = line.match(/([+-]?\d+)%\s*to Fire and Cold Resistances/i))
+        || (m = line.match(/火焰(?:与|與|和)(?:冰霜|冰冷)抗性\s*([+-]?\d+)%/))
+        || (m = line.match(/([+-]?\d+)%\s*火焰(?:与|與|和)(?:冰霜|冰冷)抗性/))) {
         const v = parseInt(m[1], 10); fire += v; cold += v; continue;
       }
-      if ((m = line.match(/([+-]?\d+)% to Fire and Lightning Resistances/i))) {
+      if ((m = line.match(/([+-]?\d+)%\s*to Fire and Lightning Resistances/i))
+        || (m = line.match(/火焰(?:与|與|和)(?:闪电|閃電)抗性\s*([+-]?\d+)%/))
+        || (m = line.match(/([+-]?\d+)%\s*火焰(?:与|與|和)(?:闪电|閃電)抗性/))) {
         const v = parseInt(m[1], 10); fire += v; lightning += v; continue;
       }
-      if ((m = line.match(/([+-]?\d+)% to Cold and Lightning Resistances/i))) {
+      if ((m = line.match(/([+-]?\d+)%\s*to Cold and Lightning Resistances/i))
+        || (m = line.match(/(?:冰霜|冰冷)(?:与|與|和)(?:闪电|閃電)抗性\s*([+-]?\d+)%/))
+        || (m = line.match(/([+-]?\d+)%\s*(?:冰霜|冰冷)(?:与|與|和)(?:闪电|閃電)抗性/))) {
         const v = parseInt(m[1], 10); cold += v; lightning += v; continue;
       }
-      if ((m = line.match(/([+-]?\d+)% to Fire Resistance/i))) fire += parseInt(m[1], 10);
-      if ((m = line.match(/([+-]?\d+)% to Cold Resistance/i))) cold += parseInt(m[1], 10);
-      if ((m = line.match(/([+-]?\d+)% to Lightning Resistance/i))) lightning += parseInt(m[1], 10);
-      if ((m = line.match(/([+-]?\d+)% to Chaos Resistance/i))) chaos += parseInt(m[1], 10);
+      // Single Resistances (skip "maximum" / "上限" lines)
+      if (/maximum|上限/i.test(line)) continue;
+      if ((m = line.match(/([+-]?\d+)%\s*to Fire Resistance/i))
+        || (m = line.match(/火焰抗性\s*([+-]?\d+)%/))
+        || (m = line.match(/([+-]?\d+)%\s*火焰抗性/))) fire += parseInt(m[1], 10);
+      if ((m = line.match(/([+-]?\d+)%\s*to Cold Resistance/i))
+        || (m = line.match(/(?:冰霜|冰冷)抗性\s*([+-]?\d+)%/))
+        || (m = line.match(/([+-]?\d+)%\s*(?:冰霜|冰冷)抗性/))) cold += parseInt(m[1], 10);
+      if ((m = line.match(/([+-]?\d+)%\s*to Lightning Resistance/i))
+        || (m = line.match(/(?:闪电|閃電)抗性\s*([+-]?\d+)%/))
+        || (m = line.match(/([+-]?\d+)%\s*(?:闪电|閃電)抗性/))) lightning += parseInt(m[1], 10);
+      if ((m = line.match(/([+-]?\d+)%\s*to Chaos Resistance/i))
+        || (m = line.match(/混沌抗性\s*([+-]?\d+)%/))
+        || (m = line.match(/([+-]?\d+)%\s*混沌抗性/))) chaos += parseInt(m[1], 10);
     }
     const ele = fire + cold + lightning;
     return { fire, cold, lightning, chaos, ele, total: ele + chaos };
@@ -61,14 +96,24 @@
     if (!Array.isArray(mods)) return { armour, evasion, es, ward };
     for (let i = 0; i < mods.length; i++) {
       const line = String(mods[i] || '');
-      const m = line.match(/(\d+)% increased ([^.,]+)/i);
-      if (!m) continue;
-      const v = parseInt(m[1], 10);
-      const target = m[2].toLowerCase();
-      if (target.includes('armour')) armour += v;
-      if (target.includes('evasion')) evasion += v;
-      if (target.includes('energy shield')) es += v;
-      if (target.includes('ward')) ward += v;
+      const mEn = line.match(/(\d+)%\s*increased\s+([^.,]+)/i);
+      if (mEn) {
+        const v = parseInt(mEn[1], 10);
+        const target = mEn[2].toLowerCase();
+        if (target.includes('armour') || target.includes('armor')) armour += v;
+        if (target.includes('evasion')) evasion += v;
+        if (target.includes('energy shield')) es += v;
+        if (target.includes('ward')) ward += v;
+        continue;
+      }
+      const mZh = line.match(/(?:增加|提高)\s*(\d+)%|(\d+)%/);
+      if (mZh && /(?:增加|提高)/.test(line)) {
+        const v = parseInt(mZh[1] || mZh[2], 10);
+        if (/护甲|護甲/.test(line)) armour += v;
+        if (/闪避|閃避/.test(line)) evasion += v;
+        if (/能量护盾|能量護盾/.test(line)) es += v;
+        if (/结界|結界|防卫|防衛/.test(line)) ward += v;
+      }
     }
     return { armour, evasion, es, ward };
   }
@@ -81,13 +126,39 @@
     for (let i = 0; i < mods.length; i++) {
       const line = String(mods[i] || '');
       let m;
-      if ((m = line.match(/(\d+)% increased Physical Damage/i))) physIncPct += parseInt(m[1], 10);
-      if ((m = line.match(/(\d+)% increased Attack Speed/i))) apsIncPct += parseInt(m[1], 10);
-      if ((m = line.match(/Adds (\d+) to (\d+) Physical Damage/i))) { flatPhys.min += +m[1]; flatPhys.max += +m[2]; }
-      if ((m = line.match(/Adds (\d+) to (\d+) Fire Damage/i))) { flatFire.min += +m[1]; flatFire.max += +m[2]; }
-      if ((m = line.match(/Adds (\d+) to (\d+) Cold Damage/i))) { flatCold.min += +m[1]; flatCold.max += +m[2]; }
-      if ((m = line.match(/Adds (\d+) to (\d+) Lightning Damage/i))) { flatLight.min += +m[1]; flatLight.max += +m[2]; }
-      if ((m = line.match(/Adds (\d+) to (\d+) Chaos Damage/i))) { flatChaos.min += +m[1]; flatChaos.max += +m[2]; }
+      // % increased Physical Damage (EN / CN / TW)
+      if ((m = line.match(/(\d+)%\s*increased Physical Damage/i))
+        || (m = line.match(/(?:增加|提高)\s*(\d+)%\s*物理(?:伤害|傷害)/))
+        || (m = line.match(/物理(?:伤害|傷害)(?:提高|增加)\s*(\d+)%/))) {
+        physIncPct += parseInt(m[1], 10);
+      }
+      // % increased Attack Speed (EN / CN / TW)
+      if ((m = line.match(/(\d+)%\s*increased Attack Speed/i))
+        || (m = line.match(/(?:增加|提高)\s*(\d+)%\s*(?:攻击|攻擊)速度/))
+        || (m = line.match(/(?:攻击|攻擊)速度(?:提高|增加)\s*(\d+)%/))) {
+        apsIncPct += parseInt(m[1], 10);
+      }
+      // Flat Added Damage (EN / CN / TW)
+      if ((m = line.match(/Adds (\d+) to (\d+) Physical Damage/i))
+        || (m = line.match(/附加\s*(\d+)\s*(?:至|-|到)\s*(\d+)\s*点?物理(?:伤害|傷害)/))) {
+        flatPhys.min += +m[1]; flatPhys.max += +m[2];
+      }
+      if ((m = line.match(/Adds (\d+) to (\d+) Fire Damage/i))
+        || (m = line.match(/附加\s*(\d+)\s*(?:至|-|到)\s*(\d+)\s*点?火焰(?:伤害|傷害)/))) {
+        flatFire.min += +m[1]; flatFire.max += +m[2];
+      }
+      if ((m = line.match(/Adds (\d+) to (\d+) Cold Damage/i))
+        || (m = line.match(/附加\s*(\d+)\s*(?:至|-|到)\s*(\d+)\s*点?(?:冰霜|冰冷)(?:伤害|傷害)/))) {
+        flatCold.min += +m[1]; flatCold.max += +m[2];
+      }
+      if ((m = line.match(/Adds (\d+) to (\d+) Lightning Damage/i))
+        || (m = line.match(/附加\s*(\d+)\s*(?:至|-|到)\s*(\d+)\s*点?(?:闪电|閃電)(?:伤害|傷害)/))) {
+        flatLight.min += +m[1]; flatLight.max += +m[2];
+      }
+      if ((m = line.match(/Adds (\d+) to (\d+) Chaos Damage/i))
+        || (m = line.match(/附加\s*(\d+)\s*(?:至|-|到)\s*(\d+)\s*点?混沌(?:伤害|傷害)/))) {
+        flatChaos.min += +m[1]; flatChaos.max += +m[2];
+      }
     }
     return { physIncPct, apsIncPct, flatPhys, flatFire, flatCold, flatLight, flatChaos };
   }
@@ -111,6 +182,7 @@
       if (!entry || !entry.id || !entry.item) return null;
       const item = entry.item;
       const props = Array.isArray(item.properties) ? item.properties : [];
+      const ext = item.extended || {};
 
       const nonRuneMods = [
         ...(item.implicitMods || []),
@@ -126,32 +198,54 @@
       const corrupted = Boolean(item.corrupted);
 
       let quality = 0;
-      let dispArmour = 0, dispEvasion = 0, dispEs = 0, dispWard = 0, dispAps = 0;
-      let dispPhys = { min: 0, max: 0 }, dispFire = { min: 0, max: 0 };
-      let dispCold = { min: 0, max: 0 }, dispLight = { min: 0, max: 0 }, dispChaos = { min: 0, max: 0 };
+      let dispArmour = 0, dispEvasion = 0, dispEs = 0, dispWard = 0, dispAps = 0, dispCrit = 0;
+      const dispPhys = { min: 0, max: 0 }, dispFire = { min: 0, max: 0 };
+      const dispCold = { min: 0, max: 0 }, dispLight = { min: 0, max: 0 }, dispChaos = { min: 0, max: 0 };
 
       for (let i = 0; i < props.length; i++) {
         const p = props[i];
-        const name = String(p.name || '').toLowerCase();
-        if (name === 'quality') quality = parsePropNumber(p);
-        else if (name === 'armour' || name === 'armor') dispArmour = parsePropNumber(p);
-        else if (name.includes('evasion')) dispEvasion = parsePropNumber(p);
-        else if (name.includes('energy shield')) dispEs = parsePropNumber(p);
-        else if (name.includes('ward')) dispWard = parsePropNumber(p);
-        else if (name.includes('attacks per second')) dispAps = parsePropNumber(p);
-        else if (name === 'physical damage' && p.values?.[0]) dispPhys = parseDamageRange(p.values[0][0]);
-        else if (name === 'chaos damage' && p.values?.[0]) dispChaos = parseDamageRange(p.values[0][0]);
-        else if (name === 'elemental damage' && Array.isArray(p.values)) {
+        const name = cleanPropName(p.name);
+        if (!name) continue;
+        if (name === 'quality' || name === '品质' || name === '品質') {
+          quality = parsePropNumber(p);
+        } else if (name === 'armour' || name === 'armor' || name === '护甲' || name === '護甲') {
+          dispArmour = parsePropNumber(p);
+        } else if (name.includes('evasion') || name.includes('闪避') || name.includes('閃避')) {
+          dispEvasion = parsePropNumber(p);
+        } else if (name.includes('energy shield') || name.includes('能量护盾') || name.includes('能量護盾')) {
+          dispEs = parsePropNumber(p);
+        } else if (name === 'ward' || name === '结界' || name === '結界' || name === '防卫' || name === '防衛') {
+          dispWard = parsePropNumber(p);
+        } else if (name.includes('attacks per second') || name.includes('每秒攻击') || name.includes('每秒攻擊')) {
+          dispAps = parsePropNumber(p);
+        } else if (name.includes('critical') || name.includes('暴击') || name.includes('暴擊')) {
+          dispCrit = parsePropNumber(p);
+        } else if ((name.includes('physical damage') || name.includes('物理伤害') || name.includes('物理傷害')) && p.values?.[0]) {
+          addDamageRange(dispPhys, parseDamageRange(p.values[0][0]));
+        } else if ((name.includes('fire damage') || name.includes('火焰伤害') || name.includes('火焰傷害')) && p.values?.[0]) {
+          addDamageRange(dispFire, parseDamageRange(p.values[0][0]));
+        } else if ((name.includes('cold damage') || name.includes('冰霜伤害') || name.includes('冰冷傷害')) && p.values?.[0]) {
+          addDamageRange(dispCold, parseDamageRange(p.values[0][0]));
+        } else if ((name.includes('lightning damage') || name.includes('闪电伤害') || name.includes('閃電傷害')) && p.values?.[0]) {
+          addDamageRange(dispLight, parseDamageRange(p.values[0][0]));
+        } else if ((name.includes('chaos damage') || name.includes('混沌伤害') || name.includes('混沌傷害')) && p.values?.[0]) {
+          addDamageRange(dispChaos, parseDamageRange(p.values[0][0]));
+        } else if ((name.includes('elemental damage') || name.includes('元素伤害') || name.includes('元素傷害')) && Array.isArray(p.values)) {
           for (let v = 0; v < p.values.length; v++) {
             const [valStr, typeCode] = p.values[v];
             const rng = parseDamageRange(valStr);
-            if (typeCode === 4) { dispFire.min += rng.min; dispFire.max += rng.max; }
-            else if (typeCode === 5) { dispCold.min += rng.min; dispCold.max += rng.max; }
-            else if (typeCode === 6) { dispLight.min += rng.min; dispLight.max += rng.max; }
-            else { dispFire.min += rng.min; dispFire.max += rng.max; }
+            if (typeCode === 4) addDamageRange(dispFire, rng);
+            else if (typeCode === 5) addDamageRange(dispCold, rng);
+            else if (typeCode === 6) addDamageRange(dispLight, rng);
+            else addDamageRange(dispFire, rng);
           }
         }
       }
+
+      // Fallback to official item.extended defense values if property parsing missed them
+      if (dispArmour <= 0 && Number(ext.ar) > 0) dispArmour = Number(ext.ar);
+      if (dispEvasion <= 0 && Number(ext.ev) > 0) dispEvasion = Number(ext.ev);
+      if (dispEs <= 0 && Number(ext.es) > 0) dispEs = Number(ext.es);
 
       const qFactorCur = 1 + quality / 100;
       const targetQ20 = corrupted ? quality : Math.max(quality, 20);
@@ -187,9 +281,32 @@
       const wMod = parseWeaponModContributions(nonRuneMods);
       const wRune = parseWeaponModContributions(runeMods);
 
+      const hasPropWeapon = dispAps > 0 && (dispPhys.max > 0 || dispFire.max > 0 || dispCold.max > 0 || dispLight.max > 0 || dispChaos.max > 0);
+      const extDps = Number(ext.dps) || 0;
+      const extPdps = Number(ext.pdps) || 0;
+      const extEdps = Number(ext.edps) || 0;
+
       const buildWeapon = (stripRunes) => {
-        if (dispAps <= 0 || !(dispPhys.max > 0 || dispFire.max > 0 || dispCold.max > 0 || dispLight.max > 0 || dispChaos.max > 0)) {
-          return { pDps: 0, pDpsQ20: 0, eDps: 0, cDps: 0, totalDps: 0, totalDpsQ20: 0, pDph: 0, pDphQ20: 0, eDph: 0, totalDph: 0, totalDphQ20: 0 };
+        if (!hasPropWeapon) {
+          if (extDps > 0 || extPdps > 0 || extEdps > 0) {
+            const pDps = extPdps;
+            const pDpsQ20 = extPdps * qRatio20;
+            const eDps = extEdps;
+            const cDps = Math.max(0, extDps - extPdps - extEdps);
+            const totalDps = extDps || (pDps + eDps + cDps);
+            const totalDpsQ20 = pDpsQ20 + eDps + cDps;
+            const apsEff = dispAps > 0 ? dispAps : 1;
+            return {
+              pDps: +pDps.toFixed(1), pDpsQ20: +pDpsQ20.toFixed(1),
+              eDps: +eDps.toFixed(1), cDps: +cDps.toFixed(1),
+              totalDps: +totalDps.toFixed(1), totalDpsQ20: +totalDpsQ20.toFixed(1),
+              pDph: +(pDps / apsEff).toFixed(1), pDphQ20: +(pDpsQ20 / apsEff).toFixed(1),
+              eDph: +(eDps / apsEff).toFixed(1),
+              totalDph: +(totalDps / apsEff).toFixed(1), totalDphQ20: +(totalDpsQ20 / apsEff).toFixed(1),
+              aps: +dispAps.toFixed(2), crit: +dispCrit.toFixed(2)
+            };
+          }
+          return { pDps: 0, pDpsQ20: 0, eDps: 0, cDps: 0, totalDps: 0, totalDpsQ20: 0, pDph: 0, pDphQ20: 0, eDph: 0, totalDph: 0, totalDphQ20: 0, aps: 0, crit: 0 };
         }
         let aps = dispAps;
         if (stripRunes && wRune.apsIncPct > 0) {
@@ -233,7 +350,9 @@
           pDph: +pDph.toFixed(1), pDphQ20: +pDphQ20.toFixed(1),
           eDph: +eDph.toFixed(1),
           totalDph: +totalDph.toFixed(1),
-          totalDphQ20: +totalDphQ20.toFixed(1)
+          totalDphQ20: +totalDphQ20.toFixed(1),
+          aps: +aps.toFixed(2),
+          crit: +dispCrit.toFixed(2)
         };
       };
 
@@ -304,6 +423,8 @@
         eDps: src.eDps,
         totalDph: q20 ? src.totalDphQ20 : src.totalDph,
         pDph: q20 ? src.pDphQ20 : src.pDph,
+        aps: src.aps || 0,
+        crit: src.crit || 0,
         armour: q20 ? src.armourQ20 : src.armourCur,
         evasion: q20 ? src.evasionQ20 : src.evasionCur,
         es: q20 ? src.esQ20 : src.esCur,
@@ -337,7 +458,9 @@
           { key: 'pDps', label: `物理 DPS (${tag}${qTag})` },
           { key: 'eDps', label: `元素 DPS (${tag})` },
           { key: 'totalDph', label: `总 DPH 单发 (${tag}${qTag})` },
-          { key: 'pDph', label: `物理 DPH (${tag}${qTag})` }
+          { key: 'pDph', label: `物理 DPH (${tag}${qTag})` },
+          { key: 'aps', label: `攻击速度 (${tag})` },
+          { key: 'crit', label: '暴击率' }
         );
       }
 
