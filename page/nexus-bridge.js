@@ -529,6 +529,13 @@
       emit('CMD_RES', { reqId, ...removeStatFromStore(payload) });
       return;
     }
+    if (type === 'GET_ACTIVE_CATEGORY') {
+      const q = getPersistentQuery();
+      const catObj = q && q.filters && q.filters.type_filters && q.filters.type_filters.filters && q.filters.type_filters.filters.category;
+      const category = typeof catObj === 'string' ? catObj : (catObj && catObj.option) || '';
+      emit('CMD_RES', { reqId, ok: true, category: String(category || '') });
+      return;
+    }
     if (type === 'SET_CATEGORY') {
       emit('CMD_RES', { reqId, ...setCategoryInStore(payload) });
       return;

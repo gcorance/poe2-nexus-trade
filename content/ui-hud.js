@@ -191,7 +191,7 @@
 
     .tabs {
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       border-bottom: 1px solid var(--border-dim);
       background: rgba(0,0,0,0.25);
     }
@@ -525,6 +525,89 @@
     .spj-row.picked { border-color: rgba(56, 189, 248, 0.65); background: rgba(14, 165, 233, 0.14); }
     .spj-row .spj-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e2e8f0; }
     .spj-row .min-input { width: 48px; padding: 2px 5px; font-size: 11px; }
+    .fav-drawer {
+      position: fixed;
+      top: 124px;
+      right: 530px;
+      width: 440px;
+      max-width: calc(100vw - 32px);
+      height: calc(100vh - 144px);
+      max-height: 780px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      border-radius: 14px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.78), 0 0 24px rgba(245, 158, 11, 0.12);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 2147483645;
+      contain: layout style paint;
+    }
+    .fav-drawer.open { display: flex; }
+    .bm-top { padding: 10px 12px 8px; border-bottom: 1px solid var(--border-dim); background: rgba(0,0,0,0.22); display: flex; flex-direction: column; gap: 7px; }
+    .bm-views { display: flex; gap: 6px; }
+    .bm-vbtn { flex: 1; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--border-dim); background: rgba(15,23,42,0.7); color: #94a3b8; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+    .bm-vbtn.active { border-color: var(--cyan); color: #fff; background: rgba(0,240,255,0.14); }
+    .bm-toolbar { display: flex; flex-wrap: wrap; gap: 5px; }
+    .bm-toolbar .btn { padding: 5px 8px; font-size: 11px; }
+    .bm-root-drop { margin: 6px 10px 2px; padding: 6px; text-align: center; font-size: 11px; color: #94a3b8; border: 1px dashed rgba(148,163,184,0.38); border-radius: 7px; background: rgba(15,23,42,0.45); transition: all .15s; }
+    .bm-root-drop.drag-over { border-color: var(--cyan); color: #fff; background: rgba(0,240,255,0.15); }
+    .bm-tree { flex: 1; overflow-y: auto; padding: 6px 10px 12px; scrollbar-width: thin; scrollbar-color: rgba(0,240,255,0.3) transparent; }
+    .bm-folder, .bm-item { display: flex; align-items: center; gap: 4px; min-height: 34px; padding: 3px 6px; padding-left: calc(6px + var(--depth, 0) * 16px); border-radius: 7px; transition: background .12s; }
+    .bm-folder:hover, .bm-item:hover { background: rgba(148,163,184,0.12); }
+    .bm-item.current { background: rgba(0,240,255,0.14); box-shadow: inset 3px 0 0 var(--cyan); }
+    .bm-folder.drag-over, .bm-item.drag-over { outline: 1.5px solid var(--cyan); background: rgba(0,240,255,0.16); }
+    .bm-toggle { width: 20px; height: 24px; border: 0; background: transparent; color: #94a3b8; cursor: pointer; font-size: 11px; padding: 0; flex-shrink: 0; }
+    .bm-fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: #f8fafc; cursor: pointer; }
+    .bm-cnt { font-size: 10.5px; color: #64748b; margin-right: 4px; }
+    .bm-ititle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: transparent; color: #e2e8f0; text-align: left; font-size: 12px; cursor: pointer; padding: 4px 2px; }
+    .bm-item.current .bm-ititle { color: #67e8f9; font-weight: 600; }
+    .bm-ititle:hover { color: #fff; text-decoration: underline; }
+    .bm-acts { display: flex; gap: 2px; flex-shrink: 0; }
+    .bm-acts button { width: 22px; height: 22px; border: 0; border-radius: 5px; background: transparent; color: #94a3b8; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+    .bm-acts button:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .bm-acts button.del:hover { background: rgba(244,63,94,0.22); color: #fda4af; }
+    .bm-sync-box { margin: 8px 10px 10px; padding: 10px; border-radius: 9px; background: rgba(15,23,42,0.8); border: 1px solid var(--border-dim); }
+    .reward-card { text-align: center; padding: 14px 12px; border-radius: 10px; background: linear-gradient(155deg, rgba(30,41,59,0.78), rgba(15,23,42,0.92)); border: 1px solid rgba(245,158,11,0.42); margin-top: 10px; }
+    .reward-title { font-size: 13px; font-weight: 700; color: #fcd34d; margin-bottom: 4px; }
+    .reward-sub { font-size: 11.5px; color: #cbd5e1; margin-bottom: 10px; }
+    .reward-qr-wrap { display: inline-block; padding: 8px; background: #fff; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,0.45); }
+    .reward-qr-wrap img { display: block; width: 176px; height: 176px; object-fit: contain; border-radius: 4px; }
+    .eq-chip.parent { border-color: rgba(0, 240, 255, 0.45); background: rgba(0, 240, 255, 0.1); color: #67e8f9; font-weight: 600; }
+    .eq-chip.parent.active { background: rgba(0, 240, 255, 0.28); color: #fff; }
+    .affix-card { display: flex; flex-direction: column; gap: 5px; padding: 7px 8px; border-radius: 8px; background: rgba(15, 23, 42, 0.72); border: 1px solid var(--border-dim); margin-bottom: 5px; }
+    .affix-card.picked { border-color: rgba(0, 240, 255, 0.65); background: rgba(0, 240, 255, 0.09); }
+    .affix-top { display: flex; align-items: center; gap: 5px; }
+    .affix-top .min-input { width: 48px; padding: 2px 5px; font-size: 11px; }
+    .tier-bar { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 2px; }
+    .tier-pill { padding: 2px 6px; border-radius: 5px; font-size: 10.5px; cursor: pointer; background: rgba(30, 41, 59, 0.92); border: 1px solid rgba(148, 163, 184, 0.28); color: #cbd5e1; transition: all .12s; white-space: nowrap; }
+    .tier-pill:hover { border-color: #38bdf8; color: #fff; background: rgba(14, 165, 233, 0.24); }
+    .tier-pill.t1 { border-color: rgba(251, 191, 36, 0.55); color: #fcd34d; background: rgba(245, 158, 11, 0.12); }
+    .tier-pill.t1:hover { border-color: #fbbf24; background: rgba(245, 158, 11, 0.28); color: #fff; }
+    .tier-pill.active { border-color: #00f0ff; background: rgba(0, 240, 255, 0.25); color: #fff; }
+    .inline-pop {
+      position: fixed;
+      z-index: 2147483647;
+      width: 520px;
+      max-width: calc(100vw - 24px);
+      max-height: min(560px, calc(100vh - 36px));
+      background: rgba(10, 15, 28, 0.96);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      border-radius: 12px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.85), 0 0 24px rgba(0, 240, 255, 0.14);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .inline-pop.open { display: flex; }
+    .ipop-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 11px; border-bottom: 1px solid var(--border-dim); background: linear-gradient(90deg, rgba(0,240,255,0.1), rgba(99,102,241,0.1)); }
+    .ipop-title { font-size: 12px; font-weight: 700; color: #67e8f9; display: flex; align-items: center; gap: 6px; }
+    .ipop-body { flex: 1; overflow-y: auto; padding: 8px 10px 10px; scrollbar-width: thin; scrollbar-color: rgba(0,240,255,0.3) transparent; }
+    .ipop-top { padding: 8px 10px 6px; border-bottom: 1px solid var(--border-dim); display: flex; flex-direction: column; gap: 6px; background: rgba(0,0,0,0.22); }
     .min-input { width: 52px; text-align: center; padding: 4px 4px; font-family: var(--mono); }
   `;
 
@@ -586,6 +669,18 @@
       this.shadow = null;
       this.activeTab = 'affix';
       this.drawerOpen = false;
+      this.favOpen = false;
+      this.favView = 'link';
+      this.favQuery = '';
+      this.favExpanded = new Set(['default']);
+      this.favSelected = new Set();
+      this.favSyncOpen = false;
+      this.inlinePopOpen = false;
+      this.inlinePopMode = 'stat'; // 'stat' | 'cat'
+      this.inlinePopQuery = '';
+      this.inlinePopSection = '';
+      this.inlinePopAnchor = null;
+      this.inlinePopEnabled = localStorage.getItem('poe2_nexus_inline_pop') !== '0';
       this.selectedCategory = '';
       this.selectedSection = '';
       this.selectedBaseEn = '';
@@ -631,7 +726,242 @@
       document.documentElement.appendChild(this.host);
 
       this._bindShellEvents();
+      this._bindNativeTradePopovers();
       this.renderTab();
+    }
+
+    // ==================== NATIVE TRADE2 DROPDOWN ANCHORED POPOVERS ====================
+    _bindNativeTradePopovers() {
+      const detectNativeTarget = (el) => {
+        if (!el || !el.closest) return null;
+        if (this.host && this.host.contains(el)) return null;
+        const ms = el.closest('.multiselect');
+        if (!ms) return null;
+        // 1. Item Category dropdown inside left pane (.search-advanced-pane.blue)
+        const bluePane = ms.closest('.search-advanced-pane.blue, .search-advanced-pane[class*="blue"]');
+        if (bluePane) {
+          const firstGroup = bluePane.querySelector('.filter-group');
+          const firstMs = firstGroup?.querySelector('.filter .multiselect');
+          if (firstMs && (firstMs === ms || firstMs.contains(ms))) {
+            return { mode: 'cat', anchor: ms };
+          }
+          return null;
+        }
+        // 2. "+ Add Stat Filter" dropdown inside right pane (.search-advanced-pane.brown)
+        const brownPane = ms.closest('.search-advanced-pane.brown, .search-advanced-pane[class*="brown"]');
+        if (brownPane) {
+          const filterRow = ms.closest('.filter');
+          // Exclude stat rows that already have min/max inputs (those are existing filters)
+          if (filterRow && filterRow.querySelector('input.minmax')) return null;
+          // Exclude group header type selector (And / Not / Count)
+          if (ms.closest('.filter-group-header')) return null;
+          return { mode: 'stat', anchor: ms };
+        }
+        return null;
+      };
+
+      const onTrigger = async (ev) => {
+        if (!this.inlinePopEnabled) return;
+        const hit = detectNativeTarget(ev.target);
+        if (!hit) return;
+        if (hit.mode === 'stat') {
+          try {
+            const res = await window.NexusMain.sendBridge('GET_ACTIVE_CATEGORY', {});
+            if (res && typeof res.category === 'string') {
+              this.selectedCategory = res.category;
+            }
+          } catch (_) {}
+        }
+        this.inlinePopMode = hit.mode;
+        this.inlinePopAnchor = hit.anchor;
+        this.inlinePopQuery = '';
+        this.inlinePopSection = '';
+        this._openInlinePop(hit.anchor);
+      };
+
+      document.addEventListener('focusin', onTrigger, true);
+      document.addEventListener('mousedown', (ev) => {
+        // Close if clicking outside both our Shadow host and the active native anchor
+        if (this.inlinePopOpen) {
+          const inHost = ev.composedPath && ev.composedPath().includes(this.host);
+          const inAnchor = this.inlinePopAnchor && this.inlinePopAnchor.contains(ev.target);
+          if (!inHost && !inAnchor) {
+            this.closeInlinePop();
+          }
+        }
+        onTrigger(ev);
+      }, true);
+
+      // Mirror typing from native Trade2 input into our popover search
+      document.addEventListener('input', (ev) => {
+        if (!this.inlinePopOpen || !this.inlinePopAnchor) return;
+        if (!this.inlinePopAnchor.contains(ev.target)) return;
+        if (ev.target.matches && ev.target.matches('input.multiselect__input')) {
+          this.inlinePopQuery = ev.target.value || '';
+          const popIn = this.shadow?.querySelector('#nx-ipop-q');
+          if (popIn && popIn.value !== this.inlinePopQuery) popIn.value = this.inlinePopQuery;
+          this._renderInlinePopBody();
+        }
+      }, true);
+
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && this.inlinePopOpen) this.closeInlinePop();
+      });
+    }
+
+    _positionInlinePop(anchorEl) {
+      const pop = this.shadow?.querySelector('#nx-inline-pop');
+      if (!pop || !anchorEl) return;
+      const rect = anchorEl.getBoundingClientRect();
+      const popW = Math.min(520, window.innerWidth - 24);
+      let left = rect.left;
+      if (left + popW > window.innerWidth - 12) left = Math.max(12, window.innerWidth - popW - 12);
+      let top = rect.bottom + 6;
+      const estH = 440;
+      if (top + estH > window.innerHeight - 12 && rect.top > estH + 16) {
+        top = Math.max(12, rect.top - estH - 6);
+      }
+      pop.style.left = `${Math.round(left)}px`;
+      pop.style.top = `${Math.round(top)}px`;
+      pop.style.width = `${Math.round(popW)}px`;
+    }
+
+    _openInlinePop(anchorEl) {
+      const pop = this.shadow?.querySelector('#nx-inline-pop');
+      if (!pop) return;
+      this.inlinePopOpen = true;
+      pop.classList.add('open');
+      this._positionInlinePop(anchorEl);
+      this._renderInlinePop();
+    }
+
+    closeInlinePop() {
+      this.inlinePopOpen = false;
+      this.shadow?.querySelector('#nx-inline-pop')?.classList.remove('open');
+    }
+
+    _renderInlinePop() {
+      const pop = this.shadow?.querySelector('#nx-inline-pop');
+      if (!pop) return;
+      const i18n = window.NexusI18nEngine;
+      const isCat = this.inlinePopMode === 'cat';
+      const activeCatLabel = i18n.getCategoryLabel(this.selectedCategory);
+      const sections = isCat ? [] : i18n.getSectionsForCategory(this.selectedCategory);
+
+      const sectHtml = !isCat && sections.length ? `
+        <div class="sect-bar" id="nx-ipop-sects">
+          <button class="sect-pill ${this.inlinePopSection === '' ? 'active' : ''}" data-isect="">全部</button>
+          ${sections.map((s) => `
+            <button class="sect-pill ${this.inlinePopSection === s.id ? 'active' : ''}" data-isect="${escHtml(s.id)}">
+              ${escHtml(s.label)} <span style="opacity:.7">(${s.count})</span>
+            </button>
+          `).join('')}
+        </div>
+      ` : '';
+
+      pop.innerHTML = `
+        <div class="ipop-head">
+          <div class="ipop-title">
+            ${isCat
+              ? '<span>🧭 选择道具分类（支持大类与单手/双手小分类）</span>'
+              : `<span>⚡ 装备词条与 T 阶速选 · <strong style="color:#fcd34d;">${escHtml(activeCatLabel)}</strong></span>`}
+          </div>
+          <div class="row-flex" style="gap:4px;">
+            ${!isCat ? '<button class="btn sm" id="nx-ipop-sw-cat">切换分类</button>' : '<button class="btn sm" id="nx-ipop-sw-stat">看词条</button>'}
+            <button class="btn sm" id="nx-ipop-disable" title="关闭点击原生输入框自动弹出（可在控制台重新开启）">暂停联动</button>
+            <button class="close-btn" id="nx-ipop-close" title="关闭">×</button>
+          </div>
+        </div>
+        <div class="ipop-top">
+          <input class="input" id="nx-ipop-q" type="text" autocomplete="off" spellcheck="false" value="${escHtml(this.inlinePopQuery)}" placeholder="${isCat ? '搜索道具分类，如：单手武器 / 法杖 / 戒指 / 珠宝...' : '搜索当前装备词条 (中/繁/英)，左键点 T阶填最小，右键填精确区间...'}" />
+          ${sectHtml}
+        </div>
+        <div class="ipop-body" id="nx-ipop-body"></div>
+      `;
+
+      this._renderInlinePopBody();
+
+      pop.querySelector('#nx-ipop-close')?.addEventListener('click', () => this.closeInlinePop());
+      pop.querySelector('#nx-ipop-disable')?.addEventListener('click', () => {
+        this.inlinePopEnabled = false;
+        localStorage.setItem('poe2_nexus_inline_pop', '0');
+        this.closeInlinePop();
+        this.showToast('已暂停原生输入框联动弹窗（点击控制台可照常使用）');
+      });
+      pop.querySelector('#nx-ipop-sw-cat')?.addEventListener('click', () => {
+        this.inlinePopMode = 'cat';
+        this.inlinePopQuery = '';
+        this._renderInlinePop();
+      });
+      pop.querySelector('#nx-ipop-sw-stat')?.addEventListener('click', () => {
+        this.inlinePopMode = 'stat';
+        this.inlinePopQuery = '';
+        this._renderInlinePop();
+      });
+      pop.querySelector('#nx-ipop-q')?.addEventListener('input', (e) => {
+        this.inlinePopQuery = e.target.value;
+        this._renderInlinePopBody();
+      });
+      pop.querySelector('#nx-ipop-sects')?.addEventListener('click', (e) => {
+        const pill = e.target.closest('button[data-isect]');
+        if (!pill) return;
+        this.inlinePopSection = pill.getAttribute('data-isect');
+        pop.querySelectorAll('#nx-ipop-sects .sect-pill').forEach((p) => p.classList.toggle('active', p === pill));
+        this._renderInlinePopBody();
+      });
+    }
+
+    _renderInlinePopBody() {
+      const bodyEl = this.shadow?.querySelector('#nx-ipop-body');
+      if (!bodyEl) return;
+      const i18n = window.NexusI18nEngine;
+
+      if (this.inlinePopMode === 'cat') {
+        const q = String(this.inlinePopQuery || '').trim().toLowerCase();
+        const groups = i18n.getEquipmentGroups();
+        const html = `
+          <div style="margin-bottom:8px;">
+            <button class="eq-chip parent ${!this.selectedCategory ? 'active' : ''}" data-ipop-cat="">不限分类 (全部物品)</button>
+          </div>
+          ${groups.map((g) => {
+            const matched = g.items.filter((it) => !q || `${it.label}|${it.en}|${it.id}`.toLowerCase().includes(q));
+            if (!matched.length) return '';
+            return `
+              <div class="eq-group-lbl">${escHtml(g.label)}</div>
+              <div class="eq-grid">
+                ${matched.map((it) => `
+                  <button class="eq-chip ${it.isParent ? 'parent' : ''} ${this.selectedCategory === it.id ? 'active' : ''}" data-ipop-cat="${escHtml(it.id)}" title="${escHtml(it.label)} (${it.count} 词条)">
+                    ${escHtml(it.label)}
+                  </button>
+                `).join('')}
+              </div>
+            `;
+          }).join('')}
+        `;
+        bodyEl.innerHTML = html;
+        bodyEl.querySelectorAll('button[data-ipop-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cat = btn.getAttribute('data-ipop-cat');
+            this.selectedCategory = cat;
+            this.selectedSection = '';
+            this.inlinePopSection = '';
+            window.NexusMain.sendBridge('SET_CATEGORY', { category: cat });
+            this.showToast(cat ? `已限定分类：${btn.textContent.trim()}` : '已取消分类限定');
+            if (this.drawerOpen && this.activeTab === 'affix') this.renderTab();
+            this.closeInlinePop();
+          });
+        });
+        return;
+      }
+
+      const affixes = i18n.searchAffixes({
+        category: this.selectedCategory,
+        section: this.inlinePopSection,
+        query: this.inlinePopQuery,
+        limit: 80
+      });
+      bodyEl.innerHTML = this._renderAffixCardsHtml(affixes);
+      this._bindAffixContainerEvents(bodyEl);
     }
 
     _renderShellHtml(settings) {
@@ -658,6 +988,7 @@
             重复卖家 <span class="badge-num" id="nx-dup-cnt">0</span>
           </button>
           <button class="dock-btn" id="nx-toggle-drawer">控制台</button>
+          <button class="dock-btn" id="nx-toggle-fav" title="打开独立收藏夹">★ 收藏夹</button>
         </div>
 
         <div class="drawer" id="nx-drawer">
@@ -670,11 +1001,20 @@
             <button class="tab-btn" data-tab="unique">传奇库</button>
             <button class="tab-btn" data-tab="calc">计算</button>
             <button class="tab-btn" data-tab="seller">重复卖家</button>
-            <button class="tab-btn" data-tab="fav">收藏同步</button>
             <button class="tab-btn" data-tab="update">热更新</button>
           </div>
           <div class="drawer-body" id="nx-body"></div>
         </div>
+
+        <div class="fav-drawer" id="nx-fav-drawer">
+          <div class="drawer-header" id="nx-fav-drag" title="按住拖动收藏夹位置（双击复位）">
+            <div class="drawer-title" style="color:#fcd34d;">★ 收藏夹管理 · BOOKMARKS</div>
+            <button class="close-btn" id="nx-close-fav" title="关闭">×</button>
+          </div>
+          <div id="nx-fav-content" style="display:flex;flex-direction:column;flex:1;min-height:0;"></div>
+        </div>
+
+        <div class="inline-pop" id="nx-inline-pop"></div>
 
         <div class="toast" id="nx-toast"></div>
       `;
@@ -717,6 +1057,10 @@
         this.drawerOpen ? this.closeDrawer() : this.openDrawer();
       });
       $('#nx-close-drawer').addEventListener('click', () => this.closeDrawer());
+      $('#nx-toggle-fav').addEventListener('click', () => {
+        this.favOpen ? this.closeFavPanel() : this.openFavPanel();
+      });
+      $('#nx-close-fav').addEventListener('click', () => this.closeFavPanel());
 
       $('#nx-tabs').addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-tab]');
@@ -796,15 +1140,87 @@
         try { localStorage.removeItem(POS_KEY); } catch (_) {}
         this.showToast('控制台面板已复位到右侧默认位置');
       });
+      // Draggable Standalone Favorites Panel
+      const favDrawer = $('#nx-fav-drawer');
+      const favHead = $('#nx-fav-drag');
+      const FAV_POS_KEY = 'poe2_nexus_fav_pos_v1';
+      const applyFavPos = (left, top) => {
+        const w = favDrawer.offsetWidth || 440;
+        const clampedLeft = Math.max(8, Math.min(window.innerWidth - Math.min(w, window.innerWidth - 16) - 8, left));
+        const clampedTop = Math.max(8, Math.min(window.innerHeight - 60, top));
+        favDrawer.style.left = `${clampedLeft}px`;
+        favDrawer.style.top = `${clampedTop}px`;
+        favDrawer.style.right = 'auto';
+      };
+      try {
+        const savedFav = JSON.parse(localStorage.getItem(FAV_POS_KEY) || 'null');
+        if (savedFav && typeof savedFav.left === 'number' && typeof savedFav.top === 'number') {
+          applyFavPos(savedFav.left, savedFav.top);
+        }
+      } catch (_) {}
+
+      let fDragging = false, fStartX = 0, fStartY = 0, fOrigLeft = 0, fOrigTop = 124;
+      favHead.addEventListener('mousedown', (e) => {
+        if (e.target.closest('#nx-close-fav')) return;
+        fDragging = true;
+        fStartX = e.clientX;
+        fStartY = e.clientY;
+        const rect = favDrawer.getBoundingClientRect();
+        fOrigLeft = rect.left;
+        fOrigTop = rect.top;
+        e.preventDefault();
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!fDragging) return;
+        applyFavPos(fOrigLeft + (e.clientX - fStartX), fOrigTop + (e.clientY - fStartY));
+      });
+      window.addEventListener('mouseup', () => {
+        if (!fDragging) return;
+        fDragging = false;
+        const rect = favDrawer.getBoundingClientRect();
+        try { localStorage.setItem(FAV_POS_KEY, JSON.stringify({ left: Math.round(rect.left), top: Math.round(rect.top) })); } catch (_) {}
+      });
+      favHead.addEventListener('dblclick', (e) => {
+        if (e.target.closest('#nx-close-fav')) return;
+        favDrawer.style.left = '';
+        favDrawer.style.top = '';
+        favDrawer.style.right = '';
+        try { localStorage.removeItem(FAV_POS_KEY); } catch (_) {}
+        this.showToast('收藏夹面板已复位到默认位置');
+      });
+
       window.addEventListener('resize', () => {
         if (drawer.style.left) {
           const rect = drawer.getBoundingClientRect();
           applyDrawerPos(rect.left, rect.top);
         }
+        if (favDrawer.style.left) {
+          const rect = favDrawer.getBoundingClientRect();
+          applyFavPos(rect.left, rect.top);
+        }
       });
     }
 
+    openFavPanel() {
+      this.favOpen = true;
+      this.shadow.querySelector('#nx-fav-drawer')?.classList.add('open');
+      this._renderFavPanel();
+    }
+
+    closeFavPanel() {
+      this.favOpen = false;
+      this.shadow.querySelector('#nx-fav-drawer')?.classList.remove('open');
+    }
+
+    refreshFavPanel() {
+      if (this.favOpen) this._renderFavPanel();
+    }
+
     openDrawer(tab) {
+      if (tab === 'fav') {
+        this.openFavPanel();
+        return;
+      }
       if (tab) {
         this.activeTab = tab;
         this.shadow.querySelectorAll('#nx-tabs .tab-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
@@ -858,7 +1274,6 @@
       else if (this.activeTab === 'unique') this._renderUniqueTab(body);
       else if (this.activeTab === 'calc') this._renderCalcTab(body);
       else if (this.activeTab === 'seller') this._renderSellerTab(body);
-      else if (this.activeTab === 'fav') this._renderFavTab(body);
       else if (this.activeTab === 'update') this._renderUpdateTab(body);
     }
 
@@ -1014,7 +1429,7 @@
         <div class="eq-group-lbl">${escHtml(g.label)}</div>
         <div class="eq-grid">
           ${g.items.map((it) => `
-            <button class="eq-chip ${this.selectedCategory === it.id ? 'active' : ''}" data-eq-cat="${escHtml(it.id)}" title="${escHtml(it.label)} (${it.count}词条)">
+            <button class="eq-chip ${it.isParent ? 'parent' : ''} ${this.selectedCategory === it.id ? 'active' : ''}" data-eq-cat="${escHtml(it.id)}" title="${escHtml(it.label)} (${it.count}词条)">
               ${escHtml(it.label)}
             </button>
           `).join('')}
@@ -1055,8 +1470,14 @@
         </div>
         <div class="section-card">
           <div class="section-title">
-            <span>② 按装备筛选词条 (支持简/繁/英)</span>
-            <button class="btn sm gold" id="nx-trigger-search-2">⚡ 立即搜索</button>
+            <span>② 按装备筛选词条与 T 阶 (支持简/繁/英)</span>
+            <div class="row-flex" style="gap:5px;">
+              <label class="chk-row" style="font-size:10.5px;color:#94a3b8;" title="点击官方市集「添加词条筛选」或「物品分类」输入框时自动弹出浮窗">
+                <input type="checkbox" id="nx-inline-pop-chk" ${this.inlinePopEnabled ? 'checked' : ''} />
+                <span>原生框联动</span>
+              </label>
+              <button class="btn sm gold" id="nx-trigger-search-2">⚡ 立即搜索</button>
+            </div>
           </div>
           <input class="input" id="nx-affix-q" autocomplete="off" spellcheck="false" value="${escHtml(this.affixQuery)}" placeholder="搜索当前装备词条，如: 火焰抗性 / life / 精魂 / 攻速..." />
           ${sectHtml}
@@ -1090,7 +1511,7 @@
           this.selectedBaseEn = '';
           this.eqGridCollapsed = true;
           window.NexusMain.sendBridge('SET_CATEGORY', { category: cat });
-          const totalPool = (i18n.classesData[cat]?.all || []).length;
+          const totalPool = i18n._getBarePoolForCategory(cat).length;
           this.showToast(`已加载「${btn.textContent.trim()}」专用词库 (${totalPool} 条词缀)`);
           this.renderTab();
         });
@@ -1116,6 +1537,11 @@
       });
 
       body.querySelector('#nx-trigger-search-2')?.addEventListener('click', () => window.NexusMain.sendBridge('TRIGGER_SEARCH', {}));
+      body.querySelector('#nx-inline-pop-chk')?.addEventListener('change', (e) => {
+        this.inlinePopEnabled = e.target.checked;
+        localStorage.setItem('poe2_nexus_inline_pop', this.inlinePopEnabled ? '1' : '0');
+        this.showToast(this.inlinePopEnabled ? '已开启原生输入框联动浮窗' : '已关闭原生输入框联动浮窗');
+      });
       body.querySelector('#nx-clear-uq-mods')?.addEventListener('click', () => {
         this.selectedUnique = null;
         this.uniquePickedStats.clear();
@@ -1314,22 +1740,7 @@
           }
           return;
         }
-        const addBtn = e.target.closest('button[data-affix-add]');
-        if (addBtn) {
-          const statId = addBtn.getAttribute('data-affix-add');
-          const minVal = body.querySelector(`input[data-affix-min="${CSS.escape(statId)}"]`)?.value;
-          window.NexusMain.sendBridge('ADD_STAT', { statId, min: minVal });
-          this.pickedStatIds.add(statId);
-          addBtn.closest('.list-item')?.classList.add('picked');
-          this.showToast('已加入「必中 (AND)」词条组');
-          return;
-        }
-        const notBtn = e.target.closest('button[data-affix-not]');
-        if (notBtn) {
-          const statId = notBtn.getAttribute('data-affix-not');
-          window.NexusMain.sendBridge('ADD_NOT_STAT', { statId });
-          this.showToast('已加入「排除 (NOT)」词条组');
-        }
+
       });
     }
 
@@ -1367,6 +1778,113 @@
       }).join('');
     }
 
+    _renderAffixCardsHtml(affixes) {
+      if (!affixes.length) {
+        return '<div class="muted" style="padding:10px;text-align:center;">当前装备/分区下未匹配到词条，可切换「全部」分区或更换关键词。</div>';
+      }
+      return affixes.map((a) => {
+        const sideTag = a.side === 'p'
+          ? '<span class="tag cyan">前</span>'
+          : (a.side === 's' ? '<span class="tag gold">后</span>' : '');
+        const visibleTiers = (a.tiers || []).slice(0, 6);
+        const hiddenTiers = (a.tiers || []).slice(6);
+        const tierBtns = visibleTiers.map((t) => `
+          <button class="tier-pill ${t.tier === 1 ? 't1' : ''}" data-tier-stat="${escHtml(a.id)}" data-tier-min="${t.min}" data-tier-max="${t.max}" title="T${t.tier} (需求物等 ${t.ilvl}): ${t.min}–${t.max}&#10;左键填最小值加入必中 · 右键填精确[最小~最大]区间">
+            T${t.tier} ${t.min}–${t.max}
+          </button>
+        `).join('');
+        const moreBtns = hiddenTiers.length
+          ? `<button class="tier-pill" data-tier-more="1" title="展开其余 ${hiddenTiers.length} 个T阶">+${hiddenTiers.length}</button>` +
+            hiddenTiers.map((t) => `
+              <button class="tier-pill" style="display:none;" data-tier-extra="1" data-tier-stat="${escHtml(a.id)}" data-tier-min="${t.min}" data-tier-max="${t.max}" title="T${t.tier} (需求物等 ${t.ilvl}): ${t.min}–${t.max}&#10;左键填最小值 · 右键填精确区间">
+                T${t.tier} ${t.min}–${t.max}
+              </button>
+            `).join('')
+          : '';
+        return `
+          <div class="affix-card ${this.pickedStatIds.has(a.id) ? 'picked' : ''}" data-affix-card="${escHtml(a.id)}">
+            <div class="affix-top">
+              <div class="item-main">
+                <div class="item-title">${sideTag} ${escHtml(a.label)}</div>
+                <div class="item-sub">${escHtml(a.en)}</div>
+              </div>
+              <input class="input min-input" type="text" autocomplete="off" data-affix-min="${escHtml(a.id)}" placeholder="最小">
+              <input class="input min-input" type="text" autocomplete="off" data-affix-max="${escHtml(a.id)}" placeholder="最大">
+              <button class="btn sm" data-affix-add="${escHtml(a.id)}">+必中</button>
+              <button class="btn sm danger" data-affix-not="${escHtml(a.id)}">非</button>
+            </div>
+            ${a.tiers && a.tiers.length ? `<div class="tier-bar">${tierBtns}${moreBtns}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    _bindAffixContainerEvents(container) {
+      if (!container || container.dataset.affixBound === '1') return;
+      container.dataset.affixBound = '1';
+      container.addEventListener('click', (e) => {
+        const moreBtn = e.target.closest('button[data-tier-more]');
+        if (moreBtn) {
+          const bar = moreBtn.closest('.tier-bar');
+          bar?.querySelectorAll('button[data-tier-extra]').forEach((b) => { b.style.display = ''; });
+          moreBtn.remove();
+          return;
+        }
+        const tBtn = e.target.closest('button[data-tier-stat]');
+        if (tBtn) {
+          const statId = tBtn.getAttribute('data-tier-stat');
+          const tMin = tBtn.getAttribute('data-tier-min');
+          const card = tBtn.closest('.affix-card');
+          const minIn = card?.querySelector('input[data-affix-min]');
+          const maxIn = card?.querySelector('input[data-affix-max]');
+          if (minIn) minIn.value = tMin;
+          if (maxIn) maxIn.value = '';
+          window.NexusMain.sendBridge('ADD_STAT', { statId, min: tMin, max: '' });
+          this.pickedStatIds.add(statId);
+          card?.classList.add('picked');
+          card?.querySelectorAll('.tier-pill').forEach((p) => p.classList.toggle('active', p === tBtn));
+          this.showToast(`已按 ${tBtn.textContent.trim()} (≥${tMin}) 加入必中`);
+          return;
+        }
+        const addBtn = e.target.closest('button[data-affix-add]');
+        if (addBtn) {
+          const statId = addBtn.getAttribute('data-affix-add');
+          const card = addBtn.closest('.affix-card');
+          const minVal = card?.querySelector('input[data-affix-min]')?.value.trim() || '';
+          const maxVal = card?.querySelector('input[data-affix-max]')?.value.trim() || '';
+          window.NexusMain.sendBridge('ADD_STAT', { statId, min: minVal, max: maxVal });
+          this.pickedStatIds.add(statId);
+          card?.classList.add('picked');
+          this.showToast('已加入「必中 (AND)」词条组');
+          return;
+        }
+        const notBtn = e.target.closest('button[data-affix-not]');
+        if (notBtn) {
+          const statId = notBtn.getAttribute('data-affix-not');
+          window.NexusMain.sendBridge('ADD_NOT_STAT', { statId });
+          this.showToast('已加入「排除 (NOT)」词条组');
+        }
+      });
+      container.addEventListener('contextmenu', (e) => {
+        const tBtn = e.target.closest('button[data-tier-stat]');
+        if (!tBtn) return;
+        e.preventDefault();
+        const statId = tBtn.getAttribute('data-tier-stat');
+        const tMin = tBtn.getAttribute('data-tier-min');
+        const tMax = tBtn.getAttribute('data-tier-max');
+        const card = tBtn.closest('.affix-card');
+        const minIn = card?.querySelector('input[data-affix-min]');
+        const maxIn = card?.querySelector('input[data-affix-max]');
+        if (minIn) minIn.value = tMin;
+        if (maxIn) maxIn.value = tMax;
+        window.NexusMain.sendBridge('ADD_STAT', { statId, min: tMin, max: tMax });
+        this.pickedStatIds.add(statId);
+        card?.classList.add('picked');
+        card?.querySelectorAll('.tier-pill').forEach((p) => p.classList.toggle('active', p === tBtn));
+        this.showToast(`已按精确区间 ${tBtn.textContent.trim()} 加入必中`);
+      });
+    }
+
     _renderAffixListOnly(body) {
       const listEl = body.querySelector('#nx-affix-list');
       if (!listEl) return;
@@ -1376,17 +1894,8 @@
         query: this.affixQuery,
         limit: 80
       });
-      listEl.innerHTML = affixes.map((a) => `
-        <div class="list-item ${this.pickedStatIds.has(a.id) ? 'picked' : ''}">
-          <div class="item-main">
-            <div class="item-title">${escHtml(a.label)}</div>
-            <div class="item-sub">${escHtml(a.en)} ${a.tierMax ? `<span class="tag gold">T1: ${a.tierMax}</span>` : ''}</div>
-          </div>
-          <input class="input min-input" type="number" autocomplete="off" data-affix-min="${escHtml(a.id)}" placeholder="Min">
-          <button class="btn sm" data-affix-add="${escHtml(a.id)}">+必中</button>
-          <button class="btn sm danger" data-affix-not="${escHtml(a.id)}">非</button>
-        </div>
-      `).join('') || '<div class="muted">当前装备/分区下未匹配到词条，可切换「全部」分区或更换关键词。</div>';
+      listEl.innerHTML = this._renderAffixCardsHtml(affixes);
+      this._bindAffixContainerEvents(listEl);
     }
 
     // ==================== TAB 1.5: UNIQUE ITEMS LIBRARY ====================
@@ -1672,141 +2181,455 @@
       });
     }
 
-    // ==================== TAB 4: FAVORITES & SYNC (ZERO INPUT FLASH) ====================
-    _renderFavTab(body) {
+    // ==================== STANDALONE FAVORITES PANEL (poe2-tradetools style) ====================
+    _normalizeTradeUrl(u) {
+      try {
+        const parsed = new URL(u || '');
+        parsed.hash = '';
+        return parsed.toString().replace(/\/+$/, '');
+      } catch (_) {
+        return String(u || '').trim();
+      }
+    }
+
+    _renderFavPanel() {
+      const host = this.shadow?.querySelector('#nx-fav-content');
+      if (!host) return;
       const sync = window.NexusSyncEngine;
+      const data = sync.data;
       const cfg = sync.syncConfig;
-      const searches = sync.data.searches || [];
-      const items = sync.data.items || [];
+      const curUrlNorm = this._normalizeTradeUrl(window.location.href);
+      const q = String(this.favQuery || '').trim().toLowerCase();
 
-      const searchRows = searches.map((s) => `
-        <div class="list-item">
-          <div class="item-main">
-            <div class="item-title"><a href="${escHtml(s.url)}" style="color:#67e8f9;text-decoration:none;">${escHtml(s.title)}</a></div>
-            <div class="item-sub">${new Date(s.updatedAt).toLocaleString()}</div>
-          </div>
-          <button class="btn sm danger" data-del-search="${escHtml(s.id)}">删</button>
-        </div>
-      `).join('') || '<div class="muted">暂无收藏的搜索链接。</div>';
+      const allFolders = (data.folders || []).filter((f) => f && f.id !== 'default');
+      const subFolders = (parentId) => allFolders.filter((f) => (f.parentId || null) === (parentId || null));
+      const linksIn = (fid) => (data.searches || []).filter((s) => (s.folderId || 'default') === fid)
+        .filter((s) => !q || `${s.title || ''}|${s.url || ''}|${s.note || ''}`.toLowerCase().includes(q));
+      const itemsIn = (fid) => (data.items || []).filter((it) => (it.folderId || 'default') === fid)
+        .filter((it) => !q || `${it.name || ''}|${it.priceText || ''}`.toLowerCase().includes(q));
 
-      const itemRows = items.map((x) => `
-        <div class="list-item">
-          <div class="item-main">
-            <div class="item-title">${escHtml(x.name)} <span class="tag gold">${escHtml(x.priceText)}</span></div>
-            <div class="item-sub">${x.metrics ? `DPS:${x.metrics.totalDps || '-'} | 元素抗:${x.metrics.totalEleRes || 0}%` : ''}</div>
-          </div>
-          <button class="btn sm danger" data-del-item="${escHtml(x.id)}">删</button>
-        </div>
-      `).join('') || '<div class="muted">点击搜索结果卡片上的「★ 收藏」即可收藏单件装备。</div>';
+      const countTotalInFolder = (fid) => {
+        const direct = this.favView === 'link' ? linksIn(fid).length : itemsIn(fid).length;
+        if (fid === 'default') return direct;
+        return direct + subFolders(fid).reduce((acc, cf) => acc + countTotalInFolder(cf.id), 0);
+      };
 
-      body.innerHTML = `
-        <div class="section-card">
-          <div class="section-title"><span>收藏当前搜索</span></div>
-          <div class="row-flex">
-            <input class="input" id="nx-fav-title" type="text" autocomplete="off" spellcheck="false" placeholder="输入收藏名称（如：高ES头盔 / 毕业弓）" />
-            <button class="btn primary" id="nx-save-cur-search">收藏</button>
+      const renderFolderRows = (folder, depth) => {
+        const isDefault = folder.id === 'default';
+        const expanded = this.favExpanded.has(folder.id) || Boolean(q);
+        const cnt = countTotalInFolder(folder.id);
+        let html = `
+          <div class="bm-folder" style="--depth:${depth}" data-bm-folder="${escHtml(folder.id)}" draggable="${isDefault ? 'false' : 'true'}">
+            <button class="bm-toggle" data-bm-toggle="${escHtml(folder.id)}">${expanded ? '▾' : '▸'}</button>
+            <span class="bm-fname" data-bm-toggle="${escHtml(folder.id)}">📁 ${escHtml(folder.name)}</span>
+            <span class="bm-cnt">(${cnt})</span>
+            <span class="bm-acts">
+              ${this.favView === 'link' ? `<button data-bm-add-here="${escHtml(folder.id)}" title="收藏当前页到此文件夹">＋</button>` : ''}
+              ${this.favView === 'link' && !isDefault ? `<button data-bm-new-sub="${escHtml(folder.id)}" title="新建子文件夹">📂</button>` : ''}
+              ${this.favView === 'link' && cnt > 0 ? `<button data-bm-open-all="${escHtml(folder.id)}" title="新标签打开此文件夹全部链接">↗</button>` : ''}
+              ${!isDefault ? `<button data-bm-ren-f="${escHtml(folder.id)}" title="重命名文件夹">✎</button>` : ''}
+              ${!isDefault ? `<button class="del" data-bm-del-f="${escHtml(folder.id)}" title="删除文件夹">×</button>` : ''}
+            </span>
           </div>
-        </div>
+        `;
+        if (expanded) {
+          if (!isDefault) {
+            for (const child of subFolders(folder.id)) {
+              html += renderFolderRows(child, depth + 1);
+            }
+          }
+          if (this.favView === 'link') {
+            for (const s of linksIn(folder.id)) {
+              const isCur = this._normalizeTradeUrl(s.url) === curUrlNorm;
+              const checked = this.favSelected.has(s.id);
+              const tip = [s.title, s.note ? `备注: ${s.note}` : '', s.url, '左键当前页打开 · 右键新标签打开'].filter(Boolean).join('\n');
+              html += `
+                <div class="bm-item ${isCur ? 'current' : ''}" style="--depth:${depth + 1}" data-bm-item="${escHtml(s.id)}" data-bm-kind="link" draggable="true">
+                  <input type="checkbox" class="bm-chk" data-bm-chk="${escHtml(s.id)}" ${checked ? 'checked' : ''} />
+                  <button class="bm-ititle" data-bm-open-link="${escHtml(s.id)}" title="${escHtml(tip)}">${escHtml(s.title)}</button>
+                  <span class="bm-acts">
+                    <button data-bm-upd-link="${escHtml(s.id)}" title="用当前页面更新此收藏">↻</button>
+                    <button data-bm-ren-link="${escHtml(s.id)}" title="重命名">✎</button>
+                    <button class="del" data-bm-del-link="${escHtml(s.id)}" title="删除">×</button>
+                  </span>
+                </div>
+              `;
+            }
+          } else {
+            for (const it of itemsIn(folder.id)) {
+              const checked = this.favSelected.has(it.id);
+              const m = it.metrics || {};
+              const tip = [
+                it.name,
+                it.priceText ? `价格: ${it.priceText}` : '',
+                m.totalDps ? `DPS: ${Math.round(m.totalDps)}` : '',
+                m.totalDef ? `综合防御: ${Math.round(m.totalDef)}` : '',
+                m.totalEleRes ? `元素抗性: ${m.totalEleRes}%` : ''
+              ].filter(Boolean).join('\n');
+              html += `
+                <div class="bm-item" style="--depth:${depth + 1}" data-bm-item="${escHtml(it.id)}" data-bm-kind="equipment" draggable="true">
+                  <input type="checkbox" class="bm-chk" data-bm-chk="${escHtml(it.id)}" ${checked ? 'checked' : ''} />
+                  <button class="bm-ititle" data-bm-open-eq="${escHtml(it.id)}" title="${escHtml(tip)}">
+                    ${escHtml(it.name)}${it.priceText ? ` <span class="tag gold">${escHtml(it.priceText)}</span>` : ''}
+                  </button>
+                  <span class="bm-acts">
+                    <button data-bm-ren-eq="${escHtml(it.id)}" title="重命名">✎</button>
+                    <button class="del" data-bm-del-eq="${escHtml(it.id)}" title="删除">×</button>
+                  </span>
+                </div>
+              `;
+            }
+          }
+        }
+        return html;
+      };
 
-        <div class="section-card">
-          <div class="section-title">
-            <span>云端远程同步 (${cfg.provider === 'gist' ? 'GitHub Gist' : 'WebDAV'})</span>
-            <button class="btn sm primary" id="nx-sync-now">立即同步</button>
-          </div>
+      const treeHtml =
+        renderFolderRows({ id: 'default', name: this.favView === 'equipment' ? '装备收藏' : '默认文件夹' }, 0) +
+        subFolders(null).map((f) => renderFolderRows(f, 0)).join('');
+
+      const syncBoxHtml = this.favSyncOpen ? `
+        <div class="bm-sync-box" id="nx-bm-sync-box">
           <div class="col-flex">
             <select class="select" id="nx-sync-provider">
-              <option value="gist" ${cfg.provider === 'gist' ? 'selected' : ''}>GitHub Gist 远程同步</option>
-              <option value="webdav" ${cfg.provider === 'webdav' ? 'selected' : ''}>WebDAV 远程同步 (坚果云/Nextcloud)</option>
+              <option value="gist" ${cfg.provider === 'gist' ? 'selected' : ''}>GitHub Gist (PAT 私有同步)</option>
+              <option value="webdav" ${cfg.provider === 'webdav' ? 'selected' : ''}>WebDAV (坚果云 / Nextcloud / Alist)</option>
             </select>
             ${cfg.provider === 'gist' ? `
-              <input class="input secret-input" id="nx-gist-token" type="text" autocomplete="off" spellcheck="false" data-lpignore="true" value="${escHtml(cfg.gistToken)}" placeholder="GitHub Token (需勾选 gist 权限)" />
-              <input class="input" id="nx-gist-id" type="text" autocomplete="off" spellcheck="false" value="${escHtml(cfg.gistId)}" placeholder="Gist ID (留空则首次同步自动创建私有 Gist)" />
+              <input class="input" id="nx-gist-token" type="password" autocomplete="off" value="${escHtml(cfg.gistToken || '')}" placeholder="GitHub Token (gist 权限)" />
+              <input class="input" id="nx-gist-id" type="text" autocomplete="off" spellcheck="false" value="${escHtml(cfg.gistId || '')}" placeholder="Gist ID (留空首次自动创建)" />
             ` : `
-              <input class="input" id="nx-wd-url" type="text" autocomplete="off" spellcheck="false" value="${escHtml(cfg.webdavUrl)}" placeholder="WebDAV 目录地址" />
+              <input class="input" id="nx-dav-url" type="text" autocomplete="off" spellcheck="false" value="${escHtml(cfg.webdavUrl || '')}" placeholder="WebDAV 地址，如 https://dav.jianguoyun.com/dav/poe2" />
               <div class="row-flex">
-                <input class="input" id="nx-wd-user" type="text" autocomplete="off" spellcheck="false" value="${escHtml(cfg.webdavUser)}" placeholder="账号" />
-                <input class="input secret-input" id="nx-wd-pass" type="text" autocomplete="off" spellcheck="false" data-lpignore="true" value="${escHtml(cfg.webdavPass)}" placeholder="应用密码" />
+                <input class="input" id="nx-dav-user" type="text" autocomplete="off" value="${escHtml(cfg.webdavUser || '')}" placeholder="用户名" />
+                <input class="input" id="nx-dav-pass" type="password" autocomplete="off" value="${escHtml(cfg.webdavPass || '')}" placeholder="应用密码" />
               </div>
             `}
             <div class="row-flex">
-              <button class="btn" id="nx-save-sync-cfg" style="flex:1;">保存同步配置</button>
-              <button class="btn" id="nx-export-fav">导出JSON</button>
+              <button class="btn primary" id="nx-sync-now" style="flex:1;">☁ 立即双向同步</button>
+              <button class="btn" id="nx-export-json">导出</button>
+              <button class="btn" id="nx-import-json">导入</button>
+              <input type="file" id="nx-import-file" accept=".json" style="display:none;" />
             </div>
-            <div class="muted">${cfg.lastSyncAt ? `上次同步: ${new Date(cfg.lastSyncAt).toLocaleString()}` : '尚未执行过远程同步'}</div>
           </div>
         </div>
+      ` : '';
 
-        <div class="section-card">
-          <div class="section-title"><span>已收藏搜索 (${searches.length})</span></div>
-          ${searchRows}
+      host.innerHTML = `
+        <div class="bm-top">
+          <div class="bm-views">
+            <button class="bm-vbtn ${this.favView === 'link' ? 'active' : ''}" data-bm-view="link">🔗 链接 (${(data.searches || []).length})</button>
+            <button class="bm-vbtn ${this.favView === 'equipment' ? 'active' : ''}" data-bm-view="equipment">🛡 装备 (${(data.items || []).length})</button>
+          </div>
+          <div class="bm-toolbar">
+            ${this.favView === 'link' ? `
+              <button class="btn primary" id="nx-bm-add-cur">＋ 收藏当前页</button>
+              <button class="btn" id="nx-bm-new-folder">📁 新建文件夹</button>
+            ` : `
+              <button class="btn danger" id="nx-bm-clear-eq">清空全部</button>
+            `}
+            <button class="btn danger" id="nx-bm-bulk-del" ${this.favSelected.size ? '' : 'disabled'}>删除所选 (${this.favSelected.size})</button>
+            <button class="btn" id="nx-bm-toggle-sync" style="margin-left:auto;">${this.favSyncOpen ? '收起同步' : '☁ 同步'}</button>
+          </div>
+          <input class="input" id="nx-bm-search" type="text" autocomplete="off" spellcheck="false" value="${escHtml(this.favQuery)}" placeholder="搜索收藏标题 / 备注 / 装备名..." />
         </div>
-        <div class="section-card">
-          <div class="section-title"><span>已收藏装备 (${items.length})</span></div>
-          ${itemRows}
-        </div>
+        ${this.favView === 'link' ? '<div class="bm-root-drop" id="nx-bm-root-drop">拖到这里可移至根目录 / 默认文件夹</div>' : ''}
+        <div class="bm-tree" id="nx-bm-tree">${treeHtml}</div>
+        ${syncBoxHtml}
       `;
 
-      body.querySelector('#nx-save-cur-search').addEventListener('click', async () => {
-        const title = body.querySelector('#nx-fav-title').value.trim() || `POE2搜索 ${new Date().toLocaleTimeString()}`;
-        await sync.saveSearch({ title, url: window.location.href });
-        this.showToast(`已收藏搜索: ${title}`);
-        this.renderTab();
+      // View switch
+      host.querySelectorAll('button[data-bm-view]').forEach((b) => {
+        b.addEventListener('click', () => {
+          this.favView = b.getAttribute('data-bm-view');
+          this.favSelected.clear();
+          this._renderFavPanel();
+        });
       });
 
-      body.querySelector('#nx-sync-provider').addEventListener('change', async (e) => {
-        await sync.saveSyncConfig({ provider: e.target.value });
-        this.renderTab();
+      // Search input (preserve focus)
+      const qInput = host.querySelector('#nx-bm-search');
+      qInput?.addEventListener('input', (e) => {
+        this.favQuery = e.target.value;
+        const pos = e.target.selectionStart;
+        this._renderFavPanel();
+        const nextIn = this.shadow.querySelector('#nx-bm-search');
+        if (nextIn) { nextIn.focus(); nextIn.setSelectionRange(pos, pos); }
       });
 
-      const readSyncInputs = () => {
-        const provider = body.querySelector('#nx-sync-provider').value;
-        if (provider === 'gist') {
-          return {
-            provider,
-            gistToken: body.querySelector('#nx-gist-token')?.value.trim() || '',
-            gistId: body.querySelector('#nx-gist-id')?.value.trim() || ''
-          };
-        }
-        return {
-          provider,
-          webdavUrl: body.querySelector('#nx-wd-url')?.value.trim() || '',
-          webdavUser: body.querySelector('#nx-wd-user')?.value.trim() || '',
-          webdavPass: body.querySelector('#nx-wd-pass')?.value || ''
-        };
+      // Add current page
+      const addCurrentTo = async (folderId) => {
+        const defaultTitle = (document.title || 'POE2 市集搜索').replace(/\s*-\s*Path of Exile.*$/i, '').trim() || 'POE2 搜索';
+        const title = prompt('输入收藏名称（直接回车使用默认名）：', defaultTitle);
+        if (title === null) return;
+        await sync.saveSearch({ title: title.trim() || defaultTitle, url: window.location.href, folderId: folderId || 'default' });
+        localStorage.setItem('poe2-nexus-last-folder', folderId || 'default');
+        this.favExpanded.add(folderId || 'default');
+        this.showToast('已收藏当前搜索页');
       };
-
-      body.querySelector('#nx-save-sync-cfg').addEventListener('click', async () => {
-        await sync.saveSyncConfig(readSyncInputs());
-        this.showToast('远程同步配置已保存');
+      host.querySelector('#nx-bm-add-cur')?.addEventListener('click', () => {
+        addCurrentTo(localStorage.getItem('poe2-nexus-last-folder') || 'default');
       });
 
-      body.querySelector('#nx-sync-now').addEventListener('click', async () => {
-        try {
-          await sync.saveSyncConfig(readSyncInputs());
-          this.showToast('正在执行云端三向合并同步...');
-          const res = await sync.syncNow();
-          this.showToast(`同步成功！共 ${res.count} 条收藏`);
-          this.renderTab();
-        } catch (err) {
-          this.showToast(String(err.message || err));
+      // New root folder
+      host.querySelector('#nx-bm-new-folder')?.addEventListener('click', async () => {
+        const name = prompt('新建文件夹名称：');
+        if (!name || !name.trim()) return;
+        const f = await sync.addFolder(name.trim(), null);
+        this.favExpanded.add(f.id);
+        this.showToast(`已新建文件夹「${f.name}」`);
+      });
+
+      // Clear all equipment
+      host.querySelector('#nx-bm-clear-eq')?.addEventListener('click', async () => {
+        if (!confirm('确认清空全部已收藏装备？')) return;
+        this.favSelected.clear();
+        await sync.clearItems();
+        this.showToast('已清空全部装备收藏');
+      });
+
+      // Bulk delete
+      host.querySelector('#nx-bm-bulk-del')?.addEventListener('click', async () => {
+        if (!this.favSelected.size) return;
+        const n = this.favSelected.size;
+        if (!confirm(`确认删除选中的 ${n} 条收藏？`)) return;
+        const ids = new Set(this.favSelected);
+        this.favSelected.clear();
+        if (this.favView === 'link') await sync.deleteSearches(ids);
+        else await sync.deleteItems(ids);
+        this.showToast(`已删除 ${n} 条收藏`);
+      });
+
+      // Toggle cloud sync box
+      host.querySelector('#nx-bm-toggle-sync')?.addEventListener('click', () => {
+        this.favSyncOpen = !this.favSyncOpen;
+        this._renderFavPanel();
+      });
+
+      // Tree click & contextmenu delegation
+      const tree = host.querySelector('#nx-bm-tree');
+      tree.addEventListener('change', (e) => {
+        const chk = e.target.closest('input[data-bm-chk]');
+        if (!chk) return;
+        const id = chk.getAttribute('data-bm-chk');
+        if (chk.checked) this.favSelected.add(id); else this.favSelected.delete(id);
+        const delBtn = host.querySelector('#nx-bm-bulk-del');
+        if (delBtn) {
+          delBtn.disabled = this.favSelected.size === 0;
+          delBtn.textContent = `删除所选 (${this.favSelected.size})`;
         }
       });
 
-      body.querySelector('#nx-export-fav').addEventListener('click', () => {
-        const blob = new Blob([sync.exportJson()], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `poe2-nexus-favorites-${Date.now()}.json`;
-        a.click();
-        this.showToast('已导出收藏 JSON');
+      tree.addEventListener('contextmenu', (e) => {
+        const linkBtn = e.target.closest('button[data-bm-open-link]');
+        if (!linkBtn) return;
+        e.preventDefault();
+        const s = (data.searches || []).find((x) => x.id === linkBtn.getAttribute('data-bm-open-link'));
+        if (s?.url) window.open(s.url, '_blank', 'noopener');
       });
 
-      body.addEventListener('click', async (e) => {
-        const ds = e.target.closest('button[data-del-search]');
-        if (ds) { await sync.deleteSearch(ds.getAttribute('data-del-search')); this.renderTab(); }
-        const di = e.target.closest('button[data-del-item]');
-        if (di) { await sync.deleteItem(di.getAttribute('data-del-item')); this.renderTab(); }
+      tree.addEventListener('click', async (e) => {
+        const toggleEl = e.target.closest('[data-bm-toggle]');
+        if (toggleEl) {
+          const fid = toggleEl.getAttribute('data-bm-toggle');
+          if (this.favExpanded.has(fid)) this.favExpanded.delete(fid); else this.favExpanded.add(fid);
+          this._renderFavPanel();
+          return;
+        }
+        const addHere = e.target.closest('button[data-bm-add-here]');
+        if (addHere) { await addCurrentTo(addHere.getAttribute('data-bm-add-here')); return; }
+
+        const newSub = e.target.closest('button[data-bm-new-sub]');
+        if (newSub) {
+          const pid = newSub.getAttribute('data-bm-new-sub');
+          const name = prompt('新建子文件夹名称：');
+          if (!name || !name.trim()) return;
+          const f = await sync.addFolder(name.trim(), pid);
+          this.favExpanded.add(pid);
+          this.favExpanded.add(f.id);
+          return;
+        }
+        const openAll = e.target.closest('button[data-bm-open-all]');
+        if (openAll) {
+          const fid = openAll.getAttribute('data-bm-open-all');
+          const list = linksIn(fid);
+          if (list.length > 8 && !confirm(`将在新标签页打开 ${list.length} 个链接，确认继续？`)) return;
+          list.forEach((s) => { if (s.url) window.open(s.url, '_blank', 'noopener'); });
+          return;
+        }
+        const renF = e.target.closest('button[data-bm-ren-f]');
+        if (renF) {
+          const fid = renF.getAttribute('data-bm-ren-f');
+          const cur = (data.folders || []).find((f) => f.id === fid);
+          const next = prompt('重命名文件夹：', cur?.name || '');
+          if (next && next.trim()) await sync.renameFolder(fid, next.trim());
+          return;
+        }
+        const delF = e.target.closest('button[data-bm-del-f]');
+        if (delF) {
+          const fid = delF.getAttribute('data-bm-del-f');
+          if (confirm('删除此文件夹？（其中的收藏将保留并移回默认文件夹）')) await sync.deleteFolder(fid);
+          return;
+        }
+        const openLink = e.target.closest('button[data-bm-open-link]');
+        if (openLink) {
+          const s = (data.searches || []).find((x) => x.id === openLink.getAttribute('data-bm-open-link'));
+          if (s?.url) window.location.href = s.url;
+          return;
+        }
+        const updLink = e.target.closest('button[data-bm-upd-link]');
+        if (updLink) {
+          const id = updLink.getAttribute('data-bm-upd-link');
+          await sync.updateSearch(id, { url: window.location.href });
+          this.showToast('已用当前页面链接更新收藏');
+          return;
+        }
+        const renLink = e.target.closest('button[data-bm-ren-link]');
+        if (renLink) {
+          const id = renLink.getAttribute('data-bm-ren-link');
+          const cur = (data.searches || []).find((x) => x.id === id);
+          const next = prompt('重命名收藏：', cur?.title || '');
+          if (next && next.trim()) await sync.updateSearch(id, { title: next.trim() });
+          return;
+        }
+        const delLink = e.target.closest('button[data-bm-del-link]');
+        if (delLink) {
+          const id = delLink.getAttribute('data-bm-del-link');
+          this.favSelected.delete(id);
+          await sync.deleteSearch(id);
+          return;
+        }
+        const openEq = e.target.closest('button[data-bm-open-eq]');
+        if (openEq) {
+          const it = (data.items || []).find((x) => x.id === openEq.getAttribute('data-bm-open-eq'));
+          if (it?.url) window.open(it.url, '_blank', 'noopener');
+          return;
+        }
+        const renEq = e.target.closest('button[data-bm-ren-eq]');
+        if (renEq) {
+          const id = renEq.getAttribute('data-bm-ren-eq');
+          const cur = (data.items || []).find((x) => x.id === id);
+          const next = prompt('重命名装备收藏：', cur?.name || '');
+          if (next && next.trim()) await sync.renameItem(id, next.trim());
+          return;
+        }
+        const delEq = e.target.closest('button[data-bm-del-eq]');
+        if (delEq) {
+          const id = delEq.getAttribute('data-bm-del-eq');
+          this.favSelected.delete(id);
+          await sync.deleteItem(id);
+        }
       });
+
+      // Drag & Drop for folders, links, and equipment
+      let dragPayload = null;
+      tree.addEventListener('dragstart', (e) => {
+        const fEl = e.target.closest('.bm-folder[data-bm-folder]');
+        const iEl = e.target.closest('.bm-item[data-bm-item]');
+        if (iEl) {
+          dragPayload = { type: iEl.getAttribute('data-bm-kind'), id: iEl.getAttribute('data-bm-item') };
+          e.dataTransfer.effectAllowed = 'move';
+        } else if (fEl && fEl.getAttribute('data-bm-folder') !== 'default') {
+          dragPayload = { type: 'folder', id: fEl.getAttribute('data-bm-folder') };
+          e.dataTransfer.effectAllowed = 'move';
+        }
+      });
+      tree.addEventListener('dragover', (e) => {
+        if (!dragPayload) return;
+        const target = e.target.closest('.bm-folder, .bm-item');
+        if (!target) return;
+        e.preventDefault();
+        tree.querySelectorAll('.drag-over').forEach((x) => x.classList.remove('drag-over'));
+        target.classList.add('drag-over');
+      });
+      tree.addEventListener('dragleave', (e) => {
+        e.target.closest('.bm-folder, .bm-item')?.classList.remove('drag-over');
+      });
+      tree.addEventListener('drop', async (e) => {
+        if (!dragPayload) return;
+        e.preventDefault();
+        tree.querySelectorAll('.drag-over').forEach((x) => x.classList.remove('drag-over'));
+        const fTarget = e.target.closest('.bm-folder[data-bm-folder]');
+        const iTarget = e.target.closest('.bm-item[data-bm-item]');
+        const payload = dragPayload;
+        dragPayload = null;
+        if (fTarget) {
+          const targetFid = fTarget.getAttribute('data-bm-folder');
+          if (payload.type === 'folder') await sync.moveFolder(payload.id, targetFid);
+          else if (payload.type === 'link') await sync.moveSearch(payload.id, targetFid);
+          else if (payload.type === 'equipment') await sync.moveItem(payload.id, targetFid);
+          this.favExpanded.add(targetFid);
+        } else if (iTarget && payload.type === 'link') {
+          await sync.reorderSearch(payload.id, iTarget.getAttribute('data-bm-item'));
+        }
+      });
+
+      const rootDrop = host.querySelector('#nx-bm-root-drop');
+      if (rootDrop) {
+        rootDrop.addEventListener('dragover', (e) => { if (dragPayload) { e.preventDefault(); rootDrop.classList.add('drag-over'); } });
+        rootDrop.addEventListener('dragleave', () => rootDrop.classList.remove('drag-over'));
+        rootDrop.addEventListener('drop', async (e) => {
+          if (!dragPayload) return;
+          e.preventDefault();
+          rootDrop.classList.remove('drag-over');
+          const payload = dragPayload;
+          dragPayload = null;
+          if (payload.type === 'folder') await sync.moveFolder(payload.id, null);
+          else if (payload.type === 'link') await sync.moveSearch(payload.id, 'default');
+          else if (payload.type === 'equipment') await sync.moveItem(payload.id, 'default');
+        });
+      }
+
+      // Cloud Sync bindings if expanded
+      if (this.favSyncOpen) {
+        const persistSyncCfg = async () => {
+          const provider = host.querySelector('#nx-sync-provider').value;
+          const next = { provider };
+          if (provider === 'gist') {
+            next.gistToken = host.querySelector('#nx-gist-token')?.value.trim() || '';
+            next.gistId = host.querySelector('#nx-gist-id')?.value.trim() || '';
+          } else {
+            next.webdavUrl = host.querySelector('#nx-dav-url')?.value.trim() || '';
+            next.webdavUser = host.querySelector('#nx-dav-user')?.value.trim() || '';
+            next.webdavPass = host.querySelector('#nx-dav-pass')?.value || '';
+          }
+          await sync.saveSyncConfig(next);
+        };
+        host.querySelector('#nx-sync-provider')?.addEventListener('change', async (e) => {
+          await sync.saveSyncConfig({ provider: e.target.value });
+          this._renderFavPanel();
+        });
+        host.querySelector('#nx-sync-now')?.addEventListener('click', async () => {
+          try {
+            await persistSyncCfg();
+            this.showToast('正在执行云端双向同步...');
+            const res = await sync.syncNow();
+            this.showToast(`同步成功 (${res.provider})，共 ${res.count} 条记录`);
+            this._renderFavPanel();
+          } catch (err) {
+            this.showToast(String(err.message || err));
+          }
+        });
+        host.querySelector('#nx-export-json')?.addEventListener('click', () => {
+          const blob = new Blob([sync.exportJson()], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `poe2-nexus-bookmarks-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+        });
+        const impFile = host.querySelector('#nx-import-file');
+        host.querySelector('#nx-import-json')?.addEventListener('click', () => impFile?.click());
+        impFile?.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            await sync.importJson(await file.text());
+            this.showToast('已成功导入并合并收藏数据');
+          } catch (err) {
+            this.showToast(`导入失败: ${err.message}`);
+          }
+        });
+      }
     }
 
     // ==================== TAB 5: HOT UPDATE & DEV SELF-UPDATER ====================
@@ -1890,6 +2713,14 @@
             <div class="muted" id="nx-upd-log">
               ${st?.error ? `错误: ${escHtml(st.error)}` : (st ? `来源: ${escHtml(st.resolvedFrom || 'GitHub')} | 远程词库: ${escHtml(st.remoteDataVersion)} | 远程插件: v${escHtml(st.remoteExtVersion)} ${st.changelog ? '<br/>更新日志: ' + escHtml(st.changelog) : ''}` : '配置好 GitHub 仓库或自定义链接后，即可一键检查并热更新。')}
             </div>
+          </div>
+        </div>
+
+        <div class="reward-card">
+          <div class="reward-title">☕ 赞赏支持</div>
+          <div class="reward-sub">你觉得好用就请我喝杯咖啡</div>
+          <div class="reward-qr-wrap">
+            <img src="${escHtml(chrome.runtime.getURL('icons/wechat-reward-code.png'))}" alt="微信赞赏码" />
           </div>
         </div>
       `;

@@ -60,6 +60,19 @@
   };
 
   // DianJiangTai-style Visual Equipment Grid Groups
+  const CATEGORY_ALIASES = {
+    'armour': ['armour.helmet', 'armour.chest', 'armour.gloves', 'armour.boots', 'armour.shield', 'armour.buckler', 'armour.focus', 'armour.quiver'],
+    'weapon': ['weapon.bow', 'weapon.crossbow', 'weapon.wand', 'weapon.sceptre', 'weapon.spear', 'weapon.claw', 'weapon.dagger', 'weapon.onesword', 'weapon.oneaxe', 'weapon.onemace', 'weapon.flail', 'weapon.warstaff', 'weapon.staff', 'weapon.twosword', 'weapon.twoaxe', 'weapon.twomace', 'weapon.talisman'],
+    'weapon.one': ['weapon.wand', 'weapon.sceptre', 'weapon.spear', 'weapon.claw', 'weapon.dagger', 'weapon.onesword', 'weapon.oneaxe', 'weapon.onemace', 'weapon.flail'],
+    'weapon.onemelee': ['weapon.spear', 'weapon.claw', 'weapon.dagger', 'weapon.onesword', 'weapon.oneaxe', 'weapon.onemace', 'weapon.flail'],
+    'weapon.two': ['weapon.warstaff', 'weapon.staff', 'weapon.twosword', 'weapon.twoaxe', 'weapon.twomace', 'weapon.bow', 'weapon.crossbow', 'weapon.talisman'],
+    'weapon.twomelee': ['weapon.warstaff', 'weapon.twosword', 'weapon.twoaxe', 'weapon.twomace'],
+    'weapon.ranged': ['weapon.bow', 'weapon.crossbow'],
+    'accessory': ['accessory.amulet', 'accessory.ring', 'accessory.belt'],
+    'flask': ['flask.life', 'flask.mana', 'flask.charm'],
+    'map': ['map.waystone', 'map.tablet']
+  };
+
   const EQUIPMENT_GROUPS = [
     {
       id: 'armour',
@@ -67,6 +80,7 @@
       labelTw: '防具與副手',
       labelEn: 'Armour & Offhand',
       items: [
+        { id: 'armour', cn: '任意防具', tw: '任意防具', en: 'Any Armour', isParent: true },
         { id: 'armour.helmet', cn: '头盔', tw: '頭盔', en: 'Helmet' },
         { id: 'armour.chest', cn: '胸甲', tw: '胸甲', en: 'Body Armour' },
         { id: 'armour.gloves', cn: '手套', tw: '手套', en: 'Gloves' },
@@ -83,6 +97,10 @@
       labelTw: '單手與遠程武器',
       labelEn: '1H & Ranged',
       items: [
+        { id: 'weapon', cn: '任意武器', tw: '任意武器', en: 'Any Weapon', isParent: true },
+        { id: 'weapon.one', cn: '单手武器', tw: '單手武器', en: 'One-Handed', isParent: true },
+        { id: 'weapon.onemelee', cn: '单手近战', tw: '單手近戰', en: '1H Melee', isParent: true },
+        { id: 'weapon.ranged', cn: '远程武器', tw: '遠程武器', en: 'Ranged', isParent: true },
         { id: 'weapon.bow', cn: '弓', tw: '弓', en: 'Bow' },
         { id: 'weapon.crossbow', cn: '弩', tw: '弩', en: 'Crossbow' },
         { id: 'weapon.wand', cn: '法杖', tw: '法杖', en: 'Wand' },
@@ -102,11 +120,14 @@
       labelTw: '雙手武器',
       labelEn: 'Two-Handed',
       items: [
+        { id: 'weapon.two', cn: '双手武器', tw: '雙手武器', en: 'Two-Handed', isParent: true },
+        { id: 'weapon.twomelee', cn: '双手近战', tw: '雙手近戰', en: '2H Melee', isParent: true },
         { id: 'weapon.warstaff', cn: '细杖', tw: '細杖', en: 'Quarterstaff' },
         { id: 'weapon.staff', cn: '长杖', tw: '長杖', en: 'Staff' },
         { id: 'weapon.twosword', cn: '双手剑', tw: '雙手劍', en: '2H Sword' },
         { id: 'weapon.twoaxe', cn: '双手斧', tw: '雙手斧', en: '2H Axe' },
-        { id: 'weapon.twomace', cn: '双手锤', tw: '雙手錘', en: '2H Mace' }
+        { id: 'weapon.twomace', cn: '双手锤', tw: '雙手錘', en: '2H Mace' },
+        { id: 'weapon.talisman', cn: '魔符', tw: '魔符', en: 'Talisman' }
       ]
     },
     {
@@ -115,6 +136,7 @@
       labelTw: '飾品 / 珠寶 / 終局',
       labelEn: 'Accessories & Endgame',
       items: [
+        { id: 'accessory', cn: '任意饰品', tw: '任意飾品', en: 'Any Accessory', isParent: true },
         { id: 'accessory.amulet', cn: '项链', tw: '項鍊', en: 'Amulet' },
         { id: 'accessory.ring', cn: '戒指', tw: '戒指', en: 'Ring' },
         { id: 'accessory.belt', cn: '腰带', tw: '腰帶', en: 'Belt' },
@@ -664,6 +686,40 @@
     }
 
     // ---------- DianJiangTai-style Equipment Grid & Sectioned Pool APIs ----------
+    _expandCategoryIds(catId) {
+      if (!catId) return [];
+      if (this.classesData[catId]?.all?.length) return [catId];
+      if (CATEGORY_ALIASES[catId]) return CATEGORY_ALIASES[catId];
+      // Prefix fallback (e.g. 'weapon' -> all weapon.*)
+      const pref = `${catId}.`;
+      const matched = Object.keys(this.classesData || {}).filter((k) => k.startsWith(pref));
+      return matched.length ? matched : [catId];
+    }
+
+    _getBarePoolForCategory(catId) {
+      const ids = this._expandCategoryIds(catId);
+      const seen = new Set();
+      const out = [];
+      for (const cid of ids) {
+        const list = this.classesData[cid]?.all || [];
+        for (let i = 0; i < list.length; i++) {
+          if (!seen.has(list[i])) { seen.add(list[i]); out.push(list[i]); }
+        }
+      }
+      return out;
+    }
+
+    getCategoryLabel(catId) {
+      if (!catId) return this._localizeText('全部装备 (未限定部位)', 'All Equipment');
+      const isTw = this.lang === 'zh-TW';
+      const isEn = this.lang === 'en';
+      for (const g of EQUIPMENT_GROUPS) {
+        const hit = g.items.find((x) => x.id === catId);
+        if (hit) return isEn ? hit.en : (isTw ? hit.tw : hit.cn);
+      }
+      return catId;
+    }
+
     getEquipmentGroups() {
       const isTw = this.lang === 'zh-TW';
       const isEn = this.lang === 'en';
@@ -671,10 +727,12 @@
         id: g.id,
         label: isEn ? g.labelEn : (isTw ? g.labelTw : g.labelCn),
         items: g.items.map((it) => {
-          const cnt = (this.classesData[it.id]?.all || []).length;
+          const cnt = this._getBarePoolForCategory(it.id).length;
           return {
             id: it.id,
             label: isEn ? it.en : (isTw ? it.tw : it.cn),
+            en: it.en,
+            isParent: Boolean(it.isParent),
             count: cnt
           };
         })
@@ -683,21 +741,26 @@
 
     getSectionsForCategory(catId) {
       if (!catId) return [];
-      const catPool = this.poolsData.pool?.[catId];
-      if (!catPool) return [];
+      const ids = this._expandCategoryIds(catId);
       const isTw = this.lang === 'zh-TW';
       const isEn = this.lang === 'en';
       const sects = this.poolsData.sect || [];
       const out = [];
       for (let i = 0; i < sects.length; i++) {
         const s = sects[i];
-        const arr = catPool[s.id];
-        if (Array.isArray(arr) && arr.length > 0) {
+        const seen = new Set();
+        for (const cid of ids) {
+          const arr = this.poolsData.pool?.[cid]?.[s.id];
+          if (Array.isArray(arr)) {
+            for (let j = 0; j < arr.length; j++) seen.add(arr[j]);
+          }
+        }
+        if (seen.size > 0) {
           out.push({
             id: s.id,
             src: s.src || 'explicit',
             label: isEn ? s.en : (isTw ? this.toTraditional(s.label) : s.label),
-            count: arr.length
+            count: seen.size
           });
         }
       }
@@ -705,14 +768,24 @@
     }
 
     getBasesForCategory(catId) {
-      const arr = this.baseBank?.[catId];
-      if (!Array.isArray(arr)) return [];
+      const ids = this._expandCategoryIds(catId);
       const isTw = this.lang === 'zh-TW';
       const isEn = this.lang === 'en';
-      return arr.map((b) => ({
-        en: b.en,
-        label: isEn ? b.en : (isTw ? (this.namesTw[b.en] || this.toTraditional(b.n || b.en)) : (b.n || b.en))
-      }));
+      const seen = new Set();
+      const out = [];
+      for (const cid of ids) {
+        const arr = this.baseBank?.[cid];
+        if (!Array.isArray(arr)) continue;
+        for (const b of arr) {
+          if (!b?.en || seen.has(b.en)) continue;
+          seen.add(b.en);
+          out.push({
+            en: b.en,
+            label: isEn ? b.en : (isTw ? (this.namesTw[b.en] || this.toTraditional(b.n || b.en)) : (b.n || b.en))
+          });
+        }
+      }
+      return out;
     }
 
     searchAffixes({ category = '', section = '', query = '', limit = 60 } = {}) {
@@ -720,35 +793,42 @@
       const isTw = this.lang === 'zh-TW';
       const isEn = this.lang === 'en';
 
-      // Build ordered candidate list: if category+section chosen, use exact section pool!
       let candidates = null;
-      if (category && section && this.poolsData.pool?.[category]?.[section]) {
-        const bareList = this.poolsData.pool[category][section];
+      if (category && section) {
+        const ids = this._expandCategoryIds(category);
         const sectMeta = (this.poolsData.sect || []).find((s) => s.id === section);
         const prefSrc = sectMeta?.src || 'explicit';
         candidates = [];
         const seen = new Set();
-        for (let i = 0; i < bareList.length; i++) {
-          const bare = bareList[i];
-          const obj = this.statObjById.get(`${prefSrc}.${bare}`)
-            || this.statObjById.get(`explicit.${bare}`)
-            || this.statObjByBare.get(bare);
-          if (obj && !seen.has(obj.id)) {
-            seen.add(obj.id);
-            candidates.push(obj);
+        for (const cid of ids) {
+          const bareList = this.poolsData.pool?.[cid]?.[section];
+          if (!Array.isArray(bareList)) continue;
+          for (let i = 0; i < bareList.length; i++) {
+            const bare = bareList[i];
+            const obj = this.statObjById.get(`${prefSrc}.${bare}`)
+              || this.statObjById.get(`explicit.${bare}`)
+              || this.statObjByBare.get(bare);
+            if (obj && !seen.has(obj.id)) {
+              seen.add(obj.id);
+              candidates.push(obj);
+            }
           }
         }
-      } else if (category && this.classesData[category]?.all) {
-        const bareList = this.classesData[category].all;
-        candidates = [];
-        const seen = new Set();
-        for (let i = 0; i < bareList.length; i++) {
-          const bare = bareList[i];
-          const obj = this.statObjById.get(`explicit.${bare}`) || this.statObjByBare.get(bare);
-          if (obj && !seen.has(obj.id)) {
-            seen.add(obj.id);
-            candidates.push(obj);
+      } else if (category) {
+        const bareList = this._getBarePoolForCategory(category);
+        if (bareList.length > 0) {
+          candidates = [];
+          const seen = new Set();
+          for (let i = 0; i < bareList.length; i++) {
+            const bare = bareList[i];
+            const obj = this.statObjById.get(`explicit.${bare}`) || this.statObjByBare.get(bare);
+            if (obj && !seen.has(obj.id)) {
+              seen.add(obj.id);
+              candidates.push(obj);
+            }
           }
+        } else {
+          candidates = this.allStatsIndex;
         }
       } else {
         candidates = this.allStatsIndex;
@@ -764,13 +844,22 @@
           }
           if (!matched) continue;
         }
-        const tierInfo = this.tiersData[item.id]?.t || null;
+        const tierRec = this.tiersData[item.id] || null;
+        const rawTiers = Array.isArray(tierRec?.t) ? tierRec.t : [];
+        const tiers = rawTiers.map((t) => ({
+          tier: t[0],
+          ilvl: t[1],
+          min: t[2],
+          max: t[3]
+        }));
         results.push({
           id: item.id,
           label: isEn ? item.en : (isTw ? (this.statTwById.get(item.id) || this.toTraditional(item.cn)) : item.cn),
           en: item.en,
-          tierMax: tierInfo && tierInfo[0] ? `${tierInfo[0][2]}–${tierInfo[0][3]}` : null,
-          tiersCount: tierInfo ? tierInfo.length : 0
+          side: tierRec?.sd || '',
+          tiers,
+          tierMax: tiers[0] ? `${tiers[0].min}–${tiers[0].max}` : null,
+          tiersCount: tiers.length
         });
         if (results.length >= limit) break;
       }

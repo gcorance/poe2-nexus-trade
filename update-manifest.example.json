@@ -1,7 +1,7 @@
 {
-  "extensionVersion": "1.2.6",
+  "extensionVersion": "1.2.8",
   "dataVersion": "2026.12.15.9",
-  "changelog": "v1.2.6: 控制台 6 个标签页调整为单行显示；控制台面板支持按住标题栏自由拖动并记住位置（双击标题栏复位）；修复预填注册脚本中 .Replace 类型提示。",
+  "changelog": "v1.2.8: 词条选择全面支持点将台式可点击 T1–Tn 阶数值区间（左键填最小值加入必中，右键填精确区间）；点击市集原生「添加词条筛选」与「物品分类」输入框自动弹出联动浮窗，按当前装备展示可用词条与 T 阶；道具分类新增「任意武器」「单手武器」「单手近战」「远程武器」「双手武器」「双手近战」「任意防具」「任意饰品」等父级可选项。",
   "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/latest/download/poe2-nexus-trade.zip",
   "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
   "files": {

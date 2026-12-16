@@ -64,6 +64,9 @@
     async saveLocal() {
       this.data.updatedAt = Date.now();
       await chrome.storage.local.set({ [STORAGE_KEY_DATA]: this.data });
+      if (window.NexusHudUI && typeof window.NexusHudUI.refreshFavPanel === 'function') {
+        window.NexusHudUI.refreshFavPanel();
+      }
     }
 
     async saveSyncConfig(cfg) {
@@ -71,11 +74,134 @@
       await chrome.storage.local.set({ [STORAGE_KEY_SYNC]: this.syncConfig });
     }
 
-    async addFolder(name) {
-      const folder = { id: genId('fld'), name: name.trim() || '新建分组', updatedAt: Date.now() };
+    async addFolder(name, parentId = null) {
+      const folder = {
+        id: genId('fld'),
+        name: String(name || '').trim() || '新建文件夹',
+        parentId: parentId && parentId !== 'default' ? parentId : null,
+        updatedAt: Date.now()
+      };
       this.data.folders.push(folder);
       await this.saveLocal();
       return folder;
+    }
+
+    async renameFolder(id, newName) {
+      if (!id || id === 'default') return;
+      const f = this.data.folders.find((x) => x.id === id);
+      if (!f) return;
+      f.name = String(newName || '').trim() || f.name;
+      f.updatedAt = Date.now();
+      await this.saveLocal();
+    }
+
+    _collectDescendantFolderIds(rootId) {
+      const ids = new Set([rootId]);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const f of this.data.folders) {
+          if (f.parentId && ids.has(f.parentId) && !ids.has(f.id)) {
+            ids.add(f.id);
+            changed = true;
+          }
+        }
+      }
+      return ids;
+    }
+
+    async deleteFolder(id) {
+      if (!id || id === 'default') return;
+      const toRemove = this._collectDescendantFolderIds(id);
+      this.data.folders = this.data.folders.filter((f) => !toRemove.has(f.id));
+      // Move orphaned links/items safely back to default folder
+      const now = Date.now();
+      for (const s of this.data.searches) {
+        if (toRemove.has(s.folderId)) { s.folderId = 'default'; s.updatedAt = now; }
+      }
+      for (const it of this.data.items) {
+        if (toRemove.has(it.folderId)) { it.folderId = 'default'; it.updatedAt = now; }
+      }
+      await this.saveLocal();
+    }
+
+    async moveFolder(folderId, targetParentId) {
+      if (!folderId || folderId === 'default') return false;
+      const nextParent = targetParentId && targetParentId !== 'default' ? targetParentId : null;
+      if (nextParent === folderId) return false;
+      if (nextParent && this._collectDescendantFolderIds(folderId).has(nextParent)) return false;
+      const f = this.data.folders.find((x) => x.id === folderId);
+      if (!f) return false;
+      f.parentId = nextParent;
+      f.updatedAt = Date.now();
+      await this.saveLocal();
+      return true;
+    }
+
+    async updateSearch(id, patch = {}) {
+      const s = this.data.searches.find((x) => x.id === id);
+      if (!s) return null;
+      if (patch.title !== undefined) s.title = String(patch.title).trim() || s.title;
+      if (patch.url !== undefined) s.url = patch.url;
+      if (patch.note !== undefined) s.note = patch.note;
+      if (patch.folderId !== undefined) s.folderId = patch.folderId || 'default';
+      s.updatedAt = Date.now();
+      await this.saveLocal();
+      return s;
+    }
+
+    async deleteSearches(idSet) {
+      const set = idSet instanceof Set ? idSet : new Set(idSet);
+      this.data.searches = this.data.searches.filter((s) => !set.has(s.id));
+      await this.saveLocal();
+    }
+
+    async moveSearch(id, targetFolderId = 'default') {
+      const s = this.data.searches.find((x) => x.id === id);
+      if (!s) return;
+      s.folderId = targetFolderId || 'default';
+      s.updatedAt = Date.now();
+      await this.saveLocal();
+    }
+
+    async reorderSearch(sourceId, targetId) {
+      if (!sourceId || !targetId || sourceId === targetId) return;
+      const srcIdx = this.data.searches.findIndex((x) => x.id === sourceId);
+      const tgtIdx = this.data.searches.findIndex((x) => x.id === targetId);
+      if (srcIdx < 0 || tgtIdx < 0) return;
+      const [moved] = this.data.searches.splice(srcIdx, 1);
+      moved.folderId = this.data.searches[tgtIdx >= srcIdx ? tgtIdx - 1 : tgtIdx]?.folderId || moved.folderId;
+      const insertAt = this.data.searches.findIndex((x) => x.id === targetId);
+      this.data.searches.splice(insertAt >= 0 ? insertAt : tgtIdx, 0, moved);
+      moved.updatedAt = Date.now();
+      await this.saveLocal();
+    }
+
+    async renameItem(id, newName) {
+      const it = this.data.items.find((x) => x.id === id);
+      if (!it) return;
+      it.name = String(newName || '').trim() || it.name;
+      it.updatedAt = Date.now();
+      await this.saveLocal();
+    }
+
+    async deleteItems(idSet) {
+      const set = idSet instanceof Set ? idSet : new Set(idSet);
+      this.data.items = this.data.items.filter((x) => !set.has(x.id));
+      await this.saveLocal();
+    }
+
+    async clearItems() {
+      this.data.items = [];
+      await this.saveLocal();
+    }
+
+    async moveItem(id, targetFolderId = 'default') {
+      const it = this.data.items.find((x) => x.id === id);
+      if (!it) return;
+      it.folderId = targetFolderId || 'default';
+      it.updatedAt = Date.now();
+      await this.saveLocal();
     }
 
     async saveSearch({ title, url, folderId = 'default', note = '' }) {

@@ -57,7 +57,7 @@ def main():
     ap.add_argument("--out", default="data", help="Output directory for JSON files")
     ap.add_argument("--repo", default="gcorance/poe2-nexus-trade", help="GitHub owner/repo")
     ap.add_argument("--branch", default="main", help="GitHub branch")
-    ap.add_argument("--ext-ver", default="1.2.6", help="Extension version")
+    ap.add_argument("--ext-ver", default="1.2.8", help="Extension version")
     args = ap.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
