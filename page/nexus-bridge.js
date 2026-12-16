@@ -312,20 +312,23 @@
     return -1;
   }
 
-  function addStatToStore({ statId, min, max, groupType = 'and' }) {
+  function addStatToStore({ statId, min, max, groupType = 'and', countMin = 1 }) {
     const store = getVuexStore();
     const q = getPersistentQuery();
     if (!store || !q) return { ok: false, error: 'Vue store not ready' };
 
-    let gi = findGroupByType(q, groupType);
+    const gType = String(groupType || 'and').toLowerCase();
+    let gi = findGroupByType(q, gType);
     if (gi === -1) {
-      // Create a new group of the requested type if missing
+      const newGroup = gType === 'count'
+        ? { type: 'count', value: { min: Number(countMin) || 1 }, filters: [], disabled: false }
+        : { type: gType, filters: [], disabled: false };
       if (Array.isArray(q.stats)) {
         try {
-          store.commit('addStatGroup', { type: groupType, filters: [], disabled: false });
-          gi = findGroupByType(q, groupType);
+          store.commit('addStatGroup', newGroup);
+          gi = findGroupByType(q, gType);
         } catch (_) {
-          q.stats.push({ type: groupType, filters: [], disabled: false });
+          q.stats.push(newGroup);
           gi = q.stats.length - 1;
         }
       } else {
@@ -333,11 +336,22 @@
       }
     }
 
+    // Embedded-option pseudo stats (e.g. pseudo.pseudo_temple_apex|1) use baseId + value.option,
+    // whereas Trade2 unique jewel variant stats (explicit.stat_3418580811|21 etc.) are standalone entry IDs.
+    const templeOpt = /^(pseudo\.pseudo_temple_.+)\|(\d+)$/.exec(String(statId || ''));
+    const commitId = templeOpt ? templeOpt[1] : statId;
+    const commitOpt = templeOpt ? Number(templeOpt[2]) : null;
+
     const filters = (q.stats && q.stats[gi] && q.stats[gi].filters) || [];
-    let idx = filters.findIndex((f) => f && f.id === statId);
+    let idx = filters.findIndex((f) => {
+      if (!f || f.id !== commitId) return false;
+      if (commitOpt !== null) return f.value && Number(f.value.option) === commitOpt;
+      return true;
+    });
     if (idx === -1) idx = filters.length;
 
     const valObj = {};
+    if (commitOpt !== null) valObj.option = commitOpt;
     if (min !== '' && min !== undefined && min !== null && !Number.isNaN(Number(min))) {
       valObj.min = Number(min);
     }
@@ -348,21 +362,27 @@
     store.commit('setStatFilter', {
       group: gi,
       index: idx,
-      value: { id: statId, value: valObj, disabled: false }
+      value: { id: commitId, value: valObj, disabled: false }
     });
     return { ok: true, group: gi, index: idx };
   }
 
-  function removeStatFromStore({ statId }) {
+  function removeStatFromStore({ statId, groupType }) {
     const store = getVuexStore();
     const q = getPersistentQuery();
     if (!store || !q || !Array.isArray(q.stats)) return { ok: false };
+    const wantType = groupType ? String(groupType).toLowerCase() : '';
+    const templeOpt = /^(pseudo\.pseudo_temple_.+)\|(\d+)$/.exec(String(statId || ''));
+    const matchId = templeOpt ? templeOpt[1] : statId;
+    const matchOpt = templeOpt ? Number(templeOpt[2]) : null;
     for (let gi = 0; gi < q.stats.length; gi++) {
+      if (wantType && String(q.stats[gi]?.type || 'and').toLowerCase() !== wantType) continue;
       const filters = q.stats[gi]?.filters || [];
       for (let idx = filters.length - 1; idx >= 0; idx--) {
-        if (filters[idx]?.id === statId) {
-          store.commit('removeStatFilter', { group: gi, index: idx });
-        }
+        const f = filters[idx];
+        if (!f || f.id !== matchId) continue;
+        if (matchOpt !== null && !(f.value && Number(f.value.option) === matchOpt)) continue;
+        store.commit('removeStatFilter', { group: gi, index: idx });
       }
     }
     return { ok: true };

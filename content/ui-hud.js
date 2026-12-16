@@ -172,7 +172,10 @@
       padding: 10px 14px;
       border-bottom: 1px solid var(--border-dim);
       background: linear-gradient(90deg, rgba(0,240,255,0.08), rgba(99,102,241,0.08));
+      cursor: grab;
+      user-select: none;
     }
+    .drawer-header:active { cursor: grabbing; }
     .drawer-title { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: #f8fafc; }
     .close-btn {
       background: transparent;
@@ -188,7 +191,7 @@
 
     .tabs {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       border-bottom: 1px solid var(--border-dim);
       background: rgba(0,0,0,0.25);
     }
@@ -199,7 +202,10 @@
       color: #94a3b8;
       font-size: 11px;
       font-weight: 600;
-      padding: 9px 4px;
+      padding: 9px 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       cursor: pointer;
     }
     .tab-btn:hover { color: #e2e8f0; }
@@ -506,6 +512,19 @@
     .uq-note { font-size: 11px; color: #cbd5e1; line-height: 1.4; }
     .uq-actions { display: flex; gap: 6px; margin-top: 2px; }
     .uq-actions .btn { padding: 4px 8px; font-size: 11px; }
+    .spj-box { margin: 6px 0 8px; padding: 8px 9px; border-radius: 8px; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .spj-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; font-size: 11.5px; font-weight: 600; color: #7dd3fc; }
+    .spj-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .spj-pill { padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.28); color: #cbd5e1; transition: all .15s; }
+    .spj-pill:hover { border-color: rgba(56, 189, 248, 0.65); color: #fff; }
+    .spj-pill.active { background: rgba(14, 165, 233, 0.25); border-color: #38bdf8; color: #fff; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35); }
+    .spj-range { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 11px; color: #cbd5e1; }
+    .spj-range .min-input { width: 72px; }
+    .spj-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding-right: 2px; }
+    .spj-row { display: flex; align-items: center; gap: 5px; padding: 5px 7px; border-radius: 6px; background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.16); font-size: 11.5px; }
+    .spj-row.picked { border-color: rgba(56, 189, 248, 0.65); background: rgba(14, 165, 233, 0.14); }
+    .spj-row .spj-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e2e8f0; }
+    .spj-row .min-input { width: 48px; padding: 2px 5px; font-size: 11px; }
     .min-input { width: 52px; text-align: center; padding: 4px 4px; font-family: var(--mono); }
   `;
 
@@ -576,6 +595,15 @@
       this.uniqueCat = 'all';
       this.pickedStatIds = new Set();
       this.extractedItemMods = null;
+      this.selectedUnique = null;
+      this.uniquePickedStats = new Set();
+      this.specialJewelOrMode = false;
+      this.specialJewelMin = '';
+      this.specialJewelMax = '';
+      this.specialJewelQuery = '';
+      this.specialJewelRadiusKind = 'all';
+      this.specialJewelPickedPills = new Set();
+      this.specialJewelPickedExtras = new Set();
       this.toastTimer = null;
     }
 
@@ -633,7 +661,7 @@
         </div>
 
         <div class="drawer" id="nx-drawer">
-          <div class="drawer-header">
+          <div class="drawer-header" id="nx-drawer-drag" title="按住拖动面板位置（双击复位）">
             <div class="drawer-title">⚡ POE2 NEXUS COMMAND CENTER</div>
             <button class="close-btn" id="nx-close-drawer" title="收起">×</button>
           </div>
@@ -717,6 +745,63 @@
         dock.style.top = `${Math.max(8, origTop + (e.clientY - startY))}px`;
       });
       window.addEventListener('mouseup', () => { dragging = false; });
+
+      // Draggable Command Center Drawer (with viewport clamping + localStorage persistence + dblclick reset)
+      const drawer = $('#nx-drawer');
+      const drawerHead = $('#nx-drawer-drag');
+      const POS_KEY = 'poe2_nexus_drawer_pos_v1';
+      const applyDrawerPos = (left, top) => {
+        const w = drawer.offsetWidth || 500;
+        const h = drawer.offsetHeight || 600;
+        const clampedLeft = Math.max(8, Math.min(window.innerWidth - Math.min(w, window.innerWidth - 16) - 8, left));
+        const clampedTop = Math.max(8, Math.min(window.innerHeight - 60, top));
+        drawer.style.left = `${clampedLeft}px`;
+        drawer.style.top = `${clampedTop}px`;
+        drawer.style.right = 'auto';
+        return { left: clampedLeft, top: clampedTop };
+      };
+      try {
+        const saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+        if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
+          applyDrawerPos(saved.left, saved.top);
+        }
+      } catch (_) {}
+
+      let dDragging = false, dStartX = 0, dStartY = 0, dOrigLeft = 0, dOrigTop = 124;
+      drawerHead.addEventListener('mousedown', (e) => {
+        if (e.target.closest('#nx-close-drawer')) return;
+        dDragging = true;
+        dStartX = e.clientX;
+        dStartY = e.clientY;
+        const rect = drawer.getBoundingClientRect();
+        dOrigLeft = rect.left;
+        dOrigTop = rect.top;
+        e.preventDefault();
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!dDragging) return;
+        applyDrawerPos(dOrigLeft + (e.clientX - dStartX), dOrigTop + (e.clientY - dStartY));
+      });
+      window.addEventListener('mouseup', () => {
+        if (!dDragging) return;
+        dDragging = false;
+        const rect = drawer.getBoundingClientRect();
+        try { localStorage.setItem(POS_KEY, JSON.stringify({ left: Math.round(rect.left), top: Math.round(rect.top) })); } catch (_) {}
+      });
+      drawerHead.addEventListener('dblclick', (e) => {
+        if (e.target.closest('#nx-close-drawer')) return;
+        drawer.style.left = '';
+        drawer.style.top = '';
+        drawer.style.right = '';
+        try { localStorage.removeItem(POS_KEY); } catch (_) {}
+        this.showToast('控制台面板已复位到右侧默认位置');
+      });
+      window.addEventListener('resize', () => {
+        if (drawer.style.left) {
+          const rect = drawer.getBoundingClientRect();
+          applyDrawerPos(rect.left, rect.top);
+        }
+      });
     }
 
     openDrawer(tab) {
@@ -790,6 +875,114 @@
         if (hit) { activeEqLabel = `${hit.label} (${hit.count}词条)`; break; }
       }
 
+      let uniqueModsHtml = '';
+      let spjCfg = null;
+      if (this.selectedUnique) {
+        const u = this.selectedUnique;
+        spjCfg = i18n.getSpecialJewelConfig(u);
+        const spjOptionIds = new Set((spjCfg?.options || []).map((o) => o.id));
+        const spjBasePrefixes = new Set(
+          (spjCfg?.options || [])
+            .map((o) => (o.id.includes('|') ? o.id.split('|')[0] + '|' : ''))
+            .filter(Boolean)
+        );
+        const uMods = i18n.getUniqueMods(u).filter((m) => {
+          if (spjOptionIds.has(m.id)) return false;
+          for (const pref of spjBasePrefixes) {
+            if (m.id.startsWith(pref)) return false;
+          }
+          return true;
+        });
+
+        let spjHtml = '';
+        if (spjCfg) {
+          const hasPills = spjCfg.mode === 'pills_with_range' || spjCfg.mode === 'pills_only' || spjCfg.mode === 'pills_with_range_and_picker';
+          const hasRange = spjCfg.mode === 'pills_with_range' || spjCfg.mode === 'pills_with_range_and_picker';
+          const hasPicker = spjCfg.mode === 'searchable_picker' || spjCfg.mode === 'radius_picker' || spjCfg.mode === 'pills_with_range_and_picker';
+
+          const pillsPart = hasPills ? `
+            <div class="spj-pills" id="nx-spj-pills">
+              ${spjCfg.options.map((o) => `
+                <button class="spj-pill ${this.specialJewelPickedPills.has(o.id) ? 'active' : ''}" data-spj-pill="${escHtml(o.id)}" title="${escHtml(o.sub || o.id)}">
+                  ${escHtml(o.label)}
+                </button>
+              `).join('')}
+            </div>
+          ` : '';
+
+          const rangePart = hasRange ? `
+            <div class="spj-range">
+              <span>${escHtml(spjCfg.rangeLabel || '数值范围')}：</span>
+              <input class="input min-input" id="nx-spj-min" type="text" value="${escHtml(this.specialJewelMin)}" placeholder="${escHtml(spjCfg.minPlaceholder || '最小')}" />
+              <span>–</span>
+              <input class="input min-input" id="nx-spj-max" type="text" value="${escHtml(this.specialJewelMax)}" placeholder="${escHtml(spjCfg.maxPlaceholder || '最大')}" />
+            </div>
+          ` : '';
+
+          const radiusTabs = spjCfg.mode === 'radius_picker' ? `
+            <div class="row-flex" style="gap:5px;margin-top:6px;" id="nx-spj-rkind">
+              <button class="sort-chip ${this.specialJewelRadiusKind === 'all' ? 'active' : ''}" data-rkind="all">全部</button>
+              <button class="sort-chip ${this.specialJewelRadiusKind === 'small' ? 'active' : ''}" data-rkind="small">小型天赋 (Small)</button>
+              <button class="sort-chip ${this.specialJewelRadiusKind === 'notable' ? 'active' : ''}" data-rkind="notable">核心大点 (Notable)</button>
+            </div>
+          ` : '';
+
+          const pickerPart = hasPicker ? `
+            ${spjCfg.pickerTitle ? `<div class="muted" style="margin-top:8px;color:#93c5fd;font-weight:600;">${escHtml(spjCfg.pickerTitle)}</div>` : ''}
+            <input class="input" id="nx-spj-q" style="margin-top:6px;" autocomplete="off" spellcheck="false" value="${escHtml(this.specialJewelQuery)}" placeholder="${escHtml(spjCfg.placeholder || '搜索专属词条 (简/繁/英)...')}" />
+            ${radiusTabs}
+            <div class="spj-list" id="nx-spj-list"></div>
+          ` : '';
+
+          spjHtml = `
+            <div class="spj-box" id="nx-spj-box">
+              <div class="spj-head">
+                <span>◆ ${escHtml(spjCfg.title)}</span>
+                ${spjCfg.allowOrMode ? `
+                  <label class="chk-row" style="font-size:10.5px;font-weight:400;color:#cbd5e1;">
+                    <input type="checkbox" id="nx-spj-or" ${this.specialJewelOrMode ? 'checked' : ''} />
+                    <span>任一多选(Count)</span>
+                  </label>
+                ` : ''}
+              </div>
+              <div class="muted" style="font-size:11px;">${escHtml(spjCfg.hint)}</div>
+              ${pillsPart}
+              ${rangePart}
+              ${pickerPart}
+            </div>
+          `;
+        }
+
+        const rowsHtml = uMods.length
+          ? uMods.map((m, idx) => {
+              const checked = this.uniquePickedStats.has(m.id);
+              return `
+                <div class="stat-row ${checked ? 'picked' : ''}" data-uq-mod-row="${idx}">
+                  <input type="checkbox" class="uq-mod-chk" data-uq-mod-id="${escHtml(m.id)}" ${checked ? 'checked' : ''} />
+                  <span class="stat-text" title="${escHtml(m.en)}">${escHtml(m.label)}</span>
+                  <input class="input min-input uq-mod-min" type="text" data-uq-mod-id="${escHtml(m.id)}" placeholder="最小" />
+                  <input class="input min-input uq-mod-max" type="text" data-uq-mod-id="${escHtml(m.id)}" placeholder="最大" />
+                </div>
+              `;
+            }).join('')
+          : (spjCfg ? '' : '<div class="muted">该传奇暂未内置专属词条模板，已自动定位到对应装备槽位，可在下方直接勾选词条或点击搜索。</div>');
+
+        uniqueModsHtml = `
+          <div class="section-card" style="border-color:rgba(245,158,11,0.55);background:linear-gradient(155deg, rgba(36,20,10,0.65), rgba(15,23,42,0.88));">
+            <div class="section-title">
+              <span style="color:#fbbf24;">✦ 当前传奇词条：${escHtml(u.displayName || u.cn || u.en)}</span>
+              <button class="btn" id="nx-clear-uq-mods" style="padding:2px 7px;font-size:10.5px;">清空</button>
+            </div>
+            <div class="muted" style="margin-bottom:6px;">已填入传奇名称与底材（默认全部未勾选，按需勾选词条并填数值后点击下方搜索）。</div>
+            ${spjHtml}
+            ${rowsHtml ? `<div class="col-flex" id="nx-uq-mod-list">${rowsHtml}</div>` : ''}
+            <div class="row-flex" style="margin-top:8px;">
+              <button class="btn primary" id="nx-uq-do-search" style="flex:1;">🔍 按已选条件搜索市集</button>
+            </div>
+          </div>
+        `;
+      }
+
       let extractedHtml = '';
       if (this.extractedItemMods) {
         const rows = this.extractedItemMods.mods.map((m, idx) => `
@@ -847,6 +1040,7 @@
       ` : '';
 
       body.innerHTML = `
+        ${uniqueModsHtml}
         ${extractedHtml}
         <div class="section-card">
           <div class="section-title">
@@ -922,6 +1116,176 @@
       });
 
       body.querySelector('#nx-trigger-search-2')?.addEventListener('click', () => window.NexusMain.sendBridge('TRIGGER_SEARCH', {}));
+      body.querySelector('#nx-clear-uq-mods')?.addEventListener('click', () => {
+        this.selectedUnique = null;
+        this.uniquePickedStats.clear();
+        this.specialJewelPickedPills.clear();
+        this.specialJewelPickedExtras.clear();
+        this.specialJewelMin = '';
+        this.specialJewelMax = '';
+        this.specialJewelQuery = '';
+        this.renderTab();
+      });
+
+      if (spjCfg) {
+        const spjBox = body.querySelector('#nx-spj-box');
+        const syncAllActivePills = () => {
+          const gType = this.specialJewelOrMode ? 'count' : 'and';
+          this.specialJewelPickedPills.forEach((sid) => {
+            window.NexusMain.sendBridge('ADD_STAT', {
+              statId: sid,
+              min: this.specialJewelMin,
+              max: this.specialJewelMax,
+              groupType: gType,
+              countMin: 1
+            });
+          });
+        };
+
+        spjBox?.querySelector('#nx-spj-or')?.addEventListener('change', (e) => {
+          const prevType = this.specialJewelOrMode ? 'count' : 'and';
+          this.specialJewelOrMode = e.target.checked;
+          const activeIds = Array.from(this.specialJewelPickedPills);
+          activeIds.forEach((sid) => window.NexusMain.sendBridge('REMOVE_STAT', { statId: sid, groupType: prevType }));
+          if (!this.specialJewelOrMode && activeIds.length > 1) {
+            const keep = activeIds[activeIds.length - 1];
+            this.specialJewelPickedPills.clear();
+            this.specialJewelPickedPills.add(keep);
+            spjBox.querySelectorAll('button[data-spj-pill]').forEach((b) => {
+              b.classList.toggle('active', b.getAttribute('data-spj-pill') === keep);
+            });
+          }
+          syncAllActivePills();
+          this.showToast(this.specialJewelOrMode ? '已切换为「任一多选 (Count ≥ 1)」模式' : '已切换为「单选替换 (AND)」模式');
+        });
+
+        spjBox?.querySelector('#nx-spj-pills')?.addEventListener('click', (e) => {
+          const pill = e.target.closest('button[data-spj-pill]');
+          if (!pill) return;
+          const sid = pill.getAttribute('data-spj-pill');
+          const gType = this.specialJewelOrMode ? 'count' : 'and';
+          if (this.specialJewelPickedPills.has(sid)) {
+            this.specialJewelPickedPills.delete(sid);
+            pill.classList.remove('active');
+            window.NexusMain.sendBridge('REMOVE_STAT', { statId: sid });
+          } else {
+            if (!this.specialJewelOrMode) {
+              this.specialJewelPickedPills.forEach((oldId) => {
+                window.NexusMain.sendBridge('REMOVE_STAT', { statId: oldId });
+              });
+              this.specialJewelPickedPills.clear();
+              spjBox.querySelectorAll('button[data-spj-pill]').forEach((b) => b.classList.remove('active'));
+            }
+            this.specialJewelPickedPills.add(sid);
+            pill.classList.add('active');
+            window.NexusMain.sendBridge('ADD_STAT', {
+              statId: sid,
+              min: this.specialJewelMin,
+              max: this.specialJewelMax,
+              groupType: gType,
+              countMin: 1
+            });
+          }
+        });
+
+        const onRangeInput = () => {
+          this.specialJewelMin = spjBox.querySelector('#nx-spj-min')?.value.trim() || '';
+          this.specialJewelMax = spjBox.querySelector('#nx-spj-max')?.value.trim() || '';
+          if (this.specialJewelPickedPills.size === 0 && spjCfg.options.length === 1 && (this.specialJewelMin || this.specialJewelMax)) {
+            const onlyId = spjCfg.options[0].id;
+            this.specialJewelPickedPills.add(onlyId);
+            spjBox.querySelector(`button[data-spj-pill="${CSS.escape(onlyId)}"]`)?.classList.add('active');
+          }
+          syncAllActivePills();
+        };
+        spjBox?.querySelector('#nx-spj-min')?.addEventListener('input', onRangeInput);
+        spjBox?.querySelector('#nx-spj-max')?.addEventListener('input', onRangeInput);
+
+        if (spjBox?.querySelector('#nx-spj-list')) {
+          this._renderSpecialJewelPickerList(spjBox, spjCfg);
+          spjBox.querySelector('#nx-spj-q')?.addEventListener('input', (e) => {
+            this.specialJewelQuery = e.target.value;
+            this._renderSpecialJewelPickerList(spjBox, spjCfg);
+          });
+          spjBox.querySelector('#nx-spj-rkind')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-rkind]');
+            if (!btn) return;
+            this.specialJewelRadiusKind = btn.getAttribute('data-rkind');
+            spjBox.querySelectorAll('#nx-spj-rkind button').forEach((b) => b.classList.toggle('active', b === btn));
+            this._renderSpecialJewelPickerList(spjBox, spjCfg);
+          });
+          spjBox.querySelector('#nx-spj-list').addEventListener('click', (e) => {
+            const addBtn = e.target.closest('button[data-spj-add]');
+            const cntBtn = e.target.closest('button[data-spj-cnt]');
+            const notBtn = e.target.closest('button[data-spj-not]');
+            const btn = addBtn || cntBtn || notBtn;
+            if (!btn) return;
+            const sid = btn.getAttribute(addBtn ? 'data-spj-add' : (cntBtn ? 'data-spj-cnt' : 'data-spj-not'));
+            const row = btn.closest('.spj-row');
+            const minVal = row?.querySelector('.spj-rmin')?.value.trim() || '';
+            const maxVal = row?.querySelector('.spj-rmax')?.value.trim() || '';
+            if (addBtn) {
+              if (this.specialJewelPickedExtras.has(sid)) {
+                this.specialJewelPickedExtras.delete(sid);
+                row?.classList.remove('picked');
+                addBtn.textContent = '+必中';
+                window.NexusMain.sendBridge('REMOVE_STAT', { statId: sid, groupType: 'and' });
+              } else {
+                this.specialJewelPickedExtras.add(sid);
+                row?.classList.add('picked');
+                addBtn.textContent = '✓已选';
+                window.NexusMain.sendBridge('ADD_STAT', { statId: sid, min: minVal, max: maxVal, groupType: 'and' });
+              }
+            } else if (cntBtn) {
+              this.specialJewelPickedExtras.add(sid);
+              row?.classList.add('picked');
+              window.NexusMain.sendBridge('ADD_STAT', { statId: sid, min: minVal, max: maxVal, groupType: 'count', countMin: 1 });
+              this.showToast('已加入「任选 (Count ≥ 1)」词条组');
+            } else if (notBtn) {
+              window.NexusMain.sendBridge('ADD_NOT_STAT', { statId: sid });
+              this.showToast('已加入「排除 (NOT)」词条组');
+            }
+          });
+        }
+      }
+
+      body.querySelector('#nx-uq-do-search')?.addEventListener('click', () => {
+        window.NexusMain.sendBridge('TRIGGER_SEARCH', {});
+        this.showToast('已触发市集搜索');
+      });
+
+      const uqModList = body.querySelector('#nx-uq-mod-list');
+      if (uqModList) {
+        const syncUqMod = (rowEl) => {
+          const chk = rowEl.querySelector('.uq-mod-chk');
+          const sid = chk?.getAttribute('data-uq-mod-id');
+          if (!sid) return;
+          const minVal = rowEl.querySelector('.uq-mod-min')?.value.trim() || '';
+          const maxVal = rowEl.querySelector('.uq-mod-max')?.value.trim() || '';
+          if (chk.checked) {
+            this.uniquePickedStats.add(sid);
+            rowEl.classList.add('picked');
+            window.NexusMain.sendBridge('ADD_STAT', { statId: sid, min: minVal, max: maxVal, groupType: 'and' });
+          } else {
+            this.uniquePickedStats.delete(sid);
+            rowEl.classList.remove('picked');
+            window.NexusMain.sendBridge('REMOVE_STAT', { statId: sid });
+          }
+        };
+        uqModList.addEventListener('change', (e) => {
+          const rowEl = e.target.closest('.stat-row');
+          if (rowEl && e.target.classList.contains('uq-mod-chk')) syncUqMod(rowEl);
+        });
+        uqModList.addEventListener('input', (e) => {
+          const rowEl = e.target.closest('.stat-row');
+          if (rowEl && (e.target.classList.contains('uq-mod-min') || e.target.classList.contains('uq-mod-max'))) {
+            const chk = rowEl.querySelector('.uq-mod-chk');
+            if (chk && !chk.checked && e.target.value.trim() !== '') chk.checked = true;
+            syncUqMod(rowEl);
+          }
+        });
+      }
+
       body.querySelector('#nx-clear-ext')?.addEventListener('click', () => { this.extractedItemMods = null; this.renderTab(); });
       body.querySelector('#nx-run-search')?.addEventListener('click', () => window.NexusMain.sendBridge('TRIGGER_SEARCH', {}));
 
@@ -969,6 +1333,40 @@
       });
     }
 
+    _renderSpecialJewelPickerList(spjBox, spjCfg) {
+      const listEl = spjBox?.querySelector('#nx-spj-list');
+      if (!listEl || !spjCfg) return;
+      const i18n = window.NexusI18nEngine;
+      let items = [];
+      if (spjCfg.mode === 'radius_picker') {
+        items = i18n.getRadiusPassiveStats(this.specialJewelRadiusKind, this.specialJewelQuery, 60);
+      } else if (spjCfg.pickerSource === 'abyss') {
+        items = i18n.getAbyssConqueredStats(this.specialJewelQuery, 40);
+      } else if (spjCfg.prefix) {
+        items = i18n.getStatsByPrefix(spjCfg.prefix, this.specialJewelQuery, 60, spjCfg.shortKind || '');
+      }
+      if (!items.length) {
+        listEl.innerHTML = '<div class="muted" style="padding:8px;text-align:center;">未匹配到对应词条，请更换关键词。</div>';
+        return;
+      }
+      listEl.innerHTML = items.map((it) => {
+        const picked = this.specialJewelPickedExtras.has(it.id);
+        return `
+          <div class="spj-row ${picked ? 'picked' : ''}">
+            ${it.tag ? `<span class="tag ${it.kind === 'notable' ? 'gold' : 'cyan'}">${escHtml(it.tag)}</span>` : ''}
+            <span class="spj-lbl" title="${escHtml(it.label + ' / ' + it.en)}">${escHtml(it.shortLabel || it.label)}</span>
+            ${spjCfg.hasRange ? `
+              <input class="input min-input spj-rmin" type="text" placeholder="${escHtml(spjCfg.minPlaceholder || '最小')}" />
+              <input class="input min-input spj-rmax" type="text" placeholder="${escHtml(spjCfg.maxPlaceholder || '最大')}" />
+            ` : ''}
+            <button class="btn sm" data-spj-add="${escHtml(it.id)}">${picked ? '✓已选' : '+必中'}</button>
+            ${spjCfg.showCountBtn ? `<button class="btn sm" data-spj-cnt="${escHtml(it.id)}" title="加入任选(Count≥1)组">任选</button>` : ''}
+            <button class="btn sm danger" data-spj-not="${escHtml(it.id)}">非</button>
+          </div>
+        `;
+      }).join('');
+    }
+
     _renderAffixListOnly(body) {
       const listEl = body.querySelector('#nx-affix-list');
       if (!listEl) return;
@@ -994,6 +1392,8 @@
     // ==================== TAB 1.5: UNIQUE ITEMS LIBRARY ====================
     _renderUniqueTab(body) {
       const i18n = window.NexusI18nEngine;
+      const settings = window.NexusMain.settings;
+      const autoSearch = Boolean(settings.uniqueAutoSearch);
       const counts = i18n.getUniqueCategoryCounts();
       const cats = [
         { id: 'all', label: `全部 (${counts.all})` },
@@ -1012,6 +1412,10 @@
             <button class="btn" id="nx-uq-sync" style="padding:2px 7px;font-size:10.5px;">${i18n.liveUniqueSynced ? '✓ 已同步市集' : '🔄 同步官方市集'}</button>
           </div>
           <div class="col-flex">
+            <label class="chk-row" style="font-size:11.5px;">
+              <input type="checkbox" id="nx-uq-autosearch" ${autoSearch ? 'checked' : ''} />
+              <span>点击传奇后直接搜索（关闭时仅填入并加载词条供勾选）</span>
+            </label>
             <input class="input" id="nx-uq-search" type="text" autocomplete="off" spellcheck="false" value="${escHtml(this.uniqueQuery)}" placeholder="搜中文/繁体/英文传奇名、底材或流派（如：独创、星芒、Temporalis）..." />
             <div class="row-flex" style="flex-wrap:wrap;gap:5px;" id="nx-uq-cats">
               ${cats.map((c) => `<button class="sort-chip ${this.uniqueCat === c.id ? 'active' : ''}" data-uq-cat="${c.id}">${escHtml(c.label)}</button>`).join('')}
@@ -1023,6 +1427,8 @@
 
       const listEl = body.querySelector('#nx-uq-list');
       const renderList = () => {
+        const isAuto = Boolean(window.NexusMain.settings.uniqueAutoSearch);
+        const btnText = isAuto ? '🔍 填入并直接搜索' : '🎯 填入并选词条';
         const items = i18n.searchUniques(this.uniqueQuery, this.uniqueCat, 60);
         if (!items.length) {
           listEl.innerHTML = '<div class="muted" style="text-align:center;padding:18px;">未找到匹配的传奇物品，可尝试切换分类或输入英文/底材名。</div>';
@@ -1032,12 +1438,16 @@
           <div class="uq-card" data-uq-idx="${idx}">
             <div class="uq-head">
               <span class="uq-name">${escHtml(u.displayName)}</span>
-              ${u.slot ? `<span class="tag gold">${escHtml(u.slot)}</span>` : ''}
+              <div class="row-flex" style="gap:4px;">
+                ${i18n.getSpecialJewelConfig(u) ? '<span class="tag gold">✦ 专属筛选</span>' : ''}
+                ${u.mods?.length ? `<span class="tag cyan">${u.mods.length} 词条</span>` : ''}
+                ${(u.displaySlot || u.slot) ? `<span class="tag gold">${escHtml(u.displaySlot || u.slot)}</span>` : ''}
+              </div>
             </div>
             <div class="uq-en">${escHtml(u.en)}${u.displayBase ? ` · <span class="uq-base">${escHtml(u.displayBase)}</span>` : ''}</div>
             ${u.displayNote ? `<div class="uq-note">${escHtml(u.displayNote)}</div>` : ''}
             <div class="uq-actions">
-              <button class="btn primary" data-uq-fill="${idx}" style="flex:1.2;">🎯 填入并搜索</button>
+              <button class="btn primary" data-uq-fill="${idx}" style="flex:1.25;">${btnText}</button>
               <button class="btn" data-uq-wiki="${idx}">📖 编年史</button>
               <button class="btn gold" data-uq-fav="${idx}">★ 收藏</button>
             </div>
@@ -1046,6 +1456,13 @@
         listEl._items = items;
       };
       renderList();
+
+      body.querySelector('#nx-uq-autosearch').addEventListener('change', async (e) => {
+        settings.uniqueAutoSearch = e.target.checked;
+        await window.NexusMain.saveSettings();
+        renderList();
+        this.showToast(settings.uniqueAutoSearch ? '已开启：点击传奇将直接搜索' : '已关闭：点击传奇仅填入并加载词条');
+      });
 
       body.querySelector('#nx-uq-search').addEventListener('input', (e) => {
         this.uniqueQuery = e.target.value;
@@ -1071,8 +1488,30 @@
         if (fillBtn) {
           const u = items[Number(fillBtn.getAttribute('data-uq-fill'))];
           if (!u) return;
-          window.NexusMain.sendBridge('SET_UNIQUE_QUERY', { nameEn: u.en, baseEn: u.base, autoSearch: true });
-          this.showToast(`已填入传奇「${u.displayName}」并触发搜索`);
+          const doAuto = Boolean(window.NexusMain.settings.uniqueAutoSearch);
+          window.NexusMain.sendBridge('SET_UNIQUE_QUERY', { nameEn: u.en, baseEn: u.base, autoSearch: doAuto });
+
+          // Always load unique's mods into Affix selector (all unchecked by default)
+          this.selectedUnique = u;
+          this.uniquePickedStats.clear();
+          this.specialJewelPickedPills.clear();
+          this.specialJewelPickedExtras.clear();
+          this.specialJewelMin = '';
+          this.specialJewelMax = '';
+          this.specialJewelQuery = '';
+          this.specialJewelRadiusKind = 'all';
+          this.specialJewelOrMode = false;
+          if (u.equipCat) {
+            this.selectedCategory = u.equipCat;
+            this.selectedSection = '';
+          }
+
+          if (doAuto) {
+            this.showToast(`已填入传奇「${u.displayName}」并触发搜索`);
+          } else {
+            this.openDrawer('affix');
+            this.showToast(`已填入「${u.displayName}」并加载词条（默认未勾选，勾选后自行点击搜索）`);
+          }
           return;
         }
         const wikiBtn = e.target.closest('button[data-uq-wiki]');
@@ -1409,12 +1848,12 @@
               <button class="btn primary" id="nx-run-native-upd">🚀 立即整包更新并自动重载</button>
             ` : `
               <div class="muted">
-                首次启用只需注册一次当前用户（HKCU，无需管理员权限）：<br/>
-                方式 A：双击插件目录内 <code>native-updater\install_updater.bat</code> 并粘贴上方 ID；<br/>
-                方式 B：点击下方直接下载已预填 ID 的注册脚本运行。
+                首次启用只需注册一次当前用户（HKCU，无需管理员权限，自动识别无需手填）：<br/>
+                方式 A：双击插件目录内 <code>native-updater\\install_updater.bat</code>（自动读取扩展 ID）；<br/>
+                方式 B：点击下方下载一键注册脚本并运行（自动读取插件本地目录）。
               </div>
               <div class="row-flex">
-                <button class="btn gold" id="nx-dl-updater-setup" style="flex:1.3;">⬇ 下载预填 ID 注册脚本 (.bat)</button>
+                <button class="btn gold" id="nx-dl-updater-setup" style="flex:1.3;">⬇ 下载一键注册脚本 (.bat)</button>
                 <button class="btn primary" id="nx-ping-native" style="flex:1;">🔄 重新检测</button>
               </div>
             `}

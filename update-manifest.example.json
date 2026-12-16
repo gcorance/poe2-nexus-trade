@@ -1,7 +1,7 @@
 {
-  "extensionVersion": "1.2.0",
-  "dataVersion": "2026.12.15.7",
-  "changelog": "新增开发者模式本地自更新助手（免管理员 HKCU Native Messaging + 自动重载），移除开发者模式下无效的 CRX/企业策略逻辑。",
+  "extensionVersion": "1.2.6",
+  "dataVersion": "2026.12.15.9",
+  "changelog": "v1.2.6: 控制台 6 个标签页调整为单行显示；控制台面板支持按住标题栏自由拖动并记住位置（双击标题栏复位）；修复预填注册脚本中 .Replace 类型提示。",
   "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/latest/download/poe2-nexus-trade.zip",
   "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
   "files": {

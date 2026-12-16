@@ -1,4 +1,4 @@
-# POE2 Nexus Trade · 市集跃迁引擎 (v1.2.0)
+# POE2 Nexus Trade · 市集跃迁引擎 (v1.2.6)
 
 面向 [Path of Exile 2 官方市集 (`pathofexile.com/trade2/search`)](https://www.pathofexile.com/trade2/search) 的浏览器扩展（Chrome / Edge Manifest V3）：物品与界面简繁汉化、中英双语搜索、装备词条选择器、传奇物品资料库、去镶嵌物 DPS/防御计算排序、重复卖家查找、收藏同步，以及面向开发者模式加载的本地整包自更新助手。
 
@@ -26,6 +26,7 @@
 - **传奇物品资料库与去镶嵌物计算排序**：内置传奇数据并支持在线补充；剔除符文/灵魂核心后计算 **总DPS / 物理DPS / 元素DPS / 总DPH / 物理DPH / 总元素抗 / 总全抗 / 护甲 / 闪避 / 能量护盾** 及 **@20% 品质** 数值。
 - **重复卖家查找**：统计多件上架卖家，支持限流安全批量扫描、按件数或价格排序、页面高亮定位与「只看他」。
 - **收藏管理与远程同步**：收藏搜索与单件装备，内置 **GitHub Gist** 与 **WebDAV** 三向时间戳合并同步。
+- **可拖动控制台**：6 个标签页单行显示；按住标题栏可自由拖动面板并记住位置，双击标题栏复位。
 - **开发者模式本地整包自更新**：通过当前用户注册的本地 Native Messaging 助手下载 GitHub Release ZIP、覆盖更新插件目录并自动重载扩展，无需管理员权限。
 
 ## 整包自动更新（开发者模式，免管理员）
@@ -34,7 +35,7 @@
 
 1. 按「快速开始」加载本目录后，在扩展页面或插件「热更新」页复制当前扩展 ID（解压扩展的 ID 由目录路径决定）。
 2. 注册本地助手，二选一：
-   - 双击仓库内 `native-updater/install_updater.bat`，按提示粘贴扩展 ID；或
+   - 双击仓库内 `native-updater/install_updater.bat`（自动从 Chrome/Edge 配置中识别当前目录的扩展 ID，无需手动输入；找不到时才提示粘贴）；或
    - 在插件「热更新」页点击「下载预填 ID 注册脚本 (.bat)」并运行下载的脚本。
 
    注册只写入当前用户的 `HKCU` 注册表项，并生成本地 `native-updater/com.poe2nexus.updater.json`，不需要管理员权限。
@@ -83,7 +84,7 @@ update-manifest.example.json   更新清单示例
 
 ## 开发与维护脚本
 
-- `python3 scripts/sync_poe2db.py --out data --repo gcorance/poe2-nexus-trade --ext-ver 1.2.0`：从 poe2db.tw 同步英/简/繁名称并生成 `update-manifest.json`（需要 `beautifulsoup4`）。
+- `python3 scripts/sync_poe2db.py --out data --repo gcorance/poe2-nexus-trade --ext-ver 1.2.6`：从 poe2db.tw 同步英/简/繁名称并生成 `update-manifest.json`（需要 `beautifulsoup4`）。
 - `native-updater/nexus_updater_host.ps1`：本地更新助手主体，实现 Chrome Native Messaging 协议与 ZIP 合并更新。
 
 ## 说明

@@ -806,6 +806,9 @@
           base: it.base || '',
           cat: it.cat || 'endgame',
           slot: it.slot || '',
+          equipCat: it.equipCat || '',
+          mods: Array.isArray(it.mods) ? it.mods : [],
+          specialType: it.specialType || '',
           note: it.note || '',
           slug: it.slug || it.en.replace(/\s+/g, '_').replace(/'/g, ''),
           curated: true
@@ -860,6 +863,23 @@
       return counts;
     }
 
+
+    getUniqueMods(u) {
+      if (!u || !Array.isArray(u.mods) || u.mods.length === 0) return [];
+      const out = [];
+      for (let i = 0; i < u.mods.length; i++) {
+        const sid = u.mods[i];
+        const obj = this.statObjById.get(sid);
+        const label = this.translateStatById(sid, obj?.en || sid);
+        out.push({
+          id: sid,
+          label,
+          en: obj?.en || sid
+        });
+      }
+      return out;
+    }
+
     searchUniques(query = '', cat = 'all', limit = 60) {
       const tokens = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
       const isTw = this.lang === 'zh-TW';
@@ -877,16 +897,285 @@
         }
         const baseLoc = u.base ? (this.translateName(u.base) || u.base) : '';
         const langPath = isEn ? 'us' : (isTw ? 'tw' : 'cn');
+        const slotLoc = isEn ? (u.base || u.slot) : (isTw && u.slot ? this.toTraditional(u.slot) : u.slot);
         out.push({
           ...u,
           displayName: isEn ? u.en : (isTw ? (u.tw || this.toTraditional(u.cn)) : u.cn),
           displayBase: isEn ? u.base : (baseLoc && baseLoc !== u.base ? `${baseLoc} · ${u.base}` : u.base),
+          displaySlot: slotLoc,
           displayNote: isTw && u.note ? this.toTraditional(u.note) : u.note,
           poe2dbUrl: `https://poe2db.tw/${langPath}/${encodeURIComponent(u.slug)}`
         });
         if (out.length >= limit) break;
       }
       return out;
+    }
+
+    // ---------- Special Unique Jewels Filter Helpers ----------
+    _localizeText(cn, en) {
+      if (this.lang === 'en') return en || cn;
+      if (this.lang === 'zh-TW') return this.toTraditional(cn || en);
+      return cn || en;
+    }
+
+    getStatsByPrefix(prefix, query = '', limit = 60, shortKind = '') {
+      const tokens = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const isTw = this.lang === 'zh-TW';
+      const isEn = this.lang === 'en';
+      const out = [];
+      for (let i = 0; i < this.allStatsIndex.length; i++) {
+        const it = this.allStatsIndex[i];
+        if (!it.id.startsWith(prefix)) continue;
+        if (tokens.length > 0) {
+          let ok = true;
+          for (let t = 0; t < tokens.length; t++) {
+            if (!it.searchKey.includes(tokens[t])) { ok = false; break; }
+          }
+          if (!ok) continue;
+        }
+        const fullLabel = isEn ? it.en : (isTw ? (this.statTwById.get(it.id) || this.toTraditional(it.cn)) : it.cn);
+        let shortLabel = fullLabel;
+        if (shortKind === 'keystone') {
+          // e.g. "Passives in Radius of Giant's Blood can be Allocated..." / "巨人之血 范围内的天赋无需..."
+          const mEn = /Radius of (.+?) can be Allocated/i.exec(it.en);
+          const mCn = /^(.+?)\s*范围内的天赋/.exec(fullLabel) || /位于\s*(.+?)\s*范围/.exec(fullLabel);
+          shortLabel = isEn ? (mEn ? mEn[1] : fullLabel) : (mCn ? mCn[1] : fullLabel);
+        } else if (shortKind === 'skill') {
+          const mEn = /Level of all (.+?) Skills/i.exec(it.en);
+          const mCn = /所有\s*(.+?)\s*技能等级/.exec(fullLabel) || /使所有\s*(.+?)\s*技能/.exec(fullLabel);
+          shortLabel = isEn ? (mEn ? mEn[1] : fullLabel) : (mCn ? mCn[1] : fullLabel);
+        } else if (shortKind === 'notable') {
+          const mEn = /^Allocates (.+)$/i.exec(it.en);
+          const mCn = /^配置\s*(.+)$/.exec(fullLabel);
+          shortLabel = isEn ? (mEn ? mEn[1] : fullLabel) : (mCn ? mCn[1] : fullLabel);
+        }
+        out.push({ id: it.id, label: fullLabel, shortLabel, en: it.en });
+        if (out.length >= limit) break;
+      }
+      return out;
+    }
+
+    getRadiusPassiveStats(kind = 'all', query = '', limit = 60) {
+      const tokens = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const isTw = this.lang === 'zh-TW';
+      const isEn = this.lang === 'en';
+      const out = [];
+      for (let i = 0; i < this.allStatsIndex.length; i++) {
+        const it = this.allStatsIndex[i];
+        const isSmall = it.en.startsWith('Small Passive Skills in Radius also grant ');
+        const isNotable = it.en.startsWith('Notable Passive Skills in Radius also grant ');
+        if (!isSmall && !isNotable) continue;
+        if (kind === 'small' && !isSmall) continue;
+        if (kind === 'notable' && !isNotable) continue;
+        if (tokens.length > 0) {
+          let ok = true;
+          for (let t = 0; t < tokens.length; t++) {
+            if (!it.searchKey.includes(tokens[t])) { ok = false; break; }
+          }
+          if (!ok) continue;
+        }
+        const fullLabel = isEn ? it.en : (isTw ? (this.statTwById.get(it.id) || this.toTraditional(it.cn)) : it.cn);
+        const tag = isSmall ? this._localizeText('小点', 'Small') : this._localizeText('大点', 'Notable');
+        const shortLabel = fullLabel
+          .replace(/^范围内的(?:小型|核心)天赋同时提供\s*/, '')
+          .replace(/^範圍內的(?:小型|核心)天賦同時提供\s*/, '')
+          .replace(/^(?:Small|Notable) Passive Skills in Radius also grant\s*/i, '');
+        out.push({ id: it.id, kind: isSmall ? 'small' : 'notable', tag, label: fullLabel, shortLabel, en: it.en });
+        if (out.length >= limit) break;
+      }
+      return out;
+    }
+
+    getAbyssConqueredStats(query = '', limit = 40) {
+      const ABYSS_IDS = [
+        'explicit.stat_1119086588', 'explicit.stat_2552484522', 'explicit.stat_3871530702',
+        'explicit.stat_1938221597', 'explicit.stat_3116427713', 'explicit.stat_4240116297',
+        'explicit.stat_3038857426', 'explicit.stat_2780670304', 'explicit.stat_8816597',
+        'explicit.stat_3343033032', 'explicit.stat_1829333149', 'explicit.stat_2601021356',
+        'explicit.stat_4264952559', 'explicit.stat_1818915622', 'explicit.stat_468694293',
+        'explicit.stat_1283490138', 'explicit.stat_970480050', 'explicit.stat_2475870935'
+      ];
+      const tokens = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const isTw = this.lang === 'zh-TW';
+      const isEn = this.lang === 'en';
+      const out = [];
+      for (let i = 0; i < ABYSS_IDS.length; i++) {
+        const it = this.statObjById.get(ABYSS_IDS[i]);
+        if (!it) continue;
+        if (tokens.length > 0) {
+          let ok = true;
+          for (let t = 0; t < tokens.length; t++) {
+            if (!it.searchKey.includes(tokens[t])) { ok = false; break; }
+          }
+          if (!ok) continue;
+        }
+        const label = isEn ? it.en : (isTw ? (this.statTwById.get(it.id) || this.toTraditional(it.cn)) : it.cn);
+        out.push({ id: it.id, label, shortLabel: label, en: it.en });
+        if (out.length >= limit) break;
+      }
+      return out;
+    }
+
+    getSpecialJewelConfig(u) {
+      if (!u) return null;
+      let st = u.specialType || '';
+      if (!st) {
+        const enLow = String(u.en || '').toLowerCase();
+        if (enLow === 'heroic tragedy') st = 'heroic_tragedy';
+        else if (enLow === 'undying hate') st = 'undying_hate';
+        else if (enLow === 'controlled metamorphosis') st = 'controlled_metamorphosis';
+        else if (enLow === 'from nothing') st = 'from_nothing';
+        else if (enLow === 'prism of belief') st = 'prism_of_belief';
+        else if (enLow === 'megalomaniac') st = 'megalomaniac';
+        else if (enLow === 'against the darkness') st = 'against_the_darkness';
+        else if (enLow === 'grand spectrum') st = 'grand_spectrum';
+        else if (enLow === 'the adorned') st = 'the_adorned';
+      }
+      if (!st) return null;
+
+      if (st === 'heroic_tragedy') {
+        return {
+          type: st,
+          mode: 'pills_with_range',
+          title: this._localizeText('卡古兰世系 / 关键天赋与编号筛选', 'Kalguuran Lineage & Seed Filter'),
+          hint: this._localizeText('点击世系切换（默认单选替换；勾选「任一多选」可同时匹配多个世系），可填编号 100–8000。', 'Click lineage (single-select by default, or enable OR multi-select) and optional seed 100–8000.'),
+          rangeLabel: this._localizeText('事迹编号 (Seed)', 'Seed Range'),
+          minPlaceholder: '100',
+          maxPlaceholder: '8000',
+          allowOrMode: true,
+          options: [
+            { id: 'explicit.stat_3418580811|21', label: this._localizeText('沃拉娜 · 黑镰的训练', 'Vorana · Black Scythe Training'), sub: 'Vorana' },
+            { id: 'explicit.stat_3418580811|22', label: this._localizeText('梅德维德 · 循证的训诫', 'Medved · Circular Teaching'), sub: 'Medved' },
+            { id: 'explicit.stat_3418580811|23', label: this._localizeText('欧罗什 · 骑士信条', 'Olroth · Knightly Tenets'), sub: 'Olroth' }
+          ]
+        };
+      }
+      if (st === 'undying_hate') {
+        return {
+          type: st,
+          mode: 'pills_with_range_and_picker',
+          title: this._localizeText('深渊神名 / 灵魂编号与征服词条', 'Abyssal Leader, Seed & Conquered Mods'),
+          hint: this._localizeText('先选深渊神名（可填灵魂编号范围），下方可追加筛选深渊征服词条。', 'Pick Abyssal leader + optional seed range, then optionally pick conquered passive mods below.'),
+          rangeLabel: this._localizeText('灵魂编号 (Seed)', 'Soul Seed'),
+          minPlaceholder: '最小',
+          maxPlaceholder: '最大',
+          allowOrMode: true,
+          options: [
+            { id: 'explicit.stat_3418580811|24', label: this._localizeText('阿曼娜姆 · 血肉牺牲', 'Amanamu · Sacrifice of Flesh'), sub: 'Amanamu' },
+            { id: 'explicit.stat_3418580811|25', label: this._localizeText('库勒马克 · 忠诚牺牲', 'Kulemak · Sacrifice of Loyalty'), sub: 'Kulemak' },
+            { id: 'explicit.stat_3418580811|26', label: this._localizeText('古加尔 · 心智牺牲', 'Kurgal · Sacrifice of Mind'), sub: 'Kurgal' },
+            { id: 'explicit.stat_3418580811|27', label: this._localizeText('特克罗 · 鲜血牺牲', 'Tecrod · Sacrifice of Blood'), sub: 'Tecrod' },
+            { id: 'explicit.stat_3418580811|28', label: this._localizeText('乌拉曼 · 视觉牺牲', 'Ulaman · Sacrifice of Sight'), sub: 'Ulaman' }
+          ],
+          pickerTitle: this._localizeText('深渊征服词条（可选）', 'Abyssal Conquered Mods (Optional)'),
+          pickerSource: 'abyss'
+        };
+      }
+      if (st === 'controlled_metamorphosis') {
+        return {
+          type: st,
+          mode: 'pills_only',
+          title: this._localizeText('环形范围大小筛选（8 档）', 'Ring Radius Size (8 Tiers)'),
+          hint: this._localizeText('默认单选替换；勾选「任一多选」可同时搜多个环形大小。下方可继续勾选全抗惩罚范围。', 'Single-select by default, or enable OR multi-select for multiple ring sizes.'),
+          allowOrMode: true,
+          options: [
+            { id: 'explicit.stat_3642528642|1', label: this._localizeText('极小环形', 'Very Small') },
+            { id: 'explicit.stat_3642528642|2', label: this._localizeText('小型环形', 'Small') },
+            { id: 'explicit.stat_3642528642|3', label: this._localizeText('中小环形', 'Medium-Small') },
+            { id: 'explicit.stat_3642528642|4', label: this._localizeText('中型环形', 'Medium') },
+            { id: 'explicit.stat_3642528642|5', label: this._localizeText('中大环形', 'Medium-Large') },
+            { id: 'explicit.stat_3642528642|6', label: this._localizeText('大型环形', 'Large') },
+            { id: 'explicit.stat_3642528642|7', label: this._localizeText('极大环形', 'Very Large') },
+            { id: 'explicit.stat_3642528642|8', label: this._localizeText('巨大环形', 'Massive') }
+          ]
+        };
+      }
+      if (st === 'from_nothing') {
+        return {
+          type: st,
+          mode: 'searchable_picker',
+          title: this._localizeText('核心天赋范围筛选（36 种核心天赋）', 'Keystone Radius Picker (36 Keystones)'),
+          hint: this._localizeText('搜索中/繁/英文核心天赋名，点「+必中」或「非」排除。', 'Search Keystone in CN/TW/EN, click +AND or NOT.'),
+          placeholder: this._localizeText('搜索核心天赋，如：巨人之血 / 瓦尔契约 / 空明之掌 / CI...', 'Search keystone...'),
+          pickerSource: 'prefix',
+          prefix: 'explicit.stat_2422708892|',
+          shortKind: 'keystone',
+          hasRange: false
+        };
+      }
+      if (st === 'prism_of_belief') {
+        return {
+          type: st,
+          mode: 'searchable_picker',
+          title: this._localizeText('技能等级筛选（244 种技能 · +1~+3）', 'Skill Level Picker (244 Skills · +1~+3)'),
+          hint: this._localizeText('搜索技能名并填最低/最高等级（1–3），点击「+必中」写入市集。', 'Search skill name, optional min/max level (1–3), click +AND.'),
+          placeholder: this._localizeText('搜索技能名，如：电球 / 闪电箭 / 彗星 / Spark...', 'Search skill...'),
+          pickerSource: 'prefix',
+          prefix: 'explicit.stat_448592698|',
+          shortKind: 'skill',
+          hasRange: true,
+          minPlaceholder: '1',
+          maxPlaceholder: '3'
+        };
+      }
+      if (st === 'megalomaniac') {
+        return {
+          type: st,
+          mode: 'searchable_picker',
+          title: this._localizeText('天赋核心大点筛选（884 种大点 · 支持多选）', 'Notable Passives Picker (884 Notables)'),
+          hint: this._localizeText('妄想症可同时附带 2–3 个大点，可连续点击多个大点加入「必中」或「任选 (Count)」。', 'Pick multiple notables into AND, Count (OR), or NOT groups.'),
+          placeholder: this._localizeText('搜索天赋大点名（中/繁/英）...', 'Search notable...'),
+          pickerSource: 'prefix',
+          prefix: 'explicit.stat_2954116742|',
+          shortKind: 'notable',
+          hasRange: false,
+          showCountBtn: true
+        };
+      }
+      if (st === 'against_the_darkness') {
+        return {
+          type: st,
+          mode: 'radius_picker',
+          title: this._localizeText('范围内小点 / 核心大点附加词条（581 条）', 'Radius Small / Notable Passive Mods'),
+          hint: this._localizeText('按小点/大点分类或关键词搜索，填最小/最大值后加入必中或排除。', 'Filter Small/Notable radius mods with optional Min/Max.'),
+          placeholder: this._localizeText('搜索附加属性，如：精魂 / 额外火焰 / 智慧 / 护盾 / 力量...', 'Search radius mod...'),
+          hasRange: true,
+          showCountBtn: true
+        };
+      }
+      if (st === 'grand_spectrum') {
+        return {
+          type: st,
+          mode: 'pills_with_range',
+          title: this._localizeText('聚光之石 / 巨光谱基底词条筛选', 'Grand Spectrum Variant Filter'),
+          hint: this._localizeText('选择对应的红玉(生命)/蓝玉(精魂)/翡翠(全抗)词条，可填数值范围。', 'Pick Ruby (Life), Sapphire (Spirit), or Emerald (All Ele Res).'),
+          rangeLabel: this._localizeText('每颗加成数值', 'Value per Jewel'),
+          minPlaceholder: '最小',
+          maxPlaceholder: '最大',
+          allowOrMode: true,
+          options: [
+            { id: 'explicit.stat_332217711', label: this._localizeText('红玉 · 生命上限 +%', 'Ruby · % Max Life') },
+            { id: 'explicit.stat_1430165758', label: this._localizeText('蓝玉 · 精魂 +%', 'Sapphire · % Spirit') },
+            { id: 'explicit.stat_242161915', label: this._localizeText('翡翠 · 全元素抗性 +%', 'Emerald · % All Ele Res') }
+          ]
+        };
+      }
+      if (st === 'the_adorned') {
+        return {
+          type: st,
+          mode: 'pills_with_range',
+          title: this._localizeText('腐化魔法珠宝增幅百分比（0–100%）', 'Corrupted Magic Jewel Effect (0–100%)'),
+          hint: this._localizeText('勾选增幅词条并输入最低/最高百分比。', 'Enable effect filter and enter Min/Max %.'),
+          rangeLabel: this._localizeText('增幅百分比 (%)', 'Effect (%)'),
+          minPlaceholder: '70',
+          maxPlaceholder: '100',
+          allowOrMode: false,
+          options: [
+            { id: 'explicit.stat_461663422', label: this._localizeText('腐化魔法珠宝效果提高 #%', 'Corrupted Magic Jewel Effect #%') }
+          ]
+        };
+      }
+      return null;
     }
 
   }

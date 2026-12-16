@@ -14,6 +14,7 @@
         bilingualSearch: true,
         showCardTelemetry: true,
         normalizeQuality20: true,
+        uniqueAutoSearch: false,
         updateConfig: {
           autoCheck: true,
           intervalHours: 6,
