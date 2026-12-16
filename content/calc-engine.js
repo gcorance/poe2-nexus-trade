@@ -26,6 +26,14 @@
       .toLowerCase();
   }
 
+  function cleanModLine(raw) {
+    return String(raw || '')
+      .replace(/\[[^\]|]+\|([^\]]+)\]/g, '$1')
+      .replace(/[\[\]]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function parsePropNumber(prop) {
     if (!prop || !Array.isArray(prop.values) || !prop.values[0]) return 0;
     const raw = String(prop.values[0][0] || '').replace(/,/g, '');
@@ -48,42 +56,58 @@
     let fire = 0, cold = 0, lightning = 0, chaos = 0;
     if (!Array.isArray(mods)) return { fire, cold, lightning, chaos, ele: 0, total: 0 };
     for (let i = 0; i < mods.length; i++) {
-      const line = String(mods[i] || '');
+      const line = cleanModLine(mods[i]);
+      if (!line || /maximum|上限|穿透|penetrate|minion|召唤|召喚|ally|友军|友軍|partner|伙伴/i.test(line)) continue;
       let m;
       // All Elemental Resistances (EN / CN / TW)
-      if ((m = line.match(/([+-]?\d+)%\s*to all Elemental Resistances/i))
+      if ((m = line.match(/([+-]?\d+)%\s*to all Elemental Resistances?/i))
         || (m = line.match(/(?:所有|全)元素抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*(?:所有|全)?元素抗性/))) {
         const v = parseInt(m[1], 10); fire += v; cold += v; lightning += v; continue;
       }
       // Dual Elemental Resistances
-      if ((m = line.match(/([+-]?\d+)%\s*to Fire and Cold Resistances/i))
+      if ((m = line.match(/([+-]?\d+)%\s*to Fire and Cold Resistances?/i))
         || (m = line.match(/火焰(?:与|與|和)(?:冰霜|冰冷)抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*火焰(?:与|與|和)(?:冰霜|冰冷)抗性/))) {
         const v = parseInt(m[1], 10); fire += v; cold += v; continue;
       }
-      if ((m = line.match(/([+-]?\d+)%\s*to Fire and Lightning Resistances/i))
+      if ((m = line.match(/([+-]?\d+)%\s*to Fire and Lightning Resistances?/i))
         || (m = line.match(/火焰(?:与|與|和)(?:闪电|閃電)抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*火焰(?:与|與|和)(?:闪电|閃電)抗性/))) {
         const v = parseInt(m[1], 10); fire += v; lightning += v; continue;
       }
-      if ((m = line.match(/([+-]?\d+)%\s*to Cold and Lightning Resistances/i))
+      if ((m = line.match(/([+-]?\d+)%\s*to Cold and Lightning Resistances?/i))
         || (m = line.match(/(?:冰霜|冰冷)(?:与|與|和)(?:闪电|閃電)抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*(?:冰霜|冰冷)(?:与|與|和)(?:闪电|閃電)抗性/))) {
         const v = parseInt(m[1], 10); cold += v; lightning += v; continue;
       }
-      // Single Resistances (skip "maximum" / "上限" lines)
-      if (/maximum|上限/i.test(line)) continue;
-      if ((m = line.match(/([+-]?\d+)%\s*to Fire Resistance/i))
+      // Dual Elemental + Chaos Resistances (Desecrated / Hybrid mods)
+      if ((m = line.match(/([+-]?\d+)%\s*to Fire and Chaos Resistances?/i))
+        || (m = line.match(/火焰(?:与|與|和)混沌抗性\s*([+-]?\d+)%/))
+        || (m = line.match(/([+-]?\d+)%\s*火焰(?:与|與|和)混沌抗性/))) {
+        const v = parseInt(m[1], 10); fire += v; chaos += v; continue;
+      }
+      if ((m = line.match(/([+-]?\d+)%\s*to Cold and Chaos Resistances?/i))
+        || (m = line.match(/(?:冰霜|冰冷)(?:与|與|和)混沌抗性\s*([+-]?\d+)%/))
+        || (m = line.match(/([+-]?\d+)%\s*(?:冰霜|冰冷)(?:与|與|和)混沌抗性/))) {
+        const v = parseInt(m[1], 10); cold += v; chaos += v; continue;
+      }
+      if ((m = line.match(/([+-]?\d+)%\s*to Lightning and Chaos Resistances?/i))
+        || (m = line.match(/(?:闪电|閃電)(?:与|與|和)混沌抗性\s*([+-]?\d+)%/))
+        || (m = line.match(/([+-]?\d+)%\s*(?:闪电|閃電)(?:与|與|和)混沌抗性/))) {
+        const v = parseInt(m[1], 10); lightning += v; chaos += v; continue;
+      }
+      // Single Resistances
+      if ((m = line.match(/([+-]?\d+)%\s*to Fire Resistances?/i))
         || (m = line.match(/火焰抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*火焰抗性/))) fire += parseInt(m[1], 10);
-      if ((m = line.match(/([+-]?\d+)%\s*to Cold Resistance/i))
+      if ((m = line.match(/([+-]?\d+)%\s*to Cold Resistances?/i))
         || (m = line.match(/(?:冰霜|冰冷)抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*(?:冰霜|冰冷)抗性/))) cold += parseInt(m[1], 10);
-      if ((m = line.match(/([+-]?\d+)%\s*to Lightning Resistance/i))
+      if ((m = line.match(/([+-]?\d+)%\s*to Lightning Resistances?/i))
         || (m = line.match(/(?:闪电|閃電)抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*(?:闪电|閃電)抗性/))) lightning += parseInt(m[1], 10);
-      if ((m = line.match(/([+-]?\d+)%\s*to Chaos Resistance/i))
+      if ((m = line.match(/([+-]?\d+)%\s*to Chaos Resistances?/i))
         || (m = line.match(/混沌抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*混沌抗性/))) chaos += parseInt(m[1], 10);
     }
@@ -95,7 +119,7 @@
     let armour = 0, evasion = 0, es = 0, ward = 0;
     if (!Array.isArray(mods)) return { armour, evasion, es, ward };
     for (let i = 0; i < mods.length; i++) {
-      const line = String(mods[i] || '');
+      const line = cleanModLine(mods[i]);
       const mEn = line.match(/(\d+)%\s*increased\s+([^.,]+)/i);
       if (mEn) {
         const v = parseInt(mEn[1], 10);
@@ -124,7 +148,7 @@
     const flatCold = { min: 0, max: 0 }, flatLight = { min: 0, max: 0 }, flatChaos = { min: 0, max: 0 };
     if (!Array.isArray(mods)) return { physIncPct, apsIncPct, flatPhys, flatFire, flatCold, flatLight, flatChaos };
     for (let i = 0; i < mods.length; i++) {
-      const line = String(mods[i] || '');
+      const line = cleanModLine(mods[i]);
       let m;
       // % increased Physical Damage (EN / CN / TW)
       if ((m = line.match(/(\d+)%\s*increased Physical Damage/i))
@@ -375,6 +399,8 @@
         hasEvasion: evasion.wsCur > 0,
         hasEs: es.wsCur > 0,
         hasRes: (resNoSock.total + resRune.total) > 0,
+        hasEleRes: (resNoSock.ele + resRune.ele) > 0,
+        hasChaosRes: (resNoSock.chaos + resRune.chaos) > 0,
         noSocket: {
           armourCur: armour.nsCur, armourQ20: armour.nsQ20,
           evasionCur: evasion.nsCur, evasionQ20: evasion.nsQ20,
@@ -445,6 +471,8 @@
       const hasEvasion = all.some((x) => x.hasEvasion);
       const hasEs = all.some((x) => x.hasEs);
       const hasRes = all.some((x) => x.hasRes);
+      const hasEleRes = all.some((x) => x.hasEleRes);
+      const hasChaosRes = all.some((x) => x.hasChaosRes);
       const defTypeCount = [hasArmourVal, hasEvasion, hasEs].filter(Boolean).length;
 
       const tag = this.excludeSockets ? '净' : '含镶嵌';
@@ -470,10 +498,9 @@
       if (defTypeCount >= 2) opts.push({ key: 'totalDef', label: `总防御值 (${tag}${qTag})` });
 
       if (hasRes) {
-        opts.push(
-          { key: 'totalEleRes', label: `总元素抗性 (${tag})` },
-          { key: 'totalAllRes', label: `总全抗性 (${tag})` }
-        );
+        opts.push({ key: 'totalAllRes', label: `总抗性 (${tag})` });
+        if (hasEleRes) opts.push({ key: 'totalEleRes', label: `总元素抗性 (${tag})` });
+        if (hasChaosRes) opts.push({ key: 'chaosRes', label: `总混沌抗性 (${tag})` });
       }
 
       opts.push({ key: 'priceAsc', label: '价格从低到高' });
