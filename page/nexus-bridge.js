@@ -100,6 +100,23 @@
     return json;
   }
 
+  let liveCategoriesCache = [];
+
+  function extractCategoriesFromFiltersData(json) {
+    if (!json || !Array.isArray(json.result)) return [];
+    const tf = json.result.find((g) => g && g.id === 'type_filters');
+    const cat = tf && Array.isArray(tf.filters) && tf.filters.find((f) => f && f.id === 'category');
+    const opts = (cat && cat.option && Array.isArray(cat.option.options)) ? cat.option.options : [];
+    const out = [];
+    for (let i = 0; i < opts.length; i++) {
+      const o = opts[i];
+      if (!o || !o.id) continue;
+      out.push({ id: String(o.id), en: String(o.text || o.id) });
+    }
+    if (out.length) liveCategoriesCache = out;
+    return out;
+  }
+
   function translateFiltersData(json) {
     if (!dictState.ready || dictState.lang === 'en' || !json || !Array.isArray(json.result)) return json;
     const { uiMap } = dictState;
@@ -176,7 +193,7 @@
           const data = await resp.clone().json();
           if (url.includes('/data/stats')) translateStatsData(data);
           else if (url.includes('/data/items')) { const uq = extractUniquesFromItemsData(data); if (uq.length) emit('ITEMS_DATA_CAPTURED', { uniques: uq }); translateItemsData(data); }
-          else if (url.includes('/data/filters')) translateFiltersData(data);
+          else if (url.includes('/data/filters')) { const cats = extractCategoriesFromFiltersData(data); if (cats.length) emit('CATEGORIES_CAPTURED', { categories: cats }); translateFiltersData(data); }
           else if (url.includes('/data/static')) translateStaticData(data);
           const headers = new Headers(resp.headers);
           headers.delete('content-length');
@@ -273,7 +290,7 @@
               const data = JSON.parse(raw);
               if (url.includes('/data/stats')) translateStatsData(data);
               else if (url.includes('/data/items')) { const uq = extractUniquesFromItemsData(data); if (uq.length) emit('ITEMS_DATA_CAPTURED', { uniques: uq }); translateItemsData(data); }
-              else if (url.includes('/data/filters')) translateFiltersData(data);
+              else if (url.includes('/data/filters')) { const cats = extractCategoriesFromFiltersData(data); if (cats.length) emit('CATEGORIES_CAPTURED', { categories: cats }); translateFiltersData(data); }
               else if (url.includes('/data/static')) translateStaticData(data);
               cachedTranslated = JSON.stringify(data);
               return cachedTranslated;
@@ -529,11 +546,39 @@
       emit('CMD_RES', { reqId, ...removeStatFromStore(payload) });
       return;
     }
+    if (type === 'FETCH_FILTERS_DATA') {
+      origFetch('/api/trade2/data/filters', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          const cats = extractCategoriesFromFiltersData(data);
+          if (cats.length) emit('CATEGORIES_CAPTURED', { categories: cats });
+          emit('CMD_ACK', { reqId, ok: true, count: cats.length });
+        })
+        .catch(() => emit('CMD_ACK', { reqId, ok: false }));
+      return;
+    }
+
     if (type === 'GET_ACTIVE_CATEGORY') {
       const q = getPersistentQuery();
-      const catObj = q && q.filters && q.filters.type_filters && q.filters.type_filters.filters && q.filters.type_filters.filters.category;
-      const category = typeof catObj === 'string' ? catObj : (catObj && catObj.option) || '';
-      emit('CMD_RES', { reqId, ok: true, category: String(category || '') });
+      const tf = q && q.filters && q.filters.type_filters && q.filters.type_filters.filters;
+      const catObj = tf && tf.category;
+      let category = typeof catObj === 'string' ? catObj : (catObj && catObj.option) || '';
+      let categoryText = '';
+      try {
+        const bluePane = document.querySelector('.search-advanced-pane.blue, .search-advanced-pane[class*="blue"]');
+        const firstMs = bluePane && bluePane.querySelector('.filter-group .filter .multiselect');
+        const single = firstMs && firstMs.querySelector('.multiselect__single');
+        const inp = firstMs && firstMs.querySelector('input.multiselect__input');
+        categoryText = String((single && single.textContent) || (inp && inp.value) || '').trim();
+        if (!category && categoryText && !/^(any|任意)$/i.test(categoryText) && liveCategoriesCache.length) {
+          const low = categoryText.toLowerCase();
+          const parenM = /\(([^()]+)\)\s*$/.exec(categoryText);
+          const enHint = parenM ? parenM[1].trim().toLowerCase() : low;
+          const hit = liveCategoriesCache.find((c) => c.en.toLowerCase() === enHint || c.en.toLowerCase() === low || c.id.toLowerCase() === low);
+          if (hit) category = hit.id;
+        }
+      } catch (_) {}
+      emit('CMD_RES', { reqId, ok: true, category: String(category || ''), categoryText });
       return;
     }
     if (type === 'SET_CATEGORY') {

@@ -59,15 +59,15 @@
     'No': '否'
   };
 
-  // DianJiangTai-style Visual Equipment Grid Groups
+  // POE2 Official Trade2 Category Aliases (only valid Trade2 parent IDs; synced with /api/trade2/data/filters)
   const CATEGORY_ALIASES = {
     'armour': ['armour.helmet', 'armour.chest', 'armour.gloves', 'armour.boots', 'armour.shield', 'armour.buckler', 'armour.focus', 'armour.quiver'],
     'weapon': ['weapon.bow', 'weapon.crossbow', 'weapon.wand', 'weapon.sceptre', 'weapon.spear', 'weapon.claw', 'weapon.dagger', 'weapon.onesword', 'weapon.oneaxe', 'weapon.onemace', 'weapon.flail', 'weapon.warstaff', 'weapon.staff', 'weapon.twosword', 'weapon.twoaxe', 'weapon.twomace', 'weapon.talisman'],
-    'weapon.one': ['weapon.wand', 'weapon.sceptre', 'weapon.spear', 'weapon.claw', 'weapon.dagger', 'weapon.onesword', 'weapon.oneaxe', 'weapon.onemace', 'weapon.flail'],
     'weapon.onemelee': ['weapon.spear', 'weapon.claw', 'weapon.dagger', 'weapon.onesword', 'weapon.oneaxe', 'weapon.onemace', 'weapon.flail'],
-    'weapon.two': ['weapon.warstaff', 'weapon.staff', 'weapon.twosword', 'weapon.twoaxe', 'weapon.twomace', 'weapon.bow', 'weapon.crossbow', 'weapon.talisman'],
     'weapon.twomelee': ['weapon.warstaff', 'weapon.twosword', 'weapon.twoaxe', 'weapon.twomace'],
     'weapon.ranged': ['weapon.bow', 'weapon.crossbow'],
+    'weapon.caster': ['weapon.wand', 'weapon.sceptre', 'weapon.staff'],
+    'weapon.martial': ['weapon.bow', 'weapon.crossbow', 'weapon.spear', 'weapon.claw', 'weapon.dagger', 'weapon.onesword', 'weapon.oneaxe', 'weapon.onemace', 'weapon.flail', 'weapon.warstaff', 'weapon.twosword', 'weapon.twoaxe', 'weapon.twomace', 'weapon.talisman'],
     'accessory': ['accessory.amulet', 'accessory.ring', 'accessory.belt'],
     'flask': ['flask.life', 'flask.mana', 'flask.charm'],
     'map': ['map.waystone', 'map.tablet']
@@ -98,9 +98,9 @@
       labelEn: '1H & Ranged',
       items: [
         { id: 'weapon', cn: '任意武器', tw: '任意武器', en: 'Any Weapon', isParent: true },
-        { id: 'weapon.one', cn: '单手武器', tw: '單手武器', en: 'One-Handed', isParent: true },
-        { id: 'weapon.onemelee', cn: '单手近战', tw: '單手近戰', en: '1H Melee', isParent: true },
-        { id: 'weapon.ranged', cn: '远程武器', tw: '遠程武器', en: 'Ranged', isParent: true },
+        { id: 'weapon.onemelee', cn: '单手近战', tw: '單手近戰', en: 'Any One-Handed Melee Weapon', isParent: true },
+        { id: 'weapon.ranged', cn: '远程武器', tw: '遠程武器', en: 'Any Ranged Weapon', isParent: true },
+        { id: 'weapon.caster', cn: '施法武器', tw: '施法武器', en: 'Any Caster Weapon', isParent: true, liveOnly: true },
         { id: 'weapon.bow', cn: '弓', tw: '弓', en: 'Bow' },
         { id: 'weapon.crossbow', cn: '弩', tw: '弩', en: 'Crossbow' },
         { id: 'weapon.wand', cn: '法杖', tw: '法杖', en: 'Wand' },
@@ -120,8 +120,7 @@
       labelTw: '雙手武器',
       labelEn: 'Two-Handed',
       items: [
-        { id: 'weapon.two', cn: '双手武器', tw: '雙手武器', en: 'Two-Handed', isParent: true },
-        { id: 'weapon.twomelee', cn: '双手近战', tw: '雙手近戰', en: '2H Melee', isParent: true },
+        { id: 'weapon.twomelee', cn: '双手近战', tw: '雙手近戰', en: 'Any Two-Handed Melee Weapon', isParent: true },
         { id: 'weapon.warstaff', cn: '细杖', tw: '細杖', en: 'Quarterstaff' },
         { id: 'weapon.staff', cn: '长杖', tw: '長杖', en: 'Staff' },
         { id: 'weapon.twosword', cn: '双手剑', tw: '雙手劍', en: '2H Sword' },
@@ -253,6 +252,8 @@
       this.uniquesList = [];
       this.uniquesByEn = new Map();
       this.liveUniqueSynced = false;
+      this.liveCategoryIds = new Set();
+      this.liveCategories = [];
     }
 
     async init(settings = {}) {
@@ -686,11 +687,50 @@
     }
 
     // ---------- DianJiangTai-style Equipment Grid & Sectioned Pool APIs ----------
+    setLiveCategories(list = []) {
+      if (!Array.isArray(list) || !list.length) return;
+      this.liveCategories = list;
+      this.liveCategoryIds = new Set(list.map((c) => c && c.id).filter(Boolean));
+    }
+
+    resolveCategoryByText(text) {
+      const raw = String(text || '').trim();
+      if (!raw || /^(any|任意|不限)$/i.test(raw)) return '';
+      const low = raw.toLowerCase();
+      const parenM = /\(([^()]+)\)\s*$/.exec(raw);
+      const enHint = parenM ? parenM[1].trim().toLowerCase() : low;
+      const cnHint = parenM ? raw.slice(0, parenM.index).trim().toLowerCase() : low;
+
+      // 1. Check live official categories from /api/trade2/data/filters
+      for (const c of this.liveCategories) {
+        const cen = String(c.en || '').toLowerCase();
+        if (c.id.toLowerCase() === low || cen === enHint || cen === low) return c.id;
+      }
+      // 2. Check EQUIPMENT_GROUPS (cn/tw/en/id)
+      for (const g of EQUIPMENT_GROUPS) {
+        for (const it of g.items) {
+          if (
+            it.id.toLowerCase() === low ||
+            it.en.toLowerCase() === enHint ||
+            it.en.toLowerCase() === low ||
+            it.cn.toLowerCase() === cnHint ||
+            it.tw.toLowerCase() === cnHint
+          ) {
+            return it.id;
+          }
+        }
+      }
+      return '';
+    }
+
     _expandCategoryIds(catId) {
       if (!catId) return [];
+      if (CATEGORY_ALIASES[catId]) {
+        const list = [...CATEGORY_ALIASES[catId]];
+        if (this.classesData[catId]?.all?.length && !list.includes(catId)) list.unshift(catId);
+        return list;
+      }
       if (this.classesData[catId]?.all?.length) return [catId];
-      if (CATEGORY_ALIASES[catId]) return CATEGORY_ALIASES[catId];
-      // Prefix fallback (e.g. 'weapon' -> all weapon.*)
       const pref = `${catId}.`;
       const matched = Object.keys(this.classesData || {}).filter((k) => k.startsWith(pref));
       return matched.length ? matched : [catId];
@@ -705,6 +745,15 @@
         for (let i = 0; i < list.length; i++) {
           if (!seen.has(list[i])) { seen.add(list[i]); out.push(list[i]); }
         }
+        const poolObj = this.poolsData?.pool?.[cid];
+        if (poolObj && typeof poolObj === 'object') {
+          for (const arr of Object.values(poolObj)) {
+            if (!Array.isArray(arr)) continue;
+            for (let i = 0; i < arr.length; i++) {
+              if (!seen.has(arr[i])) { seen.add(arr[i]); out.push(arr[i]); }
+            }
+          }
+        }
       }
       return out;
     }
@@ -717,26 +766,34 @@
         const hit = g.items.find((x) => x.id === catId);
         if (hit) return isEn ? hit.en : (isTw ? hit.tw : hit.cn);
       }
+      const liveHit = this.liveCategories.find((c) => c.id === catId);
+      if (liveHit) return isEn ? liveHit.en : (this.translateUiText(liveHit.en) || liveHit.en);
       return catId;
     }
 
     getEquipmentGroups() {
       const isTw = this.lang === 'zh-TW';
       const isEn = this.lang === 'en';
+      const hasLive = this.liveCategoryIds && this.liveCategoryIds.size > 0;
       return EQUIPMENT_GROUPS.map((g) => ({
         id: g.id,
         label: isEn ? g.labelEn : (isTw ? g.labelTw : g.labelCn),
-        items: g.items.map((it) => {
-          const cnt = this._getBarePoolForCategory(it.id).length;
-          return {
-            id: it.id,
-            label: isEn ? it.en : (isTw ? it.tw : it.cn),
-            en: it.en,
-            isParent: Boolean(it.isParent),
-            count: cnt
-          };
-        })
-      }));
+        items: g.items
+          .filter((it) => {
+            if (hasLive) return this.liveCategoryIds.has(it.id);
+            return !it.liveOnly;
+          })
+          .map((it) => {
+            const cnt = this._getBarePoolForCategory(it.id).length;
+            return {
+              id: it.id,
+              label: isEn ? it.en : (isTw ? it.tw : it.cn),
+              en: it.en,
+              isParent: Boolean(it.isParent),
+              count: cnt
+            };
+          })
+      })).filter((g) => g.items.length > 0);
     }
 
     getSectionsForCategory(catId) {
@@ -786,6 +843,61 @@
         }
       }
       return out;
+    }
+
+    _normalizeTierRow(t) {
+      const tier = t[0];
+      const ilvl = t[1] != null ? t[1] : '';
+      const rawMin = t[2];
+      const rawMax = t[3];
+
+      // Case 1: Dual-range array (e.g. Adds # to # Damage -> [[72,81], [110,123]])
+      if (Array.isArray(rawMin) && Array.isArray(rawMax)) {
+        const a0 = Number(rawMin[0]), a1 = Number(rawMin[1]);
+        const b0 = Number(rawMax[0]), b1 = Number(rawMax[1]);
+        if (!Number.isNaN(a0) && !Number.isNaN(b0)) {
+          const avgMin = Math.floor((a0 + b0) / 2);
+          const avgMax = (!Number.isNaN(a1) && !Number.isNaN(b1)) ? Math.ceil((a1 + b1) / 2) : avgMin;
+          return {
+            tier,
+            ilvl,
+            min: avgMin,
+            max: avgMax,
+            hasRange: true,
+            label: avgMin === avgMax ? `均${avgMin}` : `均${avgMin}–${avgMax}`,
+            detail: `(${a0}–${Number.isNaN(a1) ? a0 : a1}) 至 (${b0}–${Number.isNaN(b1) ? b0 : b1}) · 均值 ${avgMin}–${avgMax}`
+          };
+        }
+      }
+
+      // Case 2: Both numeric bounds present
+      const hasMin = rawMin !== null && rawMin !== undefined && rawMin !== '' && !Number.isNaN(Number(rawMin));
+      const hasMax = rawMax !== null && rawMax !== undefined && rawMax !== '' && !Number.isNaN(Number(rawMax));
+      if (hasMin && hasMax) {
+        const mn = Number(rawMin);
+        const mx = Number(rawMax);
+        const lbl = mn === mx ? `${mn}` : `${mn}–${mx}`;
+        return { tier, ilvl, min: mn, max: mx, hasRange: true, label: lbl, detail: lbl };
+      }
+      if (hasMin) {
+        const mn = Number(rawMin);
+        return { tier, ilvl, min: mn, max: '', hasRange: true, label: `≥${mn}`, detail: `≥${mn}` };
+      }
+      if (hasMax) {
+        const mx = Number(rawMax);
+        return { tier, ilvl, min: '', max: mx, hasRange: true, label: `≤${mx}`, detail: `≤${mx}` };
+      }
+
+      // Case 3: No numeric bounds (null/null in poe2tiers.json) -> show ilvl cleanly, never "null"
+      return {
+        tier,
+        ilvl,
+        min: '',
+        max: '',
+        hasRange: false,
+        label: ilvl !== '' ? `物等${ilvl}` : '',
+        detail: ilvl !== '' ? `需求物等 ${ilvl}（无固定数值区间）` : '无固定数值区间'
+      };
     }
 
     searchAffixes({ category = '', section = '', query = '', limit = 60 } = {}) {
@@ -846,19 +958,16 @@
         }
         const tierRec = this.tiersData[item.id] || null;
         const rawTiers = Array.isArray(tierRec?.t) ? tierRec.t : [];
-        const tiers = rawTiers.map((t) => ({
-          tier: t[0],
-          ilvl: t[1],
-          min: t[2],
-          max: t[3]
-        }));
+        const tiers = rawTiers
+          .filter((t) => Array.isArray(t) && t[0] != null)
+          .map((t) => this._normalizeTierRow(t));
         results.push({
           id: item.id,
           label: isEn ? item.en : (isTw ? (this.statTwById.get(item.id) || this.toTraditional(item.cn)) : item.cn),
           en: item.en,
           side: tierRec?.sd || '',
           tiers,
-          tierMax: tiers[0] ? `${tiers[0].min}–${tiers[0].max}` : null,
+          tierMax: tiers[0]?.label || null,
           tiersCount: tiers.length
         });
         if (results.length >= limit) break;

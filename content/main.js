@@ -28,6 +28,7 @@
       this.renderedRows = new WeakSet();
       this.pendingRaf = false;
       this.reqSeq = 1;
+      this.pendingBridgeReqs = new Map();
     }
 
     async boot() {
@@ -73,6 +74,21 @@
       return reqId;
     }
 
+    requestBridge(type, payload = {}, timeoutMs = 1500) {
+      return new Promise((resolve) => {
+        const reqId = this.reqSeq++;
+        const timer = setTimeout(() => {
+          this.pendingBridgeReqs.delete(reqId);
+          resolve(null);
+        }, timeoutMs);
+        this.pendingBridgeReqs.set(reqId, (data) => {
+          clearTimeout(timer);
+          resolve(data);
+        });
+        window.postMessage({ source: CMD_SRC, type, payload, reqId }, '*');
+      });
+    }
+
     pushDictionaryToBridge(clearCache = false) {
       if (!window.NexusI18nEngine.loaded) return;
       this.sendBridge('PUSH_DICT', window.NexusI18nEngine.buildBridgePayload(clearCache));
@@ -98,8 +114,24 @@
         if (ev.source !== window || !ev.data || ev.data.source !== BRIDGE_SRC) return;
         const { type, payload } = ev.data;
 
+        if (type === 'CMD_RES' || type === 'CMD_ACK') {
+          const rid = payload?.reqId;
+          if (rid != null && this.pendingBridgeReqs.has(rid)) {
+            const fn = this.pendingBridgeReqs.get(rid);
+            this.pendingBridgeReqs.delete(rid);
+            fn(payload);
+          }
+          return;
+        }
+
+        if (type === 'CATEGORIES_CAPTURED') {
+          window.NexusI18nEngine.setLiveCategories(payload?.categories || []);
+          return;
+        }
+
         if (type === 'BRIDGE_READY') {
           this.pushDictionaryToBridge(false);
+          setTimeout(() => this.sendBridge('FETCH_FILTERS_DATA', {}), 600);
           if (!window.NexusI18nEngine.liveUniqueSynced) {
             setTimeout(() => this.sendBridge('FETCH_ITEMS_DATA', {}), 1500);
           }

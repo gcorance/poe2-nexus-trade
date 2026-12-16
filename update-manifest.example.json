@@ -1,7 +1,7 @@
 {
-  "extensionVersion": "1.2.8",
+  "extensionVersion": "1.2.9",
   "dataVersion": "2026.12.15.9",
-  "changelog": "v1.2.8: 词条选择全面支持点将台式可点击 T1–Tn 阶数值区间（左键填最小值加入必中，右键填精确区间）；点击市集原生「添加词条筛选」与「物品分类」输入框自动弹出联动浮窗，按当前装备展示可用词条与 T 阶；道具分类新增「任意武器」「单手武器」「单手近战」「远程武器」「双手武器」「双手近战」「任意防具」「任意饰品」等父级可选项。",
+  "changelog": "v1.2.9: 移除无效单手/双手武器父级分类并实时同步官方分类列表；修复词条浮窗自动读取当前已选装备分类并过滤非本类词条；修复点击添加筛选组误弹窗；修复T阶空值(null)与双区间点伤显示。",
   "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/latest/download/poe2-nexus-trade.zip",
   "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
   "files": {

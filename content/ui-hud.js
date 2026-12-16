@@ -737,25 +737,26 @@
         if (this.host && this.host.contains(el)) return null;
         const ms = el.closest('.multiselect');
         if (!ms) return null;
+        // Ignore clicks on open native dropdown option menus
+        if (el.closest('.multiselect__content-wrapper')) return null;
         // 1. Item Category dropdown inside left pane (.search-advanced-pane.blue)
         const bluePane = ms.closest('.search-advanced-pane.blue, .search-advanced-pane[class*="blue"]');
         if (bluePane) {
           const firstGroup = bluePane.querySelector('.filter-group');
-          const firstMs = firstGroup?.querySelector('.filter .multiselect');
+          const firstMs = firstGroup?.querySelector('.filter-group-body .filter .multiselect') || firstGroup?.querySelector('.filter .multiselect');
           if (firstMs && (firstMs === ms || firstMs.contains(ms))) {
             return { mode: 'cat', anchor: ms };
           }
           return null;
         }
         // 2. "+ Add Stat Filter" dropdown inside right pane (.search-advanced-pane.brown)
-        const brownPane = ms.closest('.search-advanced-pane.brown, .search-advanced-pane[class*="brown"]');
-        if (brownPane) {
-          const filterRow = ms.closest('.filter');
-          // Exclude stat rows that already have min/max inputs (those are existing filters)
+        // Strictly require .filter-group .filter-group-body .filter-padded so "+ Add Stat Group" button is NEVER matched!
+        const statAddMs = el.closest('.search-advanced-pane.brown .filter-group .filter-group-body .filter-padded .multiselect');
+        if (statAddMs) {
+          if (statAddMs.closest('.filter-group-header')) return null;
+          const filterRow = statAddMs.closest('.filter');
           if (filterRow && filterRow.querySelector('input.minmax')) return null;
-          // Exclude group header type selector (And / Not / Count)
-          if (ms.closest('.filter-group-header')) return null;
-          return { mode: 'stat', anchor: ms };
+          return { mode: 'stat', anchor: statAddMs };
         }
         return null;
       };
@@ -766,9 +767,10 @@
         if (!hit) return;
         if (hit.mode === 'stat') {
           try {
-            const res = await window.NexusMain.sendBridge('GET_ACTIVE_CATEGORY', {});
-            if (res && typeof res.category === 'string') {
-              this.selectedCategory = res.category;
+            const res = await window.NexusMain.requestBridge('GET_ACTIVE_CATEGORY', {});
+            if (res && res.ok) {
+              const resolved = res.category || window.NexusI18nEngine.resolveCategoryByText(res.categoryText) || '';
+              this.selectedCategory = resolved;
             }
           } catch (_) {}
         }
@@ -863,7 +865,7 @@
         <div class="ipop-head">
           <div class="ipop-title">
             ${isCat
-              ? '<span>🧭 选择道具分类（支持大类与单手/双手小分类）</span>'
+              ? '<span>🧭 选择道具分类（与官方市集同步，支持大类与近战/远程小分类）</span>'
               : `<span>⚡ 装备词条与 T 阶速选 · <strong style="color:#fcd34d;">${escHtml(activeCatLabel)}</strong></span>`}
           </div>
           <div class="row-flex" style="gap:4px;">
@@ -873,7 +875,7 @@
           </div>
         </div>
         <div class="ipop-top">
-          <input class="input" id="nx-ipop-q" type="text" autocomplete="off" spellcheck="false" value="${escHtml(this.inlinePopQuery)}" placeholder="${isCat ? '搜索道具分类，如：单手武器 / 法杖 / 戒指 / 珠宝...' : '搜索当前装备词条 (中/繁/英)，左键点 T阶填最小，右键填精确区间...'}" />
+          <input class="input" id="nx-ipop-q" type="text" autocomplete="off" spellcheck="false" value="${escHtml(this.inlinePopQuery)}" placeholder="${isCat ? '搜索道具分类，如：单手近战 / 胸甲 / 法杖 / 戒指 / 珠宝...' : '搜索当前装备词条 (中/繁/英)，左键点 T阶填最小，右键填精确区间...'}" />
           ${sectHtml}
         </div>
         <div class="ipop-body" id="nx-ipop-body"></div>
@@ -1786,20 +1788,26 @@
         const sideTag = a.side === 'p'
           ? '<span class="tag cyan">前</span>'
           : (a.side === 's' ? '<span class="tag gold">后</span>' : '');
+        const fmtTierBtn = (t, extra = false) => {
+          const minAttr = t.min !== '' && t.min != null ? String(t.min) : '';
+          const maxAttr = t.max !== '' && t.max != null ? String(t.max) : '';
+          const lbl = t.label ? `T${t.tier} ${t.label}` : `T${t.tier}`;
+          const ilvlPart = t.ilvl !== '' && t.ilvl != null ? ` (需求物等 ${t.ilvl})` : '';
+          const tip = t.hasRange
+            ? `T${t.tier}${ilvlPart}: ${t.detail}&#10;左键填最小值加入必中 · 右键填精确[最小~最大]区间`
+            : `T${t.tier}${ilvlPart} · ${t.detail}&#10;点击直接加入必中`;
+          return `
+            <button class="tier-pill ${!extra && t.tier === 1 ? 't1' : ''}" ${extra ? 'style="display:none;" data-tier-extra="1"' : ''} data-tier-stat="${escHtml(a.id)}" data-tier-min="${escHtml(minAttr)}" data-tier-max="${escHtml(maxAttr)}" title="${escHtml(tip)}">
+              ${escHtml(lbl)}
+            </button>
+          `;
+        };
         const visibleTiers = (a.tiers || []).slice(0, 6);
         const hiddenTiers = (a.tiers || []).slice(6);
-        const tierBtns = visibleTiers.map((t) => `
-          <button class="tier-pill ${t.tier === 1 ? 't1' : ''}" data-tier-stat="${escHtml(a.id)}" data-tier-min="${t.min}" data-tier-max="${t.max}" title="T${t.tier} (需求物等 ${t.ilvl}): ${t.min}–${t.max}&#10;左键填最小值加入必中 · 右键填精确[最小~最大]区间">
-            T${t.tier} ${t.min}–${t.max}
-          </button>
-        `).join('');
+        const tierBtns = visibleTiers.map((t) => fmtTierBtn(t, false)).join('');
         const moreBtns = hiddenTiers.length
           ? `<button class="tier-pill" data-tier-more="1" title="展开其余 ${hiddenTiers.length} 个T阶">+${hiddenTiers.length}</button>` +
-            hiddenTiers.map((t) => `
-              <button class="tier-pill" style="display:none;" data-tier-extra="1" data-tier-stat="${escHtml(a.id)}" data-tier-min="${t.min}" data-tier-max="${t.max}" title="T${t.tier} (需求物等 ${t.ilvl}): ${t.min}–${t.max}&#10;左键填最小值 · 右键填精确区间">
-                T${t.tier} ${t.min}–${t.max}
-              </button>
-            `).join('')
+            hiddenTiers.map((t) => fmtTierBtn(t, true)).join('')
           : '';
         return `
           <div class="affix-card ${this.pickedStatIds.has(a.id) ? 'picked' : ''}" data-affix-card="${escHtml(a.id)}">
@@ -1833,7 +1841,7 @@
         const tBtn = e.target.closest('button[data-tier-stat]');
         if (tBtn) {
           const statId = tBtn.getAttribute('data-tier-stat');
-          const tMin = tBtn.getAttribute('data-tier-min');
+          const tMin = (tBtn.getAttribute('data-tier-min') || '').trim();
           const card = tBtn.closest('.affix-card');
           const minIn = card?.querySelector('input[data-affix-min]');
           const maxIn = card?.querySelector('input[data-affix-max]');
@@ -1843,7 +1851,7 @@
           this.pickedStatIds.add(statId);
           card?.classList.add('picked');
           card?.querySelectorAll('.tier-pill').forEach((p) => p.classList.toggle('active', p === tBtn));
-          this.showToast(`已按 ${tBtn.textContent.trim()} (≥${tMin}) 加入必中`);
+          this.showToast(tMin ? `已按 ${tBtn.textContent.trim()} (≥${tMin}) 加入必中` : `已加入必中 (${tBtn.textContent.trim()})`);
           return;
         }
         const addBtn = e.target.closest('button[data-affix-add]');
@@ -1870,8 +1878,8 @@
         if (!tBtn) return;
         e.preventDefault();
         const statId = tBtn.getAttribute('data-tier-stat');
-        const tMin = tBtn.getAttribute('data-tier-min');
-        const tMax = tBtn.getAttribute('data-tier-max');
+        const tMin = (tBtn.getAttribute('data-tier-min') || '').trim();
+        const tMax = (tBtn.getAttribute('data-tier-max') || '').trim();
         const card = tBtn.closest('.affix-card');
         const minIn = card?.querySelector('input[data-affix-min]');
         const maxIn = card?.querySelector('input[data-affix-max]');
@@ -1881,7 +1889,7 @@
         this.pickedStatIds.add(statId);
         card?.classList.add('picked');
         card?.querySelectorAll('.tier-pill').forEach((p) => p.classList.toggle('active', p === tBtn));
-        this.showToast(`已按精确区间 ${tBtn.textContent.trim()} 加入必中`);
+        this.showToast(tMin || tMax ? `已按精确区间 ${tBtn.textContent.trim()} 加入必中` : `已加入必中 (${tBtn.textContent.trim()})`);
       });
     }
 
