@@ -1468,7 +1468,7 @@
               <div class="item-sub">${escHtml(m.en)}</div>
             </div>
             <input class="input min-input" type="number" autocomplete="off" data-ext-min="${idx}" value="${m.value !== '' ? Math.floor(m.value * 0.85) : ''}" placeholder="Min">
-            <button class="btn sm" data-ext-add="${idx}" ${m.statId ? '' : 'disabled'}>+必中</button>
+            <button class="btn sm primary" data-ext-add="${idx}" ${m.statId ? '' : 'disabled'}>+添加</button>
           </div>
         `).join('');
         extractedHtml = `
@@ -1715,7 +1715,7 @@
               if (this.specialJewelPickedExtras.has(sid)) {
                 this.specialJewelPickedExtras.delete(sid);
                 row?.classList.remove('picked');
-                addBtn.textContent = '+必中';
+                addBtn.textContent = '+添加';
                 window.NexusMain.sendBridge('REMOVE_STAT', { statId: sid, groupType: 'and' });
               } else {
                 this.specialJewelPickedExtras.add(sid);
@@ -1797,7 +1797,7 @@
             const minVal = body.querySelector(`input[data-ext-min="${idx}"]`)?.value;
             window.NexusMain.sendBridge('ADD_STAT', { statId: m.statId, min: minVal });
             this.pickedStatIds.add(m.statId);
-            this.showToast(`已填入必中: ${m.localized}`);
+            this.showToast(`已添加: ${m.localized}`);
           }
           return;
         }
@@ -1831,9 +1831,8 @@
               <input class="input min-input spj-rmin" type="text" placeholder="${escHtml(spjCfg.minPlaceholder || '最小')}" />
               <input class="input min-input spj-rmax" type="text" placeholder="${escHtml(spjCfg.maxPlaceholder || '最大')}" />
             ` : ''}
-            <button class="btn sm" data-spj-add="${escHtml(it.id)}">${picked ? '✓已选' : '+必中'}</button>
+            <button class="btn sm primary" data-spj-add="${escHtml(it.id)}">${picked ? '✓已选' : '+添加'}</button>
             ${spjCfg.showCountBtn ? `<button class="btn sm" data-spj-cnt="${escHtml(it.id)}" title="加入任选(Count≥1)组">任选</button>` : ''}
-            <button class="btn sm danger" data-spj-not="${escHtml(it.id)}">非</button>
           </div>
         `;
       }).join('');
@@ -1853,8 +1852,8 @@
           const lbl = t.label ? `T${t.tier} ${t.label}` : `T${t.tier}`;
           const ilvlPart = t.ilvl !== '' && t.ilvl != null ? ` (需求物等 ${t.ilvl})` : '';
           const tip = t.hasRange
-            ? `T${t.tier}${ilvlPart}: ${t.detail}&#10;左键填最小值加入必中 · 右键填精确[最小~最大]区间`
-            : `T${t.tier}${ilvlPart} · ${t.detail}&#10;点击直接加入必中`;
+            ? `T${t.tier}${ilvlPart}: ${t.detail}&#10;左键填最小值添加 · 右键填精确[最小~最大]区间`
+            : `T${t.tier}${ilvlPart} · ${t.detail}&#10;点击直接添加词条`;
           return `
             <button class="tier-pill ${!extra && t.tier === 1 ? 't1' : ''}" ${extra ? 'style="display:none;" data-tier-extra="1"' : ''} data-tier-stat="${escHtml(a.id)}" data-tier-min="${escHtml(minAttr)}" data-tier-max="${escHtml(maxAttr)}" title="${escHtml(tip)}">
               ${escHtml(lbl)}
@@ -1877,10 +1876,7 @@
               </div>
               <input class="input min-input" type="text" autocomplete="off" data-affix-min="${escHtml(a.id)}" placeholder="最小">
               <input class="input min-input" type="text" autocomplete="off" data-affix-max="${escHtml(a.id)}" placeholder="最大">
-              ${inlineMode
-                ? `<button class="btn sm primary" data-affix-add="${escHtml(a.id)}">+添加</button>`
-                : `<button class="btn sm" data-affix-add="${escHtml(a.id)}">+必中</button>
-                   <button class="btn sm danger" data-affix-not="${escHtml(a.id)}">非</button>`}
+              <button class="btn sm primary" data-affix-add="${escHtml(a.id)}">+添加</button>
             </div>
             ${a.tiers && a.tiers.length ? `<div class="tier-bar">${tierBtns}${moreBtns}</div>` : ''}
           </div>
@@ -1925,7 +1921,7 @@
           window.NexusMain.sendBridge('ADD_STAT', { statId, min: minVal, max: maxVal, ...targetGroupOpts() });
           this.pickedStatIds.add(statId);
           card?.classList.add('picked');
-          this.showToast(useInlineGroup ? '已添加到当前词条组' : '已加入「必中 (AND)」词条组');
+          this.showToast(useInlineGroup ? '已添加到当前词条组' : '已添加词条');
           return;
         }
         const notBtn = e.target.closest('button[data-affix-not]');

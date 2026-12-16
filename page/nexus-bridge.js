@@ -568,15 +568,31 @@
       let categoryText = '';
       try {
         const bluePane = document.querySelector('.search-advanced-pane.blue, .search-advanced-pane[class*="blue"]');
-        const firstMs = bluePane && bluePane.querySelector('.filter-group .filter .multiselect');
-        const single = firstMs && firstMs.querySelector('.multiselect__single');
-        const inp = firstMs && firstMs.querySelector('input.multiselect__input');
+        let catMs = null;
+        if (bluePane) {
+          const filterRows = bluePane.querySelectorAll('.filter-group .filter');
+          for (let i = 0; i < filterRows.length; i++) {
+            const titleEl = filterRows[i].querySelector('.filter-title');
+            const tText = String((titleEl && titleEl.textContent) || '').trim().toLowerCase();
+            if (/item category|物品分类|物品分類|道具分类|道具分類/.test(tText)) {
+              catMs = filterRows[i].querySelector('.multiselect');
+              break;
+            }
+          }
+          if (!catMs) catMs = bluePane.querySelector('.filter-group .filter .multiselect');
+        }
+        const single = catMs && catMs.querySelector('.multiselect__single');
+        const inp = catMs && catMs.querySelector('input.multiselect__input');
         categoryText = String((single && single.textContent) || (inp && inp.value) || '').trim();
-        if (!category && categoryText && !/^(any|任意)$/i.test(categoryText) && liveCategoriesCache.length) {
+        if (!category && categoryText && !/^(any|任意|任何)$/i.test(categoryText) && liveCategoriesCache.length) {
           const low = categoryText.toLowerCase();
           const parenM = /\(([^()]+)\)\s*$/.exec(categoryText);
           const enHint = parenM ? parenM[1].trim().toLowerCase() : low;
-          const hit = liveCategoriesCache.find((c) => c.en.toLowerCase() === enHint || c.en.toLowerCase() === low || c.id.toLowerCase() === low);
+          const stripAny = (s) => s.replace(/^any\s+/i, '').trim();
+          const hit = liveCategoriesCache.find((c) => {
+            const cen = c.en.toLowerCase();
+            return cen === enHint || cen === low || stripAny(cen) === stripAny(enHint) || c.id.toLowerCase() === low;
+          });
           if (hit) category = hit.id;
         }
       } catch (_) {}

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "POE2 Nexus Trade · 市集跃迁引擎",
   "short_name": "POE2 Nexus",
-  "version": "1.3.2",
+  "version": "1.3.4",
   "minimum_chrome_version": "111",
   "description": "极致性能的流放之路2官方市集扩展：poe2db.tw 全界面与物品卡简繁汉化、中英双语搜索、装备驱动分区词条选择器、传奇物品资料库、去镶嵌物DPS/DPH/防御/抗性计算排序、重复卖家查找、收藏远程同步与开发者模式本地自更新。",
   "icons": {

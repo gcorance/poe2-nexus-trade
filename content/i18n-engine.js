@@ -59,19 +59,85 @@
     'No': '否'
   };
 
-  // POE2 Official Trade2 Category Aliases (only valid Trade2 parent IDs; synced with /api/trade2/data/filters)
+  // POE2 Official Trade2 Category Aliases (synced with /api/trade2/data/filters)
   const CATEGORY_ALIASES = {
     'armour': ['armour.helmet', 'armour.chest', 'armour.gloves', 'armour.boots', 'armour.shield', 'armour.buckler', 'armour.focus', 'armour.quiver'],
     'weapon': ['weapon.bow', 'weapon.crossbow', 'weapon.wand', 'weapon.sceptre', 'weapon.spear', 'weapon.claw', 'weapon.dagger', 'weapon.onesword', 'weapon.oneaxe', 'weapon.onemace', 'weapon.flail', 'weapon.warstaff', 'weapon.staff', 'weapon.twosword', 'weapon.twoaxe', 'weapon.twomace', 'weapon.talisman'],
+    'weapon.one': ['weapon.spear', 'weapon.claw', 'weapon.dagger', 'weapon.onesword', 'weapon.oneaxe', 'weapon.onemace', 'weapon.flail', 'weapon.wand', 'weapon.sceptre'],
+    'weapon.two': ['weapon.bow', 'weapon.crossbow', 'weapon.warstaff', 'weapon.staff', 'weapon.twosword', 'weapon.twoaxe', 'weapon.twomace', 'weapon.talisman'],
     'weapon.onemelee': ['weapon.spear', 'weapon.claw', 'weapon.dagger', 'weapon.onesword', 'weapon.oneaxe', 'weapon.onemace', 'weapon.flail'],
     'weapon.twomelee': ['weapon.warstaff', 'weapon.twosword', 'weapon.twoaxe', 'weapon.twomace'],
     'weapon.ranged': ['weapon.bow', 'weapon.crossbow'],
     'weapon.caster': ['weapon.wand', 'weapon.sceptre', 'weapon.staff'],
     'weapon.martial': ['weapon.bow', 'weapon.crossbow', 'weapon.spear', 'weapon.claw', 'weapon.dagger', 'weapon.onesword', 'weapon.oneaxe', 'weapon.onemace', 'weapon.flail', 'weapon.warstaff', 'weapon.twosword', 'weapon.twoaxe', 'weapon.twomace', 'weapon.talisman'],
+    'weapon.quarterstaff': ['weapon.warstaff'],
     'accessory': ['accessory.amulet', 'accessory.ring', 'accessory.belt'],
+    'accessory.charm': ['flask.charm'],
     'flask': ['flask.life', 'flask.mana', 'flask.charm'],
-    'map': ['map.waystone', 'map.tablet']
+    'charm': ['flask.charm'],
+    'map': ['map.waystone'],
+    'waystone': ['map.waystone'],
+    'map.waystones': ['map.waystone'],
+    'tablet': ['map.tablet'],
+    'map.tablets': ['map.tablet'],
+    'quiver': ['armour.quiver'],
+    'focus': ['armour.focus'],
+    'buckler': ['armour.buckler'],
+    'shield': ['armour.shield'],
+    'jewel.base': ['jewel'],
+    'jewel.abyss': ['jewel'],
+    'jewel.radius': ['jewel'],
+    'jewel.timeless': ['jewel'],
+    'jewel.timelost': ['jewel'],
+    'jewel.cluster': ['jewel']
   };
+
+  // Multi-locale (CN / TW / EN) category text synonyms for native Trade2 dropdown resolution
+  const CATEGORY_TEXT_SYNONYMS = {
+    '换界石': 'map.waystone', '換界石': 'map.waystone', '引路石': 'map.waystone',
+    'waystone': 'map.waystone', 'waystones': 'map.waystone', '地图': 'map.waystone', '地圖': 'map.waystone', 'map': 'map.waystone',
+    '碑牌': 'map.tablet', '石板': 'map.tablet', '先驱石板': 'map.tablet', '先驅石板': 'map.tablet',
+    'tablet': 'map.tablet', 'tablets': 'map.tablet', 'precursor tablet': 'map.tablet',
+    '珠宝': 'jewel', '珠寶': 'jewel', '基础珠宝': 'jewel', '基礎珠寶': 'jewel',
+    '失落珠宝': 'jewel', '失落珠寶': 'jewel', '永恒珠宝': 'jewel', '永恆珠寶': 'jewel',
+    'jewel': 'jewel', 'jewels': 'jewel', 'base jewel': 'jewel', 'radius jewel': 'jewel',
+    'time-lost jewel': 'jewel', 'timeless jewel': 'jewel', 'abyss jewel': 'jewel',
+    '护符': 'flask.charm', '護符': 'flask.charm', '咒符': 'flask.charm', 'charm': 'flask.charm', 'charms': 'flask.charm',
+    '生命药剂': 'flask.life', '生命藥劑': 'flask.life', 'life flask': 'flask.life',
+    '魔力药剂': 'flask.mana', '魔力藥劑': 'flask.mana', 'mana flask': 'flask.mana',
+    '药剂': 'flask', '藥劑': 'flask', 'flask': 'flask',
+    '身体护甲': 'armour.chest', '身體護甲': 'armour.chest', '胸甲': 'armour.chest', '衣服': 'armour.chest', 'body armour': 'armour.chest',
+    '头盔': 'armour.helmet', '頭盔': 'armour.helmet', 'helmet': 'armour.helmet',
+    '手套': 'armour.gloves', 'gloves': 'armour.gloves',
+    '鞋子': 'armour.boots', '靴子': 'armour.boots', 'boots': 'armour.boots',
+    '盾牌': 'armour.shield', 'shield': 'armour.shield',
+    '轻盾': 'armour.buckler', '輕盾': 'armour.buckler', '圆盾': 'armour.buckler', '圓盾': 'armour.buckler', 'buckler': 'armour.buckler',
+    '法器': 'armour.focus', '聚能器': 'armour.focus', 'focus': 'armour.focus',
+    '箭袋': 'armour.quiver', 'quiver': 'armour.quiver',
+    '权杖': 'weapon.sceptre', '權杖': 'weapon.sceptre', '短杖': 'weapon.sceptre', 'sceptre': 'weapon.sceptre',
+    '细杖': 'weapon.warstaff', '細杖': 'weapon.warstaff', '战杖': 'weapon.warstaff', '戰杖': 'weapon.warstaff', 'quarterstaff': 'weapon.warstaff', 'warstaff': 'weapon.warstaff',
+    '长杖': 'weapon.staff', '長杖': 'weapon.staff', 'staff': 'weapon.staff',
+    '法杖': 'weapon.wand', 'wand': 'weapon.wand',
+    '魔符': 'weapon.talisman', 'talisman': 'weapon.talisman',
+    '项链': 'accessory.amulet', '項鍊': 'accessory.amulet', '护身符': 'accessory.amulet', 'amulet': 'accessory.amulet',
+    '戒指': 'accessory.ring', 'ring': 'accessory.ring',
+    '腰带': 'accessory.belt', '腰帶': 'accessory.belt', 'belt': 'accessory.belt'
+  };
+
+  function statPrefixRank(id) {
+    if (!id) return 99;
+    if (id.startsWith('explicit.')) return 1;
+    if (id.startsWith('desecrated.')) return 2;
+    if (id.startsWith('enchant.')) return 3;
+    if (id.startsWith('rune.')) return 4;
+    if (id.startsWith('implicit.')) return 5;
+    if (id.startsWith('crafted.')) return 6;
+    if (id.startsWith('fractured.')) return 7;
+    if (id.startsWith('skill.')) return 8;
+    if (id.startsWith('sanctum.')) return 9;
+    if (id.startsWith('pseudo.')) return 10;
+    return 11;
+  }
 
   const EQUIPMENT_GROUPS = [
     {
@@ -261,6 +327,19 @@
       this.bilingualSearch = settings.bilingualSearch !== false;
 
       const t0 = performance.now();
+      // Auto-clear stale IndexedDB hot-patches whenever the extension bundle version changes
+      try {
+        const extVer = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest)
+          ? chrome.runtime.getManifest().version
+          : '';
+        if (extVer) {
+          const cachedVer = await idbGet('meta:extVersion');
+          if (cachedVer !== extVer) {
+            await idbClear();
+            await idbSet('meta:extVersion', extVer);
+          }
+        }
+      } catch (_) {}
       const [namesCn, namesTw, statCn, twData, classesData, poolsData, baseBank, tiersData, s2t, siteCn, uniquesData, manifest] = await Promise.all([
         loadJsonAsset('poe2-names.json'),
         loadJsonAsset('poe2-names-tw.json'),
@@ -443,7 +522,8 @@
           };
           this.allStatsIndex.push(obj);
           this.statObjById.set(id, obj);
-          if (!this.statObjByBare.has(bareId) || id.startsWith('explicit.')) {
+          const prevBare = this.statObjByBare.get(bareId);
+          if (!prevBare || statPrefixRank(id) < statPrefixRank(prevBare.id)) {
             this.statObjByBare.set(bareId, obj);
           }
         }
@@ -695,26 +775,41 @@
 
     resolveCategoryByText(text) {
       const raw = String(text || '').trim();
-      if (!raw || /^(any|任意|不限)$/i.test(raw)) return '';
+      if (!raw || /^(any|任意|任何|不限)$/i.test(raw)) return '';
       const low = raw.toLowerCase();
       const parenM = /\(([^()]+)\)\s*$/.exec(raw);
       const enHint = parenM ? parenM[1].trim().toLowerCase() : low;
       const cnHint = parenM ? raw.slice(0, parenM.index).trim().toLowerCase() : low;
+      const stripAny = (s) => s.replace(/^(?:any\s+|任意|任何)/i, '').trim();
+      const enClean = stripAny(enHint);
+      const cnClean = stripAny(cnHint);
 
       // 1. Check live official categories from /api/trade2/data/filters
       for (const c of this.liveCategories) {
         const cen = String(c.en || '').toLowerCase();
-        if (c.id.toLowerCase() === low || cen === enHint || cen === low) return c.id;
+        const cenClean = stripAny(cen);
+        if (c.id.toLowerCase() === low || cen === enHint || cen === low || (enClean && cenClean === enClean)) {
+          return c.id;
+        }
       }
-      // 2. Check EQUIPMENT_GROUPS (cn/tw/en/id)
+      // 2. Check explicit multi-locale synonyms (CN / TW / EN)
+      if (CATEGORY_TEXT_SYNONYMS[cnHint]) return CATEGORY_TEXT_SYNONYMS[cnHint];
+      if (CATEGORY_TEXT_SYNONYMS[cnClean]) return CATEGORY_TEXT_SYNONYMS[cnClean];
+      if (CATEGORY_TEXT_SYNONYMS[enHint]) return CATEGORY_TEXT_SYNONYMS[enHint];
+      if (CATEGORY_TEXT_SYNONYMS[enClean]) return CATEGORY_TEXT_SYNONYMS[enClean];
+      // 3. Check EQUIPMENT_GROUPS (cn/tw/en/id)
       for (const g of EQUIPMENT_GROUPS) {
         for (const it of g.items) {
+          const itEn = it.en.toLowerCase();
           if (
             it.id.toLowerCase() === low ||
-            it.en.toLowerCase() === enHint ||
-            it.en.toLowerCase() === low ||
+            itEn === enHint ||
+            itEn === low ||
+            (enClean && stripAny(itEn) === enClean) ||
             it.cn.toLowerCase() === cnHint ||
-            it.tw.toLowerCase() === cnHint
+            it.cn.toLowerCase() === cnClean ||
+            it.tw.toLowerCase() === cnHint ||
+            it.tw.toLowerCase() === cnClean
           ) {
             return it.id;
           }
@@ -725,15 +820,33 @@
 
     _expandCategoryIds(catId) {
       if (!catId) return [];
-      if (CATEGORY_ALIASES[catId]) {
-        const list = [...CATEGORY_ALIASES[catId]];
-        if (this.classesData[catId]?.all?.length && !list.includes(catId)) list.unshift(catId);
+      const raw = String(catId).trim().toLowerCase();
+      if (CATEGORY_ALIASES[raw]) {
+        const list = [...CATEGORY_ALIASES[raw]];
+        if (this.classesData[raw]?.all?.length && !list.includes(raw)) list.unshift(raw);
         return list;
       }
-      if (this.classesData[catId]?.all?.length) return [catId];
-      const pref = `${catId}.`;
-      const matched = Object.keys(this.classesData || {}).filter((k) => k.startsWith(pref));
-      return matched.length ? matched : [catId];
+      if (this.classesData[raw]?.all?.length) return [raw];
+      if (this.poolsData?.pool?.[raw]) return [raw];
+      const allKeys = Array.from(new Set([
+        ...Object.keys(this.classesData || {}),
+        ...Object.keys(this.poolsData?.pool || {})
+      ]));
+      // Prefix match (e.g. 'weapon' -> weapon.*)
+      const pref = `${raw}.`;
+      const prefMatched = allKeys.filter((k) => k.startsWith(pref));
+      if (prefMatched.length) return prefMatched;
+      // Suffix / last-segment match (e.g. 'tablet' or 'endgame.tablet' -> 'map.tablet')
+      const leaf = raw.includes('.') ? raw.split('.').pop() : raw;
+      const suffMatched = allKeys.filter((k) => k === leaf || k.endsWith(`.${leaf}`));
+      if (suffMatched.length) return suffMatched;
+      // Parent-root fallback (e.g. 'jewel.radius' / 'jewel.timeless' -> 'jewel')
+      if (raw.includes('.')) {
+        const root = raw.split('.')[0];
+        if (this.classesData[root]?.all?.length || this.poolsData?.pool?.[root]) return [root];
+        if (CATEGORY_ALIASES[root]) return [...CATEGORY_ALIASES[root]];
+      }
+      return [raw];
     }
 
     _getBarePoolForCategory(catId) {
@@ -762,12 +875,20 @@
       if (!catId) return this._localizeText('全部装备 (未限定部位)', 'All Equipment');
       const isTw = this.lang === 'zh-TW';
       const isEn = this.lang === 'en';
+      const raw = String(catId).trim().toLowerCase();
       for (const g of EQUIPMENT_GROUPS) {
-        const hit = g.items.find((x) => x.id === catId);
+        const hit = g.items.find((x) => x.id === raw);
         if (hit) return isEn ? hit.en : (isTw ? hit.tw : hit.cn);
       }
-      const liveHit = this.liveCategories.find((c) => c.id === catId);
-      if (liveHit) return isEn ? liveHit.en : (this.translateUiText(liveHit.en) || liveHit.en);
+      const liveHit = this.liveCategories.find((c) => c.id === raw);
+      if (liveHit) return isEn ? liveHit.en : (this.translateSiteLabel(liveHit.en) || liveHit.en);
+      const expanded = this._expandCategoryIds(raw);
+      if (expanded.length === 1 && expanded[0] !== raw) {
+        for (const g of EQUIPMENT_GROUPS) {
+          const hit = g.items.find((x) => x.id === expanded[0]);
+          if (hit) return isEn ? hit.en : (isTw ? hit.tw : hit.cn);
+        }
+      }
       return catId;
     }
 
@@ -779,14 +900,26 @@
         id: g.id,
         label: isEn ? g.labelEn : (isTw ? g.labelTw : g.labelCn),
         items: g.items
+          .map((it) => {
+            let effId = it.id;
+            if (hasLive && !this.liveCategoryIds.has(effId)) {
+              const leaf = effId.includes('.') ? effId.split('.').pop() : effId;
+              const liveArr = Array.from(this.liveCategoryIds);
+              const alt = liveArr.find((lid) => lid === leaf || lid.endsWith(`.${leaf}`))
+                || liveArr.find((lid) => lid === `${effId}.base`)
+                || liveArr.find((lid) => lid.startsWith(`${effId}.`));
+              if (alt) effId = alt;
+            }
+            return { ...it, effId };
+          })
           .filter((it) => {
-            if (hasLive) return this.liveCategoryIds.has(it.id);
+            if (hasLive) return this.liveCategoryIds.has(it.effId);
             return !it.liveOnly;
           })
           .map((it) => {
-            const cnt = this._getBarePoolForCategory(it.id).length;
+            const cnt = this._getBarePoolForCategory(it.effId).length;
             return {
-              id: it.id,
+              id: it.effId,
               label: isEn ? it.en : (isTw ? it.tw : it.cn),
               en: it.en,
               isParent: Boolean(it.isParent),
@@ -905,6 +1038,13 @@
       const isTw = this.lang === 'zh-TW';
       const isEn = this.lang === 'en';
 
+      const isSanctumCat = String(category || '').toLowerCase().startsWith('sanctum');
+      const allowStatObj = (obj) => {
+        if (!obj) return false;
+        if (!isSanctumCat && (obj.id.startsWith('sanctum.') || obj.id.startsWith('pseudo.'))) return false;
+        return true;
+      };
+
       let candidates = null;
       if (category && section) {
         const ids = this._expandCategoryIds(category);
@@ -920,7 +1060,7 @@
             const obj = this.statObjById.get(`${prefSrc}.${bare}`)
               || this.statObjById.get(`explicit.${bare}`)
               || this.statObjByBare.get(bare);
-            if (obj && !seen.has(obj.id)) {
+            if (allowStatObj(obj) && !seen.has(obj.id)) {
               seen.add(obj.id);
               candidates.push(obj);
             }
@@ -934,7 +1074,7 @@
           for (let i = 0; i < bareList.length; i++) {
             const bare = bareList[i];
             const obj = this.statObjById.get(`explicit.${bare}`) || this.statObjByBare.get(bare);
-            if (obj && !seen.has(obj.id)) {
+            if (allowStatObj(obj) && !seen.has(obj.id)) {
               seen.add(obj.id);
               candidates.push(obj);
             }

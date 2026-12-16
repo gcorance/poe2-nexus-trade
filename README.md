@@ -1,4 +1,4 @@
-# POE2 Nexus Trade · 市集跃迁引擎 (v1.3.2)
+# POE2 Nexus Trade · 市集跃迁引擎 (v1.3.4)
 
 面向 [Path of Exile 2 官方市集 (`pathofexile.com/trade2/search`)](https://www.pathofexile.com/trade2/search) 的浏览器扩展（Chrome / Edge Manifest V3）：物品与界面简繁汉化、中英双语搜索、装备词条选择器、传奇物品资料库、去镶嵌物 DPS/防御计算排序、重复卖家查找、收藏同步，以及面向开发者模式加载的本地整包自更新助手。
 
@@ -22,8 +22,9 @@
 
 - **poe2db.tw 界面与物品卡简繁汉化**：网络层识别下拉词库（中英双语），增量 DOM 原地汉化物品卡标题、底材、属性、需求与词缀，并支持 **简体中文 / 繁體中文 / English** 无刷新切换。
 - **交易历史全量汉化**：Merchant History 中的 Sold/Bought/For/Yesterday 等界面词条，以及稀有、魔法、传奇物品的分段名称均支持简繁汉化。
-- **「选装备 → 分区选词条」构建器**：32 大类装备部位网格、可选底材、动态词条来源分区，支持一键加入 **+必中 (AND)** 或 **非 (NOT)** 词条组；每张物品卡内置「⚡词条」提取。
+- **「选装备 → 分区选词条」构建器**：32 大类装备部位网格、可选底材、动态词条来源分区，支持一键添加词条组；控制台词条/提取/特殊珠宝页统一为简洁的「+添加」操作，每张物品卡内置「⚡词条」提取。
 - **T 阶区间与市集原生联动**：支持可点击 T1–Tn 阶数值区间（左键填最小值加入必中，右键填精确区间），修复 T 阶空值与双区间点伤显示；点击市集原生「添加词条筛选」「物品分类」输入框会自动弹出联动浮窗，实时同步官方分类列表并读取当前已选装备分类过滤非本类词条。
+- **碑牌与分类联动修复**：修复碑牌（tablet）等官方短分类 ID 无法匹配专属词库与 8 大石板分区的问题。
 - **重载后上下文失效保护**：为 `chrome.runtime` / `chrome.storage` 调用增加失效保护与刷新提示，修复扩展更新或重载后旧市集页面触发 `Extension context invalidated` 报错。
 - **传奇物品资料库与去镶嵌物计算排序**：内置传奇数据并支持在线补充；剔除符文/灵魂核心后计算 **总DPS / 物理DPS / 元素DPS / 总DPH / 物理DPH / 总元素抗 / 总全抗 / 护甲 / 闪避 / 能量护盾** 及 **@20% 品质** 数值。
 - **重复卖家查找**：统计多件上架卖家，支持限流安全批量扫描、按件数或价格排序、页面高亮定位与「只看他」。
@@ -62,7 +63,7 @@
 发布新版本时，递增 `manifest.json` 的 `version`、更新日志与代码，提交并推送到 `main` 即可，无需手动打 Tag：
 
 ```bash
-# 例：发布 v1.3.2
+# 例：发布 v1.3.4
 git add .
 git commit -m "release: update extension to v1.2.0"
 git push origin main
@@ -86,7 +87,7 @@ update-manifest.example.json   更新清单示例
 
 ## 开发与维护脚本
 
-- `python3 scripts/sync_poe2db.py --out data --repo gcorance/poe2-nexus-trade --ext-ver 1.3.2`：从 POE2 国际服/国服官方市集 API 与 poe2db.tw 同步词条翻译、中繁物品名、按装备部位区分的 T1–Tn 精确档位与词缀池，并刷新 `data/manifest-data.json` 与 `update-manifest.json`（需要 `beautifulsoup4`；可用 `--only stats|names|tiers` 仅同步某一类数据，`--delay` 调整请求间隔）。
+- `python3 scripts/sync_poe2db.py --out data --repo gcorance/poe2-nexus-trade --ext-ver 1.3.4`：从 POE2 国际服/国服官方市集 API 与 poe2db.tw 同步词条翻译、中繁物品名、按装备部位区分的 T1–Tn 精确档位与词缀池，并刷新 `data/manifest-data.json` 与 `update-manifest.json`（需要 `beautifulsoup4`；可用 `--only stats|names|tiers` 仅同步某一类数据，`--delay` 调整请求间隔）。
 - `native-updater/nexus_updater_host.ps1`：本地更新助手主体，实现 Chrome Native Messaging 协议与 ZIP 合并更新。
 
 ## 说明
