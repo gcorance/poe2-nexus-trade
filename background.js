@@ -1,17 +1,16 @@
 'use strict';
 
 /**
- * POE2 Nexus Trade - Background Service Worker (v1.1.3)
+ * POE2 Nexus Trade - Background Service Worker (v1.2.0)
  * Handles:
  *  1. CORS-free network proxy (GitHub Raw/API/Gist, WebDAV, poe2db.tw, Custom Update URLs)
- *  2. Smart 3-tier Hot-Update checker:
- *     update-manifest.json -> updates.xml -> GitHub Releases API
- *  3. Auto-Update Interception Diagnostics (chrome.management + requestUpdateCheck)
- *     & User-Consented Windows Registry Policy Script Generator (.bat UAC / .reg / uninstall)
+ *  2. Remote update checker (update-manifest.json -> GitHub Releases API)
+ *  3. Developer-Mode Native Messaging Self-Updater (HKCU, no Admin/UAC) + chrome.runtime.reload()
  */
 
 const ALARM_HOT_UPDATE = 'nexus-hot-update-check';
 const DEFAULT_REPO = 'gcorance/poe2-nexus-trade';
+const NATIVE_HOST_NAME = 'com.poe2nexus.updater';
 
 const DEFAULT_SETTINGS = {
   lang: 'zh-CN',
@@ -21,6 +20,7 @@ const DEFAULT_SETTINGS = {
   hudPosition: { right: 20, top: 82 },
   updateConfig: {
     autoCheck: true,
+    autoSelfUpdate: false,
     intervalHours: 6,
     sourceType: 'github',
     githubRepo: DEFAULT_REPO,
@@ -58,7 +58,7 @@ async function setupUpdateAlarm() {
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === ALARM_HOT_UPDATE) {
-    await checkRemoteUpdatesBackground();
+    await checkRemoteUpdatesBackground(true);
   }
 });
 
@@ -74,113 +74,61 @@ function normalizeGithubRepo(raw) {
     .join('/');
 }
 
-function isValidExtId(id) {
-  return typeof id === 'string' && /^[a-p]{32}$/.test(id.trim());
-}
-
 function buildDefaultFilesMap(repo, branch) {
   const base = `https://raw.githubusercontent.com/${repo}/${branch}/data`;
   const names = [
+    'poe2-site-cn.json',
+    'poe2-uniques.json',
     'poe2-names.json',
     'poe2-names-tw.json',
     'poe2-stat-cn.json',
     'poe2-tw.json',
     'poe2-classes.json',
     'poe2-pools.json',
-    'poe2tiers.json',
-    'poe2-site-cn.json',
-    'poe2-uniques.json'
+    'poe2tiers.json'
   ];
   const files = {};
   for (const fn of names) files[fn] = { url: `${base}/${fn}` };
   return { base, files };
 }
 
-async function fetchUpdatesXmlMeta(repo, branch) {
-  if (!repo || !repo.includes('/')) return null;
-  const xmlUrl = `https://raw.githubusercontent.com/${repo}/${branch}/updates.xml`;
-  try {
-    const resp = await fetch(xmlUrl, { cache: 'no-store' });
-    if (!resp.ok) return null;
-    const xml = await resp.text();
-    const appidMatch = xml.match(/appid=['"]([^'"]+)['"]/i);
-    const verMatch = xml.match(/version=['"]([^'"]+)['"]/i);
-    const urlMatch = xml.match(/codebase=['"]([^'"]+)['"]/i);
-    const rawId = appidMatch ? appidMatch[1].trim().toLowerCase() : '';
-    return {
-      xmlUrl,
-      appId: isValidExtId(rawId) ? rawId : '',
-      version: verMatch ? verMatch[1].trim() : '',
-      codebase: urlMatch ? urlMatch[1].trim() : ''
-    };
-  } catch (_) {
-    return null;
-  }
-}
-
 async function fetchRemoteManifestSmart(cfg) {
-  // Custom direct URL mode
   if (cfg.sourceType === 'custom' && cfg.customManifestUrl) {
     const resp = await fetch(cfg.customManifestUrl.trim(), { cache: 'no-store' });
     if (!resp.ok) throw new Error(`HTTP ${resp.status} (${cfg.customManifestUrl.trim()})`);
-    const data = await resp.json();
-    return { source: 'custom', data, xmlMeta: null };
+    return { source: 'custom', data: await resp.json() };
   }
 
-  // GitHub mode with 3-tier resilient fallback
   const repo = normalizeGithubRepo(cfg.githubRepo);
-  const branch = (cfg.githubBranch || 'main').trim();
+  const branch = (cfg.githubBranch || 'main').trim() || 'main';
   if (!repo || !repo.includes('/')) {
     throw new Error('请输入有效的 GitHub 仓库（如 gcorance/poe2-nexus-trade）');
   }
-
-  const xmlMetaPromise = fetchUpdatesXmlMeta(repo, branch);
 
   // Tier 1: update-manifest.json on branch
   const manifestUrl = `https://raw.githubusercontent.com/${repo}/${branch}/update-manifest.json`;
   const r1 = await fetch(manifestUrl, { cache: 'no-store' });
   if (r1.ok) {
-    const data = await r1.json();
-    const xmlMeta = await xmlMetaPromise;
-    return { source: 'update-manifest.json', data, xmlMeta };
+    return { source: 'update-manifest.json', data: await r1.json() };
   }
 
-  // Tier 2: updates.xml (Chrome CRX gupdate XML) on branch
-  const xmlMeta = await xmlMetaPromise;
-  if (xmlMeta && (xmlMeta.version || xmlMeta.codebase)) {
-    const { base, files } = buildDefaultFilesMap(repo, branch);
-    return {
-      source: 'updates.xml',
-      xmlMeta,
-      data: {
-        extensionVersion: xmlMeta.version || '',
-        dataVersion: '',
-        downloadUrl: xmlMeta.codebase || `https://github.com/${repo}/releases/latest`,
-        changelog: '从 updates.xml 检测到最新版本',
-        dataBaseUrl: base,
-        files
-      }
-    };
-  }
-
-  // Tier 3: GitHub Releases Latest API
+  // Tier 2: GitHub Releases Latest API
   const relUrl = `https://api.github.com/repos/${repo}/releases/latest`;
-  const r3 = await fetch(relUrl, {
+  const r2 = await fetch(relUrl, {
     headers: { 'Accept': 'application/vnd.github+json' },
     cache: 'no-store'
   });
-  if (r3.ok) {
-    const rel = await r3.json();
+  if (r2.ok) {
+    const rel = await r2.json();
     const tag = String(rel.tag_name || '').replace(/^v/i, '');
-    const asset = (rel.assets || []).find((a) => /\.(crx|zip)$/i.test(a.name || ''));
+    const asset = (rel.assets || []).find((a) => /\.zip$/i.test(a.name || ''));
     const { base, files } = buildDefaultFilesMap(repo, branch);
     return {
       source: 'github-releases',
-      xmlMeta,
       data: {
         extensionVersion: tag,
         dataVersion: tag,
-        downloadUrl: asset?.browser_download_url || rel.zipball_url || rel.html_url || '',
+        downloadUrl: asset?.browser_download_url || rel.zipball_url || `https://github.com/${repo}/archive/refs/heads/${branch}.zip`,
         changelog: (rel.body || rel.name || '').slice(0, 240),
         dataBaseUrl: base,
         files
@@ -188,107 +136,76 @@ async function fetchRemoteManifestSmart(cfg) {
     };
   }
 
-  throw new Error(`HTTP 404：仓库 ${repo} (${branch}) 中未找到 update-manifest.json、updates.xml 或 GitHub Release（请确认仓库为 Public 且已推送文件或 Release）`);
+  throw new Error(`HTTP 404：仓库 ${repo} (${branch}) 中未找到 update-manifest.json 或 GitHub Release`);
 }
 
-function getSelfExtensionInfo() {
+function sendNative(payload) {
   return new Promise((resolve) => {
-    if (!chrome.management || !chrome.management.getSelf) {
-      resolve({ installType: 'unknown', updateUrl: chrome.runtime.getManifest().update_url || '' });
+    if (!chrome.runtime || !chrome.runtime.sendNativeMessage) {
+      resolve({ ok: false, error: 'nativeMessaging 权限不可用' });
       return;
     }
     try {
-      chrome.management.getSelf((info) => {
-        if (chrome.runtime.lastError || !info) {
-          resolve({ installType: 'unknown', updateUrl: chrome.runtime.getManifest().update_url || '' });
-        } else {
-          resolve(info);
-        }
-      });
-    } catch (_) {
-      resolve({ installType: 'unknown', updateUrl: chrome.runtime.getManifest().update_url || '' });
-    }
-  });
-}
-
-function runNativeUpdateCheck() {
-  return new Promise((resolve) => {
-    if (!chrome.runtime || !chrome.runtime.requestUpdateCheck) {
-      resolve({ status: 'unsupported', version: '', error: 'requestUpdateCheck unavailable' });
-      return;
-    }
-    try {
-      chrome.runtime.requestUpdateCheck((status, details) => {
+      chrome.runtime.sendNativeMessage(NATIVE_HOST_NAME, payload, (resp) => {
         if (chrome.runtime.lastError) {
-          resolve({ status: 'error', version: '', error: chrome.runtime.lastError.message });
+          resolve({ ok: false, error: chrome.runtime.lastError.message });
         } else {
-          resolve({ status: status || 'no_update', version: details?.version || '', error: null });
+          resolve(resp || { ok: false, error: '本地助手未返回响应' });
         }
       });
     } catch (err) {
-      resolve({ status: 'error', version: '', error: String(err.message || err) });
+      resolve({ ok: false, error: String(err.message || err) });
     }
   });
 }
 
-async function diagnoseAutoUpdateStatus(cfg, options = {}) {
-  const repo = normalizeGithubRepo(cfg?.githubRepo || DEFAULT_REPO) || DEFAULT_REPO;
-  const branch = (cfg?.githubBranch || 'main').trim() || 'main';
-  const manifest = chrome.runtime.getManifest();
-  const updateXmlUrl = manifest.update_url || `https://raw.githubusercontent.com/${repo}/${branch}/updates.xml`;
-
-  const selfInfo = await getSelfExtensionInfo();
-  const installType = selfInfo.installType || 'unknown';
-  const currentExtId = chrome.runtime.id || '';
-  const expectedAppId = isValidExtId(options.expectedAppId) ? options.expectedAppId : currentExtId;
-  const appIdMatches = !options.expectedAppId || !isValidExtId(options.expectedAppId) || options.expectedAppId === currentExtId;
-
-  const isEdge = /Edg\//i.test(self.navigator?.userAgent || '');
-  const browserBrand = isEdge ? 'edge' : 'chrome';
-
-  let nativeCheck = null;
-  if (options.runNativeCheck) {
-    nativeCheck = await runNativeUpdateCheck();
-  }
-
-  const isPolicyManaged = installType === 'admin' && appIdMatches;
-  let isBlocked = false;
-  let blockReason = null;
-  let blockMessage = '已由浏览器注册表策略托管，整包自动更新正常生效。';
-
-  if (installType === 'development') {
-    isBlocked = true;
-    blockReason = 'unpacked_dev_mode';
-    blockMessage = '当前为「开发者解压模式」，Chrome/Edge 会直接拦截 update_url 整包自动更新。';
-  } else if (installType !== 'admin') {
-    isBlocked = true;
-    blockReason = 'missing_windows_policy';
-    blockMessage = '未检测到 Windows 浏览器企业策略（ExtensionInstallForcelist），非商店 CRX 自动更新会被浏览器拦截。';
-  } else if (!appIdMatches) {
-    isBlocked = true;
-    blockReason = 'appid_mismatch';
-    blockMessage = `当前已安装扩展 ID (${currentExtId}) 与仓库签名 CRX (${expectedAppId}) 不一致，需写入注册表策略以切换至签名自动更新版。`;
-  } else if (nativeCheck && (nativeCheck.status === 'error' || (options.hasExtUpdate && nativeCheck.status === 'no_update'))) {
-    isBlocked = true;
-    blockReason = 'update_check_blocked';
-    blockMessage = `浏览器原生更新检查未获取到新版本（${nativeCheck.error || nativeCheck.status}），可能被策略或网络拦截。`;
-  }
-
+async function pingNativeUpdater() {
+  const res = await sendNative({ action: 'ping' });
   return {
-    installType,
-    isPolicyManaged,
-    isBlocked,
-    blockReason,
-    blockMessage,
-    browserBrand,
-    currentExtId,
-    expectedAppId,
-    hasSignedAppId: isValidExtId(options.expectedAppId),
-    updateXmlUrl,
+    connected: Boolean(res && res.ok),
+    hostVersion: res?.hostVersion || '',
+    extDir: res?.extDir || '',
+    hasGit: Boolean(res?.hasGit),
+    extId: chrome.runtime.id || '',
+    error: res?.ok ? null : (res?.error || '未注册本地自更新助手')
+  };
+}
+
+async function runNativeSelfUpdate(overrideStatus = null) {
+  const { nexusSettings, nexusUpdateStatus } = await chrome.storage.local.get(['nexusSettings', 'nexusUpdateStatus']);
+  const cfg = nexusSettings?.updateConfig || DEFAULT_SETTINGS.updateConfig;
+  const st = overrideStatus || nexusUpdateStatus || await checkRemoteUpdatesBackground(false);
+  const repo = normalizeGithubRepo(cfg.githubRepo || DEFAULT_REPO) || DEFAULT_REPO;
+  const branch = (cfg.githubBranch || 'main').trim() || 'main';
+  const downloadUrl = st?.downloadUrl || `https://github.com/${repo}/archive/refs/heads/${branch}.zip`;
+
+  const res = await sendNative({
+    action: 'update',
+    downloadUrl,
     repo,
     branch,
-    nativeCheck
-  };
+    version: st?.remoteExtVersion || ''
+  });
+
+  if (!res || !res.ok) {
+    return { ok: false, error: res?.error || '本地助手更新失败' };
+  }
+
+  chrome.action.setBadgeText({ text: '' });
+  await chrome.storage.local.set({
+    nexusLastAutoUpdate: {
+      version: st?.remoteExtVersion || 'latest',
+      method: res.method || 'zip',
+      at: Date.now()
+    }
+  });
+
+  // Schedule extension reload so the newly written files on disk take effect immediately
+  setTimeout(() => {
+    try { chrome.runtime.reload(); } catch (_) {}
+  }, 600);
+
+  return { ok: true, reloading: true, version: st?.remoteExtVersion || 'latest', method: res.method || 'zip' };
 }
 
 function bytesToBase64(bytes) {
@@ -300,198 +217,60 @@ function bytesToBase64(bytes) {
   return btoa(binary);
 }
 
-function encodeUtf8Base64(str) {
-  const bytes = new TextEncoder().encode(str);
-  return bytesToBase64(bytes);
-}
-
-function encodeUtf16LeBomBase64(str) {
-  const crlf = str.replace(/\r?\n/g, '\r\n');
-  const bytes = new Uint8Array(2 + crlf.length * 2);
-  bytes[0] = 0xff;
-  bytes[1] = 0xfe;
-  for (let i = 0; i < crlf.length; i++) {
-    const code = crlf.charCodeAt(i);
-    bytes[2 + i * 2] = code & 0xff;
-    bytes[2 + i * 2 + 1] = (code >> 8) & 0xff;
-  }
-  return bytesToBase64(bytes);
-}
-
-function buildPolicyScriptPayload({ format = 'bat', target = 'both', appid, repo, updateXmlUrl }) {
-  const safeRepo = normalizeGithubRepo(repo || DEFAULT_REPO) || DEFAULT_REPO;
-  const safeAppId = isValidExtId(appid) ? appid : (chrome.runtime.id || 'REPLACE_WITH_YOUR_32_CHAR_EXTENSION_ID');
-  const safeXmlUrl = updateXmlUrl || `https://raw.githubusercontent.com/${safeRepo}/main/updates.xml`;
-  const forceVal = `${safeAppId};${safeXmlUrl}`;
-
-  const doChrome = target === 'both' || target === 'chrome';
-  const doEdge = target === 'both' || target === 'edge';
-
-  if (format === 'uninstall') {
-    const lines = ['Windows Registry Editor Version 5.00', ''];
-    if (doChrome) {
-      lines.push(
-        '[HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Google\\Chrome\\ExtensionInstallForcelist]',
-        '"9902"=-',
-        ''
-      );
-    }
-    if (doEdge) {
-      lines.push(
-        '[HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\\Edge\\ExtensionInstallForcelist]',
-        '"9902"=-',
-        ''
-      );
-    }
-    const content = lines.join('\n');
-    return {
-      filename: 'poe2-nexus-uninstall-policy.reg',
-      dataUrl: `data:application/octet-stream;base64,${encodeUtf16LeBomBase64(content)}`,
-      appid: safeAppId,
-      updateXmlUrl: safeXmlUrl
-    };
-  }
-
-  if (format === 'reg') {
-    const lines = ['Windows Registry Editor Version 5.00', ''];
-    if (doChrome) {
-      lines.push(
-        '[HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Google\\Chrome\\ExtensionInstallForcelist]',
-        `"9902"="${forceVal}"`,
-        '',
-        '[HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Google\\Chrome\\ExtensionInstallSources]',
-        `"9901"="https://github.com/${safeRepo}/*"`,
-        `"9902"="https://raw.githubusercontent.com/${safeRepo}/*"`,
-        ''
-      );
-    }
-    if (doEdge) {
-      lines.push(
-        '[HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\\Edge\\ExtensionInstallForcelist]',
-        `"9902"="${forceVal}"`,
-        '',
-        '[HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\\Edge\\ExtensionInstallSources]',
-        `"9901"="https://github.com/${safeRepo}/*"`,
-        `"9902"="https://raw.githubusercontent.com/${safeRepo}/*"`,
-        ''
-      );
-    }
-    const content = lines.join('\n');
-    return {
-      filename: 'poe2-nexus-enable-autoupdate.reg',
-      dataUrl: `data:application/octet-stream;base64,${encodeUtf16LeBomBase64(content)}`,
-      appid: safeAppId,
-      updateXmlUrl: safeXmlUrl
-    };
-  }
-
-  // Default: Self-elevating Windows UAC .bat script (zero manual editing)
-  const batLines = [
+function buildPrefilledUpdaterSetupBat() {
+  const extId = chrome.runtime.id || '';
+  const lines = [
     '@echo off',
     'chcp 65001 >nul',
-    'title POE2 Nexus Trade - Auto-Update Policy Installer',
-    'net session >nul 2>&1',
-    'if %errorlevel% neq 0 (',
-    '  echo [Nexus] Requesting Administrator privileges via UAC...',
-    '  powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath \'%~f0\' -Verb RunAs"',
-    '  exit /b',
+    'title POE2 Nexus Trade - Register Dev-Mode Auto-Updater (No Admin)',
+    'echo ============================================================',
+    'echo   POE2 Nexus Trade - 开发者模式本地自更新助手一键注册',
+    'echo   (仅写入当前用户 HKCU，无需管理员权限)',
+    'echo ============================================================',
+    `set "EXT_ID=${extId}"`,
+    'echo   已自动填入当前扩展 ID: %EXT_ID%',
+    'echo.',
+    'set "EXT_DIR=%~dp0"',
+    'if not exist "%EXT_DIR%native-updater\\nexus_updater_host.cmd" (',
+    '  echo 请将你解压加载插件的文件夹拖入本窗口（或粘贴完整路径）后回车:',
+    '  set /p "EXT_DIR=插件解压目录: "',
     ')',
-    'echo ============================================================',
-    'echo   POE2 Nexus Trade - Windows Auto-Update Policy Enabler',
-    'echo ============================================================',
-    `echo   Repo   : ${safeRepo}`,
-    `echo   App ID : ${safeAppId}`,
-    `echo   XML    : ${safeXmlUrl}`,
+    'set "EXT_DIR=%EXT_DIR:"=%"',
+    'if not "%EXT_DIR:~-1%"=="\\" set "EXT_DIR=%EXT_DIR%\\"',
+    'set "HOST_CMD=%EXT_DIR%native-updater\\nexus_updater_host.cmd"',
+    'set "HOST_JSON=%EXT_DIR%native-updater\\com.poe2nexus.updater.json"',
+    'if not exist "%HOST_CMD%" (',
+    '  echo [ERROR] 未找到 %HOST_CMD% ，请确认目录是否为新版插件根目录。',
+    '  pause',
+    '  exit /b 1',
+    ')',
+    'powershell -NoProfile -ExecutionPolicy Bypass -Command "$obj = @{ name=\'com.poe2nexus.updater\'; description=\'POE2 Nexus Trade Dev Auto-Updater\'; path=$env:HOST_CMD; type=\'stdio\'; allowed_origins=@(\'chrome-extension://\' + $env:EXT_ID.Trim().ToLower() + \'/\') }; $obj | ConvertTo-Json -Depth 4 | Set-Content -Path $env:HOST_JSON -Encoding UTF8"',
+    'reg add "HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.poe2nexus.updater" /ve /t REG_SZ /d "%HOST_JSON%" /f >nul',
+    'reg add "HKCU\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.poe2nexus.updater" /ve /t REG_SZ /d "%HOST_JSON%" /f >nul',
     'echo.',
-    ''
-  ];
-
-  if (doChrome) {
-    batLines.push(
-      'echo [1/2] Applying Google Chrome auto-update policy...',
-      `reg add "HKLM\\SOFTWARE\\Policies\\Google\\Chrome\\ExtensionInstallForcelist" /v "9902" /t REG_SZ /d "${forceVal}" /f >nul`,
-      `reg add "HKLM\\SOFTWARE\\Policies\\Google\\Chrome\\ExtensionInstallSources" /v "9901" /t REG_SZ /d "https://github.com/${safeRepo}/*" /f >nul`,
-      `reg add "HKLM\\SOFTWARE\\Policies\\Google\\Chrome\\ExtensionInstallSources" /v "9902" /t REG_SZ /d "https://raw.githubusercontent.com/${safeRepo}/*" /f >nul`,
-      'if %errorlevel% equ 0 (echo   [OK] Chrome policy written.) else (echo   [WARN] Chrome policy write failed.)',
-      ''
-    );
-  }
-
-  if (doEdge) {
-    batLines.push(
-      'echo [2/2] Applying Microsoft Edge auto-update policy...',
-      `reg add "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\\ExtensionInstallForcelist" /v "9902" /t REG_SZ /d "${forceVal}" /f >nul`,
-      `reg add "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\\ExtensionInstallSources" /v "9901" /t REG_SZ /d "https://github.com/${safeRepo}/*" /f >nul`,
-      `reg add "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\\ExtensionInstallSources" /v "9902" /t REG_SZ /d "https://raw.githubusercontent.com/${safeRepo}/*" /f >nul`,
-      'if %errorlevel% equ 0 (echo   [OK] Edge policy written.) else (echo   [WARN] Edge policy write failed.)',
-      ''
-    );
-  }
-
-  batLines.push(
-    'echo.',
-    'echo ============================================================',
-    'echo   DONE! Please restart Chrome/Edge (or open chrome://policy',
-    'echo   and click "Reload policies") to activate auto-updates.',
-    'echo ============================================================',
+    'echo [OK] 注册完成！回到市集页面点击「重新检测连接」即可使用一键/自动整包更新。',
     'pause'
-  );
-
-  const content = batLines.join('\r\n') + '\r\n';
+  ];
+  const content = lines.join('\r\n') + '\r\n';
+  const bytes = new TextEncoder().encode(content);
   return {
-    filename: 'poe2-nexus-enable-autoupdate.bat',
-    dataUrl: `data:application/octet-stream;base64,${encodeUtf8Base64(content)}`,
-    appid: safeAppId,
-    updateXmlUrl: safeXmlUrl
+    filename: 'register-poe2-nexus-updater.bat',
+    dataUrl: `data:application/octet-stream;base64,${bytesToBase64(bytes)}`
   };
 }
 
-function downloadAndReveal(url, filename, saveAs = false) {
-  return new Promise((resolve) => {
-    chrome.downloads.download({
-      url,
-      filename,
-      saveAs,
-      conflictAction: 'overwrite'
-    }, (downloadId) => {
-      if (chrome.runtime.lastError || !downloadId) {
-        resolve({ ok: false, error: chrome.runtime.lastError?.message || 'Download failed' });
-        return;
-      }
-      // Reveal in Explorer as soon as download completes
-      const onChanged = (delta) => {
-        if (delta.id !== downloadId) return;
-        if (delta.state && (delta.state.current === 'complete' || delta.state.current === 'interrupted')) {
-          chrome.downloads.onChanged.removeListener(onChanged);
-          if (delta.state.current === 'complete') {
-            try { chrome.downloads.show(downloadId); } catch (_) {}
-          }
-        }
-      };
-      chrome.downloads.onChanged.addListener(onChanged);
-      resolve({ ok: true, downloadId, filename });
-    });
-  });
-}
-
-async function checkRemoteUpdatesBackground() {
+async function checkRemoteUpdatesBackground(allowAutoApply = false) {
   const { nexusSettings } = await chrome.storage.local.get(['nexusSettings']);
   const cfg = nexusSettings?.updateConfig || DEFAULT_SETTINGS.updateConfig;
 
   try {
-    const { source, data: remote, xmlMeta } = await fetchRemoteManifestSmart(cfg);
+    const { source, data: remote } = await fetchRemoteManifestSmart(cfg);
     const localExtVer = chrome.runtime.getManifest().version;
-    const { nexusDataVersion = '2026.12.15.3' } = await chrome.storage.local.get(['nexusDataVersion']);
+    const { nexusDataVersion = '2026.12.15.6' } = await chrome.storage.local.get(['nexusDataVersion']);
 
     const remoteExtVer = remote.extensionVersion || localExtVer;
     const remoteDataVer = remote.dataVersion || nexusDataVersion;
     const hasExtUpdate = compareSemver(remoteExtVer, localExtVer) > 0;
-
-    const autoUpdateDiag = await diagnoseAutoUpdateStatus(cfg, {
-      expectedAppId: remote.appId || xmlMeta?.appId || '',
-      hasExtUpdate,
-      runNativeCheck: hasExtUpdate
-    });
 
     const status = {
       checkedAt: Date.now(),
@@ -506,21 +285,28 @@ async function checkRemoteUpdatesBackground() {
       changelog: remote.changelog || '',
       dataBaseUrl: remote.dataBaseUrl || '',
       files: remote.files || {},
-      autoUpdateDiag,
       error: null
     };
     await chrome.storage.local.set({ nexusUpdateStatus: status });
 
     if (status.hasExtUpdate || status.hasDataUpdate) {
       chrome.action.setBadgeText({ text: 'NEW' });
-      chrome.action.setBadgeBackgroundColor({ color: autoUpdateDiag.isBlocked ? '#f59e0b' : '#00d2ff' });
+      chrome.action.setBadgeBackgroundColor({ color: '#00d2ff' });
     } else {
       chrome.action.setBadgeText({ text: '' });
     }
+
+    // If user enabled automatic background self-update in Developer Mode & host is connected
+    if (allowAutoApply && hasExtUpdate && cfg.autoSelfUpdate) {
+      const ping = await pingNativeUpdater();
+      if (ping.connected) {
+        await runNativeSelfUpdate(status);
+      }
+    }
+
     return status;
   } catch (err) {
-    const autoUpdateDiag = await diagnoseAutoUpdateStatus(cfg, {});
-    const errStatus = { checkedAt: Date.now(), autoUpdateDiag, error: String(err.message || err) };
+    const errStatus = { checkedAt: Date.now(), error: String(err.message || err) };
     await chrome.storage.local.set({ nexusUpdateStatus: errStatus });
     return errStatus;
   }
@@ -565,72 +351,50 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   }
 
   if (msg.action === 'NEXUS_CHECK_UPDATE') {
-    checkRemoteUpdatesBackground()
+    checkRemoteUpdatesBackground(false)
       .then((status) => sendResponse({ ok: true, status }))
       .catch((err) => sendResponse({ ok: false, error: String(err.message || err) }));
     return true;
   }
 
-  if (msg.action === 'NEXUS_GET_AUTO_UPDATE_DIAG') {
-    (async () => {
-      const { nexusSettings, nexusUpdateStatus } = await chrome.storage.local.get(['nexusSettings', 'nexusUpdateStatus']);
-      const cfg = nexusSettings?.updateConfig || DEFAULT_SETTINGS.updateConfig;
-      const expectedAppId = nexusUpdateStatus?.autoUpdateDiag?.hasSignedAppId
-        ? nexusUpdateStatus.autoUpdateDiag.expectedAppId
-        : '';
-      const diag = await diagnoseAutoUpdateStatus(cfg, {
-        expectedAppId,
-        hasExtUpdate: Boolean(nexusUpdateStatus?.hasExtUpdate)
-      });
-      sendResponse({ ok: true, diag });
-    })().catch((err) => sendResponse({ ok: false, error: String(err.message || err) }));
+  if (msg.action === 'NEXUS_PING_NATIVE_UPDATER') {
+    pingNativeUpdater()
+      .then((info) => sendResponse({ ok: true, info }))
+      .catch((err) => sendResponse({ ok: false, error: String(err.message || err) }));
     return true;
   }
 
-  if (msg.action === 'NEXUS_TRIGGER_NATIVE_UPDATE') {
-    (async () => {
-      const { nexusSettings, nexusUpdateStatus } = await chrome.storage.local.get(['nexusSettings', 'nexusUpdateStatus']);
-      const cfg = nexusSettings?.updateConfig || DEFAULT_SETTINGS.updateConfig;
-      const expectedAppId = nexusUpdateStatus?.autoUpdateDiag?.hasSignedAppId
-        ? nexusUpdateStatus.autoUpdateDiag.expectedAppId
-        : '';
-      const diag = await diagnoseAutoUpdateStatus(cfg, {
-        expectedAppId,
-        hasExtUpdate: Boolean(nexusUpdateStatus?.hasExtUpdate),
-        runNativeCheck: true
-      });
-      sendResponse({ ok: true, diag });
-    })().catch((err) => sendResponse({ ok: false, error: String(err.message || err) }));
+  if (msg.action === 'NEXUS_RUN_NATIVE_UPDATE') {
+    runNativeSelfUpdate()
+      .then((res) => sendResponse(res))
+      .catch((err) => sendResponse({ ok: false, error: String(err.message || err) }));
     return true;
   }
 
-  if (msg.action === 'NEXUS_APPLY_POLICY_SCRIPT') {
-    (async () => {
-      const { nexusSettings, nexusUpdateStatus } = await chrome.storage.local.get(['nexusSettings', 'nexusUpdateStatus']);
-      const cfg = nexusSettings?.updateConfig || DEFAULT_SETTINGS.updateConfig;
-      const repo = normalizeGithubRepo(cfg.githubRepo || DEFAULT_REPO) || DEFAULT_REPO;
-      const branch = (cfg.githubBranch || 'main').trim() || 'main';
-      const xmlMeta = await fetchUpdatesXmlMeta(repo, branch);
-      const appid = msg.appid || xmlMeta?.appId || nexusUpdateStatus?.autoUpdateDiag?.expectedAppId || chrome.runtime.id;
-      const updateXmlUrl = `https://raw.githubusercontent.com/${repo}/${branch}/updates.xml`;
-
-      const payload = buildPolicyScriptPayload({
-        format: msg.format || 'bat',
-        target: msg.target || 'both',
-        appid,
-        repo,
-        updateXmlUrl
-      });
-
-      const dl = await downloadAndReveal(payload.dataUrl, payload.filename, false);
-      sendResponse({
-        ...dl,
-        appid: payload.appid,
-        updateXmlUrl: payload.updateXmlUrl,
-        format: msg.format || 'bat',
-        target: msg.target || 'both'
-      });
-    })().catch((err) => sendResponse({ ok: false, error: String(err.message || err) }));
+  if (msg.action === 'NEXUS_DOWNLOAD_UPDATER_SETUP') {
+    const { filename, dataUrl } = buildPrefilledUpdaterSetupBat();
+    chrome.downloads.download({
+      url: dataUrl,
+      filename,
+      saveAs: false,
+      conflictAction: 'overwrite'
+    }, (downloadId) => {
+      if (chrome.runtime.lastError || !downloadId) {
+        sendResponse({ ok: false, error: chrome.runtime.lastError?.message || '下载失败' });
+        return;
+      }
+      const onChanged = (delta) => {
+        if (delta.id !== downloadId) return;
+        if (delta.state && (delta.state.current === 'complete' || delta.state.current === 'interrupted')) {
+          chrome.downloads.onChanged.removeListener(onChanged);
+          if (delta.state.current === 'complete') {
+            try { chrome.downloads.show(downloadId); } catch (_) {}
+          }
+        }
+      };
+      chrome.downloads.onChanged.addListener(onChanged);
+      sendResponse({ ok: true, downloadId, filename });
+    });
     return true;
   }
 

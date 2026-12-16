@@ -1,9 +1,5 @@
 /**
- * POE2 Nexus Trade - Hot Update Engine (v1.1.3)
- * Supports:
- *  1. Zero-Reload Data Dictionary Hot-Patch from GitHub repo or Custom URL
- *  2. Extension Package Version Auto-Check & One-Click Download
- *  3. Auto-Update Interception Diagnostics & User-Consented Registry Policy Script Deployment
+ * POE2 Nexus Trade - Hot Update & Dev-Mode Native Self-Update Engine (v1.2.0)
  */
 (() => {
   'use strict';
@@ -19,18 +15,13 @@
   class HotUpdateManager {
     constructor() {
       this.status = null;
-      this.diag = null;
+      this.nativeInfo = null;
       this.updating = false;
     }
 
     async loadCachedStatus() {
       const { nexusUpdateStatus } = await chrome.storage.local.get(['nexusUpdateStatus']);
       this.status = nexusUpdateStatus || null;
-      if (this.status?.autoUpdateDiag) {
-        this.diag = this.status.autoUpdateDiag;
-      } else {
-        await this.getAutoUpdateDiag().catch(() => null);
-      }
       return this.status;
     }
 
@@ -38,45 +29,33 @@
       const resp = await swMessage({ action: 'NEXUS_CHECK_UPDATE' });
       if (resp.ok && resp.status) {
         this.status = resp.status;
-        if (resp.status.autoUpdateDiag) this.diag = resp.status.autoUpdateDiag;
         return this.status;
       }
       throw new Error(resp.error || '检查更新失败');
     }
 
-    async getAutoUpdateDiag() {
-      const resp = await swMessage({ action: 'NEXUS_GET_AUTO_UPDATE_DIAG' });
-      if (resp.ok && resp.diag) {
-        this.diag = resp.diag;
-        return this.diag;
+    async pingNativeUpdater() {
+      const resp = await swMessage({ action: 'NEXUS_PING_NATIVE_UPDATER' });
+      if (resp.ok && resp.info) {
+        this.nativeInfo = resp.info;
+        return this.nativeInfo;
       }
-      return this.diag;
+      this.nativeInfo = { connected: false, extId: chrome.runtime.id || '', error: resp.error || '未连接' };
+      return this.nativeInfo;
     }
 
-    async triggerNativeUpdate() {
-      const resp = await swMessage({ action: 'NEXUS_TRIGGER_NATIVE_UPDATE' });
-      if (resp.ok && resp.diag) {
-        this.diag = resp.diag;
-        return this.diag;
-      }
-      throw new Error(resp.error || '触发原生更新失败');
-    }
-
-    async applyPolicyScript(format = 'bat', target = 'both') {
-      const resp = await swMessage({
-        action: 'NEXUS_APPLY_POLICY_SCRIPT',
-        format,
-        target
-      });
-      if (!resp.ok) {
-        throw new Error(resp.error || '生成注册表策略脚本失败');
-      }
+    async runNativeSelfUpdate() {
+      const resp = await swMessage({ action: 'NEXUS_RUN_NATIVE_UPDATE' });
+      if (!resp.ok) throw new Error(resp.error || '整包自更新失败');
       return resp;
     }
 
-    /**
-     * Download updated dictionary JSON files and hot-swap them into IndexedDB + Memory
-     */
+    async downloadUpdaterSetup() {
+      const resp = await swMessage({ action: 'NEXUS_DOWNLOAD_UPDATER_SETUP' });
+      if (!resp.ok) throw new Error(resp.error || '生成注册脚本失败');
+      return resp;
+    }
+
     async applyDataHotUpdate(onProgress) {
       if (this.updating) return;
       this.updating = true;

@@ -68,9 +68,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       const s = resp.status;
       if (s.error) {
         statusEl.textContent = `检查失败: ${s.error}`;
-      } else if (s.hasExtUpdate && s.autoUpdateDiag?.isBlocked) {
-        statusEl.textContent = `发现 v${s.remoteExtVersion}，但自动更新被拦截！请展开控制台「热更新」一键启用注册表策略。`;
-        sendToActiveTradeTab({ action: 'NEXUS_OPEN_DRAWER', tab: 'update' });
       } else if (s.hasDataUpdate || s.hasExtUpdate) {
         statusEl.textContent = `发现新版本！词库:${s.remoteDataVersion} 插件:v${s.remoteExtVersion}`;
       } else {

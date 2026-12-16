@@ -60,16 +60,6 @@
       window.NexusHudUI.mount(this.settings);
       this._observeResults();
 
-      // If an extension update is available and browser auto-update is blocked, prompt user once per version
-      const st = window.NexusHotUpdate.status;
-      if (st?.hasExtUpdate && st?.autoUpdateDiag?.isBlocked) {
-        const { dismissedPolicyPromptVersion } = await chrome.storage.local.get(['dismissedPolicyPromptVersion']);
-        if (dismissedPolicyPromptVersion !== st.remoteExtVersion) {
-          setTimeout(() => {
-            window.NexusHudUI.showPolicyConsentModal(st.autoUpdateDiag, st);
-          }, 1200);
-        }
-      }
     }
 
     async saveSettings() {

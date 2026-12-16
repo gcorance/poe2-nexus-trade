@@ -4,3 +4,4 @@ key.pem
 *.zip
 __pycache__/
 .DS_Store
+native-updater/com.poe2nexus.updater.json

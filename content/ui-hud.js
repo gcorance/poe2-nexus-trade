@@ -649,7 +649,6 @@
         </div>
 
         <div class="toast" id="nx-toast"></div>
-        <div class="nx-modal-overlay" id="nx-policy-modal"></div>
       `;
     }
 
@@ -1371,96 +1370,16 @@
       });
     }
 
-    // ==================== POLICY CONSENT MODAL ====================
-    showPolicyConsentModal(diag, status = null) {
-      const overlay = this.shadow?.querySelector('#nx-policy-modal');
-      if (!overlay) return;
-      const d = diag || window.NexusHotUpdate.diag || {};
-      const st = status || window.NexusHotUpdate.status || {};
-      const verBadge = st.hasExtUpdate ? `发现新版本 v${escHtml(st.remoteExtVersion)}` : '整包自动更新策略配置';
-      const defaultTarget = d.browserBrand === 'edge' ? 'edge' : 'both';
-
-      overlay.innerHTML = `
-        <div class="nx-modal-card">
-          <div class="nx-modal-title">
-            <span>⚠ 自动更新被浏览器拦截 · ${verBadge}</span>
-            <button class="close-btn" id="nx-pm-close" title="关闭">×</button>
-          </div>
-          <div class="nx-policy-box">
-            <div style="color:#fbbf24;font-weight:600;margin-bottom:4px;">拦截原因：</div>
-            <div>${escHtml(d.blockMessage || 'Chrome / Edge 默认拦截非官方商店的 CRX 自动更新，需要写入 Windows 浏览器更新策略。')}</div>
-            <div style="margin-top:8px;font-size:11px;color:#94a3b8;">
-              更新源：<code>${escHtml(d.updateXmlUrl || '')}</code><br/>
-              扩展 ID：<code>${escHtml(d.expectedAppId || d.currentExtId || '')}</code>
-            </div>
-          </div>
-          <div class="col-flex">
-            <label class="muted">选择要启用自动更新的浏览器：</label>
-            <select class="select" id="nx-pm-target">
-              <option value="both" ${defaultTarget === 'both' ? 'selected' : ''}>Google Chrome + Microsoft Edge（推荐，同时配置）</option>
-              <option value="chrome" ${defaultTarget === 'chrome' ? 'selected' : ''}>仅 Google Chrome</option>
-              <option value="edge" ${defaultTarget === 'edge' ? 'selected' : ''}>仅 Microsoft Edge</option>
-            </select>
-            <div class="muted" id="nx-pm-status">
-              受浏览器安全沙箱限制，扩展无法静默修改系统注册表。点击下方「同意」后，插件将自动生成并定位专属一键提权脚本（写入 <code>ExtensionInstallForcelist</code> 与 <code>ExtensionInstallSources</code>），双击确认 UAC 即可自动完成并永久开启整包更新。
-            </div>
-            <div class="row-flex" style="margin-top:4px;">
-              <button class="btn primary" id="nx-pm-agree-bat" style="flex:1.4;">✓ 同意并启动注册表策略脚本 (.bat)</button>
-              <button class="btn gold" id="nx-pm-agree-reg" style="flex:1;">纯注册表 (.reg)</button>
-            </div>
-            <div class="row-flex">
-              <button class="btn" id="nx-pm-later" style="flex:1;">暂不处理</button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      overlay.classList.add('open');
-
-      const closeModal = async (rememberVersion = false) => {
-        overlay.classList.remove('open');
-        if (rememberVersion && st.remoteExtVersion) {
-          await chrome.storage.local.set({ dismissedPolicyPromptVersion: st.remoteExtVersion });
-        }
-      };
-
-      overlay.querySelector('#nx-pm-close').addEventListener('click', () => closeModal(false));
-      overlay.querySelector('#nx-pm-later').addEventListener('click', () => closeModal(true));
-      overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) closeModal(false);
-      });
-
-      const runPolicyDownload = async (format) => {
-        const target = overlay.querySelector('#nx-pm-target')?.value || 'both';
-        const statusEl = overlay.querySelector('#nx-pm-status');
-        try {
-          if (statusEl) statusEl.textContent = '正在生成并导出专属注册表策略脚本...';
-          const res = await window.NexusHotUpdate.applyPolicyScript(format, target);
-          if (statusEl) {
-            statusEl.innerHTML = `<span style="color:#34d399;font-weight:600;">✅ 已生成并打开下载位置：<code>${escHtml(res.filename)}</code></span><br/>请双击该文件并点击「是」通过管理员权限确认，随后重启浏览器（或在 <code>chrome://policy</code> 点重新加载策略）即可生效。`;
-          }
-          this.showToast(`已生成 ${res.filename} 并定位到文件夹`);
-        } catch (err) {
-          if (statusEl) statusEl.textContent = `生成失败：${err.message || err}`;
-          this.showToast('策略脚本生成失败');
-        }
-      };
-
-      overlay.querySelector('#nx-pm-agree-bat').addEventListener('click', () => runPolicyDownload('bat'));
-      overlay.querySelector('#nx-pm-agree-reg').addEventListener('click', () => runPolicyDownload('reg'));
-    }
-
-    // ==================== TAB 5: HOT UPDATE ====================
+    // ==================== TAB 5: HOT UPDATE & DEV SELF-UPDATER ====================
     _renderUpdateTab(body) {
       const settings = window.NexusMain.settings;
       const cfg = settings.updateConfig || {};
       const st = window.NexusHotUpdate.status;
-      const diag = window.NexusHotUpdate.diag || st?.autoUpdateDiag || null;
+      const ni = window.NexusHotUpdate.nativeInfo;
       const localExtVer = chrome.runtime.getManifest().version;
       const localDataVer = window.NexusI18nEngine.dataVersion;
-
-      const policyManaged = Boolean(diag?.isPolicyManaged);
-      const policyBlocked = diag ? Boolean(diag.isBlocked) : true;
+      const extId = ni?.extId || chrome.runtime.id || '';
+      const connected = Boolean(ni?.connected);
 
       body.innerHTML = `
         <div class="kpi-grid">
@@ -1471,18 +1390,35 @@
 
         <div class="section-card">
           <div class="section-title">
-            <span>整包自动更新策略状态</span>
-            ${policyManaged
-              ? '<span class="nx-badge-ok">✓ 策略已生效</span>'
-              : '<span class="nx-badge-warn">⚠ 自动更新受限</span>'}
+            <span>开发者模式整包自更新（免管理员）</span>
+            ${connected
+              ? '<span class="nx-badge-ok">✓ 本地助手已连接</span>'
+              : '<span class="nx-badge-warn">⚪ 未注册本地助手</span>'}
           </div>
           <div class="col-flex">
-            <div class="muted">${escHtml(diag?.blockMessage || '正在检测浏览器自动更新策略状态...')}</div>
-            <div class="row-flex">
-              <button class="btn primary" id="nx-native-upd" style="flex:1;">🚀 触发整包自动更新</button>
-              <button class="btn gold" id="nx-open-policy-modal" style="flex:1;">🔧 启用注册表策略</button>
+            <div class="row-flex" style="align-items:center;justify-content:space-between;background:rgba(15,23,42,0.7);padding:5px 8px;border-radius:7px;border:1px solid rgba(148,163,184,0.18);">
+              <span class="muted" style="font-family:var(--mono);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;">ID: ${escHtml(extId)}</span>
+              <button class="btn" id="nx-copy-extid" style="padding:2px 7px;font-size:10.5px;">📋 复制 ID</button>
             </div>
-            <button class="btn" id="nx-uninstall-policy" style="font-size:11px;">🗑 下载卸载注册表策略脚本 (.reg)</button>
+            ${connected ? `
+              <div class="muted">本地目录：<code style="font-family:var(--mono);color:#38bdf8;">${escHtml(ni.extDir || '')}</code></div>
+              <label class="chk-row" style="font-size:11.5px;">
+                <input type="checkbox" id="nx-auto-self-upd" ${cfg.autoSelfUpdate ? 'checked' : ''} />
+                <span>后台检测到新版本时自动覆盖更新并重载扩展</span>
+              </label>
+              <button class="btn primary" id="nx-run-native-upd">🚀 立即整包更新并自动重载</button>
+            ` : `
+              <div class="muted">
+                首次启用只需注册一次当前用户（HKCU，无需管理员权限）：<br/>
+                方式 A：双击插件目录内 <code>native-updater\install_updater.bat</code> 并粘贴上方 ID；<br/>
+                方式 B：点击下方直接下载已预填 ID 的注册脚本运行。
+              </div>
+              <div class="row-flex">
+                <button class="btn gold" id="nx-dl-updater-setup" style="flex:1.3;">⬇ 下载预填 ID 注册脚本 (.bat)</button>
+                <button class="btn primary" id="nx-ping-native" style="flex:1;">🔄 重新检测</button>
+              </div>
+            `}
+            <div class="muted" id="nx-native-log"></div>
           </div>
         </div>
 
@@ -1490,7 +1426,7 @@
           <div class="section-title"><span>热更新源配置 (GitHub / 自定义链接)</span></div>
           <div class="col-flex">
             <select class="select" id="nx-upd-src">
-              <option value="github" ${cfg.sourceType !== 'custom' ? 'selected' : ''}>GitHub 仓库 (自动兼容 manifest/updates.xml/Releases)</option>
+              <option value="github" ${cfg.sourceType !== 'custom' ? 'selected' : ''}>GitHub 仓库 (自动兼容 manifest / Releases)</option>
               <option value="custom" ${cfg.sourceType === 'custom' ? 'selected' : ''}>自定义 JSON 链接 (任意直链/CDN)</option>
             </select>
             ${cfg.sourceType !== 'custom' ? `
@@ -1519,62 +1455,83 @@
         </div>
       `;
 
-      // Lazy-refresh diagnostic if not loaded yet
-      if (!diag) {
-        window.NexusHotUpdate.getAutoUpdateDiag().then(() => {
+      // Auto-ping native updater once when opening tab if not checked yet
+      if (!ni) {
+        window.NexusHotUpdate.pingNativeUpdater().then(() => {
           if (this.activeTab === 'update') this.renderTab();
         }).catch(() => {});
+      }
+
+      body.querySelector('#nx-copy-extid').addEventListener('click', () => {
+        navigator.clipboard?.writeText(extId).catch(() => {});
+        this.showToast('已复制当前扩展 ID');
+      });
+
+      const persistUpdCfg = async () => {
+        const srcVal = body.querySelector('#nx-upd-src').value;
+        settings.updateConfig.sourceType = srcVal;
+        if (srcVal === 'github') {
+          settings.updateConfig.githubRepo = body.querySelector('#nx-upd-repo')?.value.trim() || '';
+          settings.updateConfig.githubBranch = body.querySelector('#nx-upd-branch')?.value.trim() || 'main';
+        } else {
+          settings.updateConfig.customManifestUrl = body.querySelector('#nx-upd-custom')?.value.trim() || '';
+        }
+        const autoChk = body.querySelector('#nx-auto-self-upd');
+        if (autoChk) settings.updateConfig.autoSelfUpdate = autoChk.checked;
+        await window.NexusMain.saveSettings();
+        chrome.runtime.sendMessage({ action: 'NEXUS_REFRESH_ALARM' });
+      };
+
+      const autoChk = body.querySelector('#nx-auto-self-upd');
+      if (autoChk) {
+        autoChk.addEventListener('change', async () => {
+          await persistUpdCfg();
+          this.showToast(autoChk.checked ? '已开启后台自动整包更新' : '已切换为手动触发整包更新');
+        });
+      }
+
+      const runBtn = body.querySelector('#nx-run-native-upd');
+      if (runBtn) {
+        runBtn.addEventListener('click', async () => {
+          const nlog = body.querySelector('#nx-native-log');
+          try {
+            await persistUpdCfg();
+            if (nlog) nlog.textContent = '正在下载最新版本并覆盖解压目录...';
+            const res = await window.NexusHotUpdate.runNativeSelfUpdate();
+            if (nlog) nlog.textContent = `更新完成 (v${res.version})，扩展正在自动重载，请稍后刷新市集页！`;
+            this.showToast('整包更新完成，正在重载扩展...');
+          } catch (err) {
+            if (nlog) nlog.textContent = `更新失败: ${err.message || err}`;
+            this.showToast('整包更新失败');
+          }
+        });
+      }
+
+      const dlSetupBtn = body.querySelector('#nx-dl-updater-setup');
+      if (dlSetupBtn) {
+        dlSetupBtn.addEventListener('click', async () => {
+          try {
+            const res = await window.NexusHotUpdate.downloadUpdaterSetup();
+            this.showToast(`已生成 ${res.filename}，双击运行即可完成注册`);
+          } catch (err) {
+            this.showToast(String(err.message || err));
+          }
+        });
+      }
+
+      const pingBtn = body.querySelector('#nx-ping-native');
+      if (pingBtn) {
+        pingBtn.addEventListener('click', async () => {
+          const info = await window.NexusHotUpdate.pingNativeUpdater();
+          this.showToast(info.connected ? '本地自更新助手连接成功！' : '尚未检测到本地助手，请先运行注册脚本');
+          this.renderTab();
+        });
       }
 
       body.querySelector('#nx-upd-src').addEventListener('change', async (e) => {
         settings.updateConfig.sourceType = e.target.value;
         await window.NexusMain.saveSettings();
         this.renderTab();
-      });
-
-      const persistUpdCfg = async () => {
-        const src = body.querySelector('#nx-upd-src').value;
-        settings.updateConfig.sourceType = src;
-        if (src === 'github') {
-          settings.updateConfig.githubRepo = body.querySelector('#nx-upd-repo')?.value.trim() || '';
-          settings.updateConfig.githubBranch = body.querySelector('#nx-upd-branch')?.value.trim() || 'main';
-        } else {
-          settings.updateConfig.customManifestUrl = body.querySelector('#nx-upd-custom')?.value.trim() || '';
-        }
-        await window.NexusMain.saveSettings();
-        chrome.runtime.sendMessage({ action: 'NEXUS_REFRESH_ALARM' });
-      };
-
-      body.querySelector('#nx-native-upd').addEventListener('click', async () => {
-        try {
-          await persistUpdCfg();
-          const d = await window.NexusHotUpdate.triggerNativeUpdate();
-          if (d.isBlocked) {
-            this.showPolicyConsentModal(d, window.NexusHotUpdate.status);
-          } else if (d.nativeCheck?.status === 'update_available') {
-            this.showToast(`浏览器正在后台更新至 v${d.nativeCheck.version}`);
-          } else {
-            this.showToast('自动更新策略已就绪，当前已是最新版本');
-          }
-          this.renderTab();
-        } catch (err) {
-          this.showToast(String(err.message || err));
-        }
-      });
-
-      body.querySelector('#nx-open-policy-modal').addEventListener('click', async () => {
-        await persistUpdCfg();
-        const d = await window.NexusHotUpdate.getAutoUpdateDiag();
-        this.showPolicyConsentModal(d, window.NexusHotUpdate.status);
-      });
-
-      body.querySelector('#nx-uninstall-policy').addEventListener('click', async () => {
-        try {
-          const res = await window.NexusHotUpdate.applyPolicyScript('uninstall', 'both');
-          this.showToast(`已生成卸载策略脚本 ${res.filename}`);
-        } catch (err) {
-          this.showToast(String(err.message || err));
-        }
       });
 
       body.querySelector('#nx-save-upd-cfg').addEventListener('click', async () => { await persistUpdCfg(); this.showToast('热更新源已保存'); });
@@ -1586,9 +1543,6 @@
           const res = await window.NexusHotUpdate.checkUpdates();
           this.showToast(res.error ? `检查失败: ${res.error}` : '检查完成');
           this.renderTab();
-          if (!res.error && res.hasExtUpdate && res.autoUpdateDiag?.isBlocked) {
-            this.showPolicyConsentModal(res.autoUpdateDiag, res);
-          }
         } catch (err) {
           if (log) log.textContent = String(err.message || err);
         }
