@@ -1,10 +1,16 @@
 {
-  "extensionVersion": "1.2.9",
+  "extensionVersion": "1.3.1",
   "dataVersion": "2026.12.15.9",
-  "changelog": "v1.2.9: 移除无效单手/双手武器父级分类并实时同步官方分类列表；修复词条浮窗自动读取当前已选装备分类并过滤非本类词条；修复点击添加筛选组误弹窗；修复T阶空值(null)与双区间点伤显示。",
-  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/latest/download/poe2-nexus-trade.zip",
+  "changelog": "v1.3.1: 修复扩展重载/更新后旧市集页面触发 Extension context invalidated 报错的问题，为所有 chrome.runtime/storage 调用增加失效保护与刷新提示。",
+  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/download/v1.2.9/poe2-nexus-trade.zip",
   "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
   "files": {
+    "poe2-site-cn.json": {
+      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-site-cn.json"
+    },
+    "poe2-uniques.json": {
+      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-uniques.json"
+    },
     "poe2-names.json": {
       "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-names.json"
     },
@@ -25,12 +31,6 @@
     },
     "poe2tiers.json": {
       "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2tiers.json"
-    },
-    "poe2-site-cn.json": {
-      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-site-cn.json"
-    },
-    "poe2-uniques.json": {
-      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-uniques.json"
     }
   }
 }

@@ -957,7 +957,22 @@
           if (!matched) continue;
         }
         const tierRec = this.tiersData[item.id] || null;
-        const rawTiers = Array.isArray(tierRec?.t) ? tierRec.t : [];
+        let rawTiers = null;
+        if (tierRec && tierRec.lt && category) {
+          if (Array.isArray(tierRec.lt[category])) {
+            rawTiers = tierRec.lt[category];
+          } else {
+            const expanded = this._expandCategoryIds(category);
+            for (let ei = 0; ei < expanded.length; ei++) {
+              if (Array.isArray(tierRec.lt[expanded[ei]])) {
+                rawTiers = tierRec.lt[expanded[ei]];
+                break;
+              }
+            }
+          }
+          if (!rawTiers && Array.isArray(tierRec.lt['*'])) rawTiers = tierRec.lt['*'];
+        }
+        if (!Array.isArray(rawTiers)) rawTiers = Array.isArray(tierRec?.t) ? tierRec.t : [];
         const tiers = rawTiers
           .filter((t) => Array.isArray(t) && t[0] != null)
           .map((t) => this._normalizeTierRow(t));

@@ -65,7 +65,11 @@
     }
 
     async saveSettings() {
-      await chrome.storage.local.set({ nexusSettings: this.settings });
+      try {
+        if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id) {
+          await chrome.storage.local.set({ nexusSettings: this.settings });
+        }
+      } catch (_) {}
     }
 
     sendBridge(type, payload) {

@@ -8,6 +8,13 @@
 (() => {
   'use strict';
 
+  function isExtAlive() {
+    try { return Boolean(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id); } catch (_) { return false; }
+  }
+  const CACHED_EXT_VER = (() => { try { return chrome.runtime.getManifest().version; } catch (_) { return '1.3.1'; } })();
+  const CACHED_EXT_ID = (() => { try { return chrome.runtime.id || ''; } catch (_) { return ''; } })();
+  const CACHED_REWARD_QR = (() => { try { return chrome.runtime.getURL('icons/wechat-reward-code.png'); } catch (_) { return ''; } })();
+
   const HOST_ID = 'poe2-nexus-hud-host';
   const PAGE_STYLE_ID = 'poe2-nexus-page-style';
 
@@ -565,6 +572,40 @@
     .bm-ititle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: transparent; color: #e2e8f0; text-align: left; font-size: 12px; cursor: pointer; padding: 4px 2px; }
     .bm-item.current .bm-ititle { color: #67e8f9; font-weight: 600; }
     .bm-ititle:hover { color: #fff; text-decoration: underline; }
+    .bm-chk {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      margin: 0 3px 0 0;
+      border-radius: 4px;
+      border: 1.5px solid rgba(148, 163, 184, 0.45);
+      background: rgba(15, 23, 42, 0.85);
+      cursor: pointer;
+      flex-shrink: 0;
+      position: relative;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+    .bm-chk:hover {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.1);
+    }
+    .bm-chk:checked {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.22);
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.35);
+    }
+    .bm-chk:checked::after {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 1px;
+      width: 4px;
+      height: 8px;
+      border: solid #00f0ff;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
     .bm-acts { display: flex; gap: 2px; flex-shrink: 0; }
     .bm-acts button { width: 22px; height: 22px; border: 0; border-radius: 5px; background: transparent; color: #94a3b8; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
     .bm-acts button:hover { background: rgba(255,255,255,0.12); color: #fff; }
@@ -680,6 +721,8 @@
       this.inlinePopQuery = '';
       this.inlinePopSection = '';
       this.inlinePopAnchor = null;
+      this.inlinePopGroupIdx = null;
+      this.inlinePopGroupLabel = '';
       this.inlinePopEnabled = localStorage.getItem('poe2_nexus_inline_pop') !== '0';
       this.selectedCategory = '';
       this.selectedSection = '';
@@ -756,7 +799,15 @@
           if (statAddMs.closest('.filter-group-header')) return null;
           const filterRow = statAddMs.closest('.filter');
           if (filterRow && filterRow.querySelector('input.minmax')) return null;
-          return { mode: 'stat', anchor: statAddMs };
+          const grpEl = statAddMs.closest('.filter-group');
+          const pane = statAddMs.closest('.search-advanced-pane.brown, .search-advanced-pane[class*="brown"]');
+          const allGroups = pane
+            ? Array.from(pane.querySelectorAll('.filter-group')).filter((g) => g.querySelector('.filter-group-body'))
+            : [];
+          const gi = grpEl ? allGroups.indexOf(grpEl) : 0;
+          const hdrTitle = grpEl?.querySelector('.filter-group-header .filter-title, .filter-group-header .multiselect__single, .filter-group-header input.filter-title');
+          const gLabel = String((hdrTitle && (hdrTitle.value || hdrTitle.textContent)) || '').trim();
+          return { mode: 'stat', anchor: statAddMs, groupIndex: gi >= 0 ? gi : 0, groupLabel: gLabel };
         }
         return null;
       };
@@ -776,6 +827,8 @@
         }
         this.inlinePopMode = hit.mode;
         this.inlinePopAnchor = hit.anchor;
+        this.inlinePopGroupIdx = typeof hit.groupIndex === 'number' ? hit.groupIndex : null;
+        this.inlinePopGroupLabel = hit.groupLabel || '';
         this.inlinePopQuery = '';
         this.inlinePopSection = '';
         this._openInlinePop(hit.anchor);
@@ -818,14 +871,20 @@
       const popW = Math.min(520, window.innerWidth - 24);
       let left = rect.left;
       if (left + popW > window.innerWidth - 12) left = Math.max(12, window.innerWidth - popW - 12);
-      let top = rect.bottom + 6;
-      const estH = 440;
-      if (top + estH > window.innerHeight - 12 && rect.top > estH + 16) {
-        top = Math.max(12, rect.top - estH - 6);
+      const spaceBelow = window.innerHeight - rect.bottom - 14;
+      const spaceAbove = rect.top - 14;
+      let maxH, top;
+      if (spaceBelow >= 280 || spaceBelow >= spaceAbove) {
+        maxH = Math.max(240, Math.min(520, spaceBelow));
+        top = Math.min(rect.bottom + 6, Math.max(12, window.innerHeight - maxH - 12));
+      } else {
+        maxH = Math.max(240, Math.min(520, spaceAbove));
+        top = Math.max(12, rect.top - maxH - 6);
       }
       pop.style.left = `${Math.round(left)}px`;
       pop.style.top = `${Math.round(top)}px`;
       pop.style.width = `${Math.round(popW)}px`;
+      pop.style.maxHeight = `${Math.round(maxH)}px`;
     }
 
     _openInlinePop(anchorEl) {
@@ -866,7 +925,7 @@
           <div class="ipop-title">
             ${isCat
               ? '<span>🧭 选择道具分类（与官方市集同步，支持大类与近战/远程小分类）</span>'
-              : `<span>⚡ 装备词条与 T 阶速选 · <strong style="color:#fcd34d;">${escHtml(activeCatLabel)}</strong></span>`}
+              : `<span>⚡ 装备词条与 T 阶速选 · <strong style="color:#fcd34d;">${escHtml(activeCatLabel)}</strong>${this.inlinePopGroupIdx != null ? ` <span class="tag cyan">组#${this.inlinePopGroupIdx + 1}${this.inlinePopGroupLabel ? ' ' + escHtml(this.inlinePopGroupLabel.slice(0, 10)) : ''}</span>` : ''}</span>`}
           </div>
           <div class="row-flex" style="gap:4px;">
             ${!isCat ? '<button class="btn sm" id="nx-ipop-sw-cat">切换分类</button>' : '<button class="btn sm" id="nx-ipop-sw-stat">看词条</button>'}
@@ -962,8 +1021,8 @@
         query: this.inlinePopQuery,
         limit: 80
       });
-      bodyEl.innerHTML = this._renderAffixCardsHtml(affixes);
-      this._bindAffixContainerEvents(bodyEl);
+      bodyEl.innerHTML = this._renderAffixCardsHtml(affixes, { inlineMode: true });
+      this._bindAffixContainerEvents(bodyEl, { useInlineGroup: true });
     }
 
     _renderShellHtml(settings) {
@@ -1780,7 +1839,7 @@
       }).join('');
     }
 
-    _renderAffixCardsHtml(affixes) {
+    _renderAffixCardsHtml(affixes, { inlineMode = false } = {}) {
       if (!affixes.length) {
         return '<div class="muted" style="padding:10px;text-align:center;">当前装备/分区下未匹配到词条，可切换「全部」分区或更换关键词。</div>';
       }
@@ -1818,8 +1877,10 @@
               </div>
               <input class="input min-input" type="text" autocomplete="off" data-affix-min="${escHtml(a.id)}" placeholder="最小">
               <input class="input min-input" type="text" autocomplete="off" data-affix-max="${escHtml(a.id)}" placeholder="最大">
-              <button class="btn sm" data-affix-add="${escHtml(a.id)}">+必中</button>
-              <button class="btn sm danger" data-affix-not="${escHtml(a.id)}">非</button>
+              ${inlineMode
+                ? `<button class="btn sm primary" data-affix-add="${escHtml(a.id)}">+添加</button>`
+                : `<button class="btn sm" data-affix-add="${escHtml(a.id)}">+必中</button>
+                   <button class="btn sm danger" data-affix-not="${escHtml(a.id)}">非</button>`}
             </div>
             ${a.tiers && a.tiers.length ? `<div class="tier-bar">${tierBtns}${moreBtns}</div>` : ''}
           </div>
@@ -1827,9 +1888,10 @@
       }).join('');
     }
 
-    _bindAffixContainerEvents(container) {
+    _bindAffixContainerEvents(container, { useInlineGroup = false } = {}) {
       if (!container || container.dataset.affixBound === '1') return;
       container.dataset.affixBound = '1';
+      const targetGroupOpts = () => (useInlineGroup && Number.isInteger(this.inlinePopGroupIdx) ? { groupIndex: this.inlinePopGroupIdx } : {});
       container.addEventListener('click', (e) => {
         const moreBtn = e.target.closest('button[data-tier-more]');
         if (moreBtn) {
@@ -1847,11 +1909,11 @@
           const maxIn = card?.querySelector('input[data-affix-max]');
           if (minIn) minIn.value = tMin;
           if (maxIn) maxIn.value = '';
-          window.NexusMain.sendBridge('ADD_STAT', { statId, min: tMin, max: '' });
+          window.NexusMain.sendBridge('ADD_STAT', { statId, min: tMin, max: '', ...targetGroupOpts() });
           this.pickedStatIds.add(statId);
           card?.classList.add('picked');
           card?.querySelectorAll('.tier-pill').forEach((p) => p.classList.toggle('active', p === tBtn));
-          this.showToast(tMin ? `已按 ${tBtn.textContent.trim()} (≥${tMin}) 加入必中` : `已加入必中 (${tBtn.textContent.trim()})`);
+          this.showToast(tMin ? `已填入 ${tBtn.textContent.trim()} (≥${tMin})` : `已填入 ${tBtn.textContent.trim()}`);
           return;
         }
         const addBtn = e.target.closest('button[data-affix-add]');
@@ -1860,10 +1922,10 @@
           const card = addBtn.closest('.affix-card');
           const minVal = card?.querySelector('input[data-affix-min]')?.value.trim() || '';
           const maxVal = card?.querySelector('input[data-affix-max]')?.value.trim() || '';
-          window.NexusMain.sendBridge('ADD_STAT', { statId, min: minVal, max: maxVal });
+          window.NexusMain.sendBridge('ADD_STAT', { statId, min: minVal, max: maxVal, ...targetGroupOpts() });
           this.pickedStatIds.add(statId);
           card?.classList.add('picked');
-          this.showToast('已加入「必中 (AND)」词条组');
+          this.showToast(useInlineGroup ? '已添加到当前词条组' : '已加入「必中 (AND)」词条组');
           return;
         }
         const notBtn = e.target.closest('button[data-affix-not]');
@@ -1885,11 +1947,11 @@
         const maxIn = card?.querySelector('input[data-affix-max]');
         if (minIn) minIn.value = tMin;
         if (maxIn) maxIn.value = tMax;
-        window.NexusMain.sendBridge('ADD_STAT', { statId, min: tMin, max: tMax });
+        window.NexusMain.sendBridge('ADD_STAT', { statId, min: tMin, max: tMax, ...targetGroupOpts() });
         this.pickedStatIds.add(statId);
         card?.classList.add('picked');
         card?.querySelectorAll('.tier-pill').forEach((p) => p.classList.toggle('active', p === tBtn));
-        this.showToast(tMin || tMax ? `已按精确区间 ${tBtn.textContent.trim()} 加入必中` : `已加入必中 (${tBtn.textContent.trim()})`);
+        this.showToast(tMin || tMax ? `已按精确区间 ${tBtn.textContent.trim()} 填入` : `已填入 ${tBtn.textContent.trim()}`);
       });
     }
 
@@ -2068,6 +2130,7 @@
       `).join('');
 
       body.innerHTML = `
+        ${!extAlive ? '<div class="section-card" style="border-color:rgba(245,158,11,0.6);color:#fcd34d;font-size:12px;">⚠ 检测到扩展刚刚重载或更新，请按 <strong>F5</strong> 刷新当前市集页面以恢复连接。</div>' : ''}
         <div class="kpi-grid">
           <div class="kpi-box"><div class="kpi-val">${allViews.length}</div><div class="kpi-lbl">已解析物品</div></div>
           <div class="kpi-box"><div class="kpi-val">${topDps > 0 ? topDps.toFixed(0) : (topRes > 0 ? topRes + '%' : '-')}</div><div class="kpi-lbl">${topDps > 0 ? '最高DPS' : '最高元素抗'}</div></div>
@@ -2217,8 +2280,7 @@
         .filter((it) => !q || `${it.name || ''}|${it.priceText || ''}`.toLowerCase().includes(q));
 
       const countTotalInFolder = (fid) => {
-        const direct = this.favView === 'link' ? linksIn(fid).length : itemsIn(fid).length;
-        if (fid === 'default') return direct;
+        const direct = linksIn(fid).length;
         return direct + subFolders(fid).reduce((acc, cf) => acc + countTotalInFolder(cf.id), 0);
       };
 
@@ -2232,19 +2294,17 @@
             <span class="bm-fname" data-bm-toggle="${escHtml(folder.id)}">📁 ${escHtml(folder.name)}</span>
             <span class="bm-cnt">(${cnt})</span>
             <span class="bm-acts">
-              ${this.favView === 'link' ? `<button data-bm-add-here="${escHtml(folder.id)}" title="收藏当前页到此文件夹">＋</button>` : ''}
-              ${this.favView === 'link' && !isDefault ? `<button data-bm-new-sub="${escHtml(folder.id)}" title="新建子文件夹">📂</button>` : ''}
-              ${this.favView === 'link' && cnt > 0 ? `<button data-bm-open-all="${escHtml(folder.id)}" title="新标签打开此文件夹全部链接">↗</button>` : ''}
+              <button data-bm-add-here="${escHtml(folder.id)}" title="收藏当前页到此文件夹">＋</button>
+              <button data-bm-new-sub="${escHtml(folder.id)}" title="新建子文件夹">📂</button>
+              ${cnt > 0 ? `<button data-bm-open-all="${escHtml(folder.id)}" title="新标签打开此文件夹全部链接">↗</button>` : ''}
               ${!isDefault ? `<button data-bm-ren-f="${escHtml(folder.id)}" title="重命名文件夹">✎</button>` : ''}
               ${!isDefault ? `<button class="del" data-bm-del-f="${escHtml(folder.id)}" title="删除文件夹">×</button>` : ''}
             </span>
           </div>
         `;
         if (expanded) {
-          if (!isDefault) {
-            for (const child of subFolders(folder.id)) {
-              html += renderFolderRows(child, depth + 1);
-            }
+          for (const child of subFolders(folder.id)) {
+            html += renderFolderRows(child, depth + 1);
           }
           if (this.favView === 'link') {
             for (const s of linksIn(folder.id)) {
@@ -2325,23 +2385,15 @@
 
       host.innerHTML = `
         <div class="bm-top">
-          <div class="bm-views">
-            <button class="bm-vbtn ${this.favView === 'link' ? 'active' : ''}" data-bm-view="link">🔗 链接 (${(data.searches || []).length})</button>
-            <button class="bm-vbtn ${this.favView === 'equipment' ? 'active' : ''}" data-bm-view="equipment">🛡 装备 (${(data.items || []).length})</button>
-          </div>
           <div class="bm-toolbar">
-            ${this.favView === 'link' ? `
-              <button class="btn primary" id="nx-bm-add-cur">＋ 收藏当前页</button>
-              <button class="btn" id="nx-bm-new-folder">📁 新建文件夹</button>
-            ` : `
-              <button class="btn danger" id="nx-bm-clear-eq">清空全部</button>
-            `}
+            <button class="btn primary" id="nx-bm-add-cur">＋ 收藏当前页</button>
+            <button class="btn" id="nx-bm-new-folder">📁 新建文件夹</button>
             <button class="btn danger" id="nx-bm-bulk-del" ${this.favSelected.size ? '' : 'disabled'}>删除所选 (${this.favSelected.size})</button>
             <button class="btn" id="nx-bm-toggle-sync" style="margin-left:auto;">${this.favSyncOpen ? '收起同步' : '☁ 同步'}</button>
           </div>
-          <input class="input" id="nx-bm-search" type="text" autocomplete="off" spellcheck="false" value="${escHtml(this.favQuery)}" placeholder="搜索收藏标题 / 备注 / 装备名..." />
+          <input class="input" id="nx-bm-search" type="text" autocomplete="off" spellcheck="false" value="${escHtml(this.favQuery)}" placeholder="搜索收藏标题 / 备注..." />
         </div>
-        ${this.favView === 'link' ? '<div class="bm-root-drop" id="nx-bm-root-drop">拖到这里可移至根目录 / 默认文件夹</div>' : ''}
+        <div class="bm-root-drop" id="nx-bm-root-drop">拖到这里可移至根目录 / 默认文件夹</div>
         <div class="bm-tree" id="nx-bm-tree">${treeHtml}</div>
         ${syncBoxHtml}
       `;
@@ -2646,9 +2698,10 @@
       const cfg = settings.updateConfig || {};
       const st = window.NexusHotUpdate.status;
       const ni = window.NexusHotUpdate.nativeInfo;
-      const localExtVer = chrome.runtime.getManifest().version;
+      const extAlive = isExtAlive();
+      const localExtVer = extAlive ? (() => { try { return chrome.runtime.getManifest().version; } catch (_) { return CACHED_EXT_VER; } })() : CACHED_EXT_VER;
       const localDataVer = window.NexusI18nEngine.dataVersion;
-      const extId = ni?.extId || chrome.runtime.id || '';
+      const extId = ni?.extId || (extAlive ? (() => { try { return chrome.runtime.id || CACHED_EXT_ID; } catch (_) { return CACHED_EXT_ID; } })() : CACHED_EXT_ID);
       const connected = Boolean(ni?.connected);
 
       body.innerHTML = `
@@ -2728,7 +2781,7 @@
           <div class="reward-title">☕ 赞赏支持</div>
           <div class="reward-sub">你觉得好用就请我喝杯咖啡</div>
           <div class="reward-qr-wrap">
-            <img src="${escHtml(chrome.runtime.getURL('icons/wechat-reward-code.png'))}" alt="微信赞赏码" />
+            <img src="${escHtml(extAlive ? (() => { try { return chrome.runtime.getURL('icons/wechat-reward-code.png'); } catch (_) { return CACHED_REWARD_QR; } })() : CACHED_REWARD_QR)}" alt="微信赞赏码" />
           </div>
         </div>
       `;
@@ -2757,7 +2810,7 @@
         const autoChk = body.querySelector('#nx-auto-self-upd');
         if (autoChk) settings.updateConfig.autoSelfUpdate = autoChk.checked;
         await window.NexusMain.saveSettings();
-        chrome.runtime.sendMessage({ action: 'NEXUS_REFRESH_ALARM' });
+        try { if (isExtAlive()) chrome.runtime.sendMessage({ action: 'NEXUS_REFRESH_ALARM' }); } catch (_) {}
       };
 
       const autoChk = body.querySelector('#nx-auto-self-upd');

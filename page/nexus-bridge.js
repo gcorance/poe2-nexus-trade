@@ -329,13 +329,15 @@
     return -1;
   }
 
-  function addStatToStore({ statId, min, max, groupType = 'and', countMin = 1 }) {
+  function addStatToStore({ statId, min, max, groupIndex = null, groupType = 'and', countMin = 1 }) {
     const store = getVuexStore();
     const q = getPersistentQuery();
     if (!store || !q) return { ok: false, error: 'Vue store not ready' };
 
     const gType = String(groupType || 'and').toLowerCase();
-    let gi = findGroupByType(q, gType);
+    let gi = (Number.isInteger(groupIndex) && groupIndex >= 0 && Array.isArray(q.stats) && q.stats[groupIndex])
+      ? groupIndex
+      : findGroupByType(q, gType);
     if (gi === -1) {
       const newGroup = gType === 'count'
         ? { type: 'count', value: { min: Number(countMin) || 1 }, filters: [], disabled: false }

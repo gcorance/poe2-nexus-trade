@@ -4,11 +4,25 @@
 (() => {
   'use strict';
 
+  function isExtAlive() {
+    try { return Boolean(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id); } catch (_) { return false; }
+  }
+
   function swMessage(payload) {
     return new Promise((resolve) => {
-      chrome.runtime.sendMessage(payload, (resp) => {
-        resolve(resp || { ok: false, error: 'Service worker unavailable' });
-      });
+      if (!isExtAlive()) {
+        resolve({ ok: false, error: '扩展已重载，请按 F5 刷新当前页面' });
+        return;
+      }
+      try {
+        chrome.runtime.sendMessage(payload, (resp) => {
+          let errMsg = '';
+          try { errMsg = chrome.runtime.lastError?.message || ''; } catch (_) {}
+          resolve(resp || { ok: false, error: errMsg || 'Service worker unavailable' });
+        });
+      } catch (_) {
+        resolve({ ok: false, error: '扩展已重载，请按 F5 刷新当前页面' });
+      }
     });
   }
 
@@ -20,7 +34,7 @@
     }
 
     async loadCachedStatus() {
-      const { nexusUpdateStatus } = await chrome.storage.local.get(['nexusUpdateStatus']);
+      const { nexusUpdateStatus } = isExtAlive() ? await chrome.storage.local.get(['nexusUpdateStatus']).catch(() => ({})) : {};
       this.status = nexusUpdateStatus || null;
       return this.status;
     }
@@ -40,7 +54,7 @@
         this.nativeInfo = resp.info;
         return this.nativeInfo;
       }
-      this.nativeInfo = { connected: false, extId: chrome.runtime.id || '', error: resp.error || '未连接' };
+      this.nativeInfo = { connected: false, extId: isExtAlive() ? (chrome.runtime.id || '') : '', error: resp.error || '未连接' };
       return this.nativeInfo;
     }
 

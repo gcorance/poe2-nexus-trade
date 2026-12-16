@@ -33,11 +33,23 @@
     lastSyncAt: 0
   };
 
+  function isExtAlive() {
+    try { return Boolean(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id); } catch (_) { return false; }
+  }
+
   function swFetch(opts) {
     return new Promise((resolve) => {
-      chrome.runtime.sendMessage({ action: 'NEXUS_FETCH', ...opts }, (resp) => {
-        resolve(resp || { ok: false, error: 'No response from service worker' });
-      });
+      if (!isExtAlive()) {
+        resolve({ ok: false, error: '扩展已重载，请按 F5 刷新页面' });
+        return;
+      }
+      try {
+        chrome.runtime.sendMessage({ action: 'NEXUS_FETCH', ...opts }, (resp) => {
+          resolve(resp || { ok: false, error: 'No response from service worker' });
+        });
+      } catch (_) {
+        resolve({ ok: false, error: '扩展已重载，请按 F5 刷新页面' });
+      }
     });
   }
 
@@ -63,7 +75,12 @@
 
     async saveLocal() {
       this.data.updatedAt = Date.now();
-      await chrome.storage.local.set({ [STORAGE_KEY_DATA]: this.data });
+      try {
+        if (isExtAlive()) await chrome.storage.local.set({ [STORAGE_KEY_DATA]: this.data });
+        else window.NexusHudUI?.showToast?.('扩展已重载，请按 F5 刷新页面后再保存');
+      } catch (_) {
+        window.NexusHudUI?.showToast?.('扩展已重载，请按 F5 刷新页面后再保存');
+      }
       if (window.NexusHudUI && typeof window.NexusHudUI.refreshFavPanel === 'function') {
         window.NexusHudUI.refreshFavPanel();
       }
@@ -71,14 +88,18 @@
 
     async saveSyncConfig(cfg) {
       this.syncConfig = { ...this.syncConfig, ...cfg };
-      await chrome.storage.local.set({ [STORAGE_KEY_SYNC]: this.syncConfig });
+      try {
+        if (isExtAlive()) await chrome.storage.local.set({ [STORAGE_KEY_SYNC]: this.syncConfig });
+      } catch (_) {
+        window.NexusHudUI?.showToast?.('扩展已重载，请按 F5 刷新页面后再保存');
+      }
     }
 
     async addFolder(name, parentId = null) {
       const folder = {
         id: genId('fld'),
         name: String(name || '').trim() || '新建文件夹',
-        parentId: parentId && parentId !== 'default' ? parentId : null,
+        parentId: parentId || null,
         updatedAt: Date.now()
       };
       this.data.folders.push(folder);
@@ -127,7 +148,7 @@
 
     async moveFolder(folderId, targetParentId) {
       if (!folderId || folderId === 'default') return false;
-      const nextParent = targetParentId && targetParentId !== 'default' ? targetParentId : null;
+      const nextParent = targetParentId || null;
       if (nextParent === folderId) return false;
       if (nextParent && this._collectDescendantFolderIds(folderId).has(nextParent)) return false;
       const f = this.data.folders.find((x) => x.id === folderId);
