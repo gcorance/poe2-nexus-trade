@@ -1,0 +1,190 @@
+/**
+ * POE2 Nexus Trade - Main Orchestrator (v1.1.0)
+ * Connects MAIN world bridge <-> I18n / DomTranslator / Calc / Seller / Sync / HotUpdate / HUD
+ */
+(() => {
+  'use strict';
+
+  const BRIDGE_SRC = 'NEXUS_BRIDGE';
+  const CMD_SRC = 'NEXUS_CMD';
+
+  class NexusMainController {
+    constructor() {
+      this.settings = {
+        lang: 'zh-CN',
+        bilingualSearch: true,
+        showCardTelemetry: true,
+        normalizeQuality20: true,
+        updateConfig: {
+          autoCheck: true,
+          intervalHours: 6,
+          sourceType: 'github',
+          githubRepo: '',
+          githubBranch: 'main',
+          customManifestUrl: ''
+        }
+      };
+      this.rawEntriesById = new Map();
+      this.renderedRows = new WeakSet();
+      this.pendingRaf = false;
+      this.reqSeq = 1;
+    }
+
+    async boot() {
+      const stored = await chrome.storage.local.get(['nexusSettings']);
+      if (stored.nexusSettings) {
+        this.settings = {
+          ...this.settings,
+          ...stored.nexusSettings,
+          updateConfig: {
+            ...this.settings.updateConfig,
+            ...(stored.nexusSettings.updateConfig || {})
+          }
+        };
+      }
+
+      this._listenBridge();
+
+      await Promise.all([
+        window.NexusI18nEngine.init(this.settings),
+        window.NexusSyncEngine.init(),
+        window.NexusHotUpdate.loadCachedStatus()
+      ]);
+
+      // Push dictionary to MAIN world bridge immediately
+      this.pushDictionaryToBridge(false);
+
+      // Start incremental DOM translator for item cards & page labels!
+      if (window.NexusDomTranslator) {
+        window.NexusDomTranslator.start();
+      }
+
+      window.NexusSellerEngine.onUpdate = (stats) => {
+        window.NexusHudUI.updateDupCounter(stats.duplicateSellers);
+      };
+
+      window.NexusHudUI.mount(this.settings);
+      this._observeResults();
+    }
+
+    async saveSettings() {
+      await chrome.storage.local.set({ nexusSettings: this.settings });
+    }
+
+    sendBridge(type, payload) {
+      const reqId = this.reqSeq++;
+      window.postMessage({ source: CMD_SRC, type, payload, reqId }, '*');
+      return reqId;
+    }
+
+    pushDictionaryToBridge(clearCache = false) {
+      if (!window.NexusI18nEngine.loaded) return;
+      const payload = window.NexusI18nEngine.buildBridgePayload(clearCache);
+      this.sendBridge('PUSH_DICT', payload);
+    }
+
+    async changeLanguage(lang) {
+      this.settings.lang = lang;
+      await this.saveSettings();
+      window.NexusI18nEngine.setLanguage(lang, this.settings.bilingualSearch);
+      this.pushDictionaryToBridge(true);
+      // Immediately re-translate entire visible DOM & item cards without page refresh!
+      if (window.NexusDomTranslator) {
+        window.NexusDomTranslator.onLanguageChanged();
+      }
+      window.NexusHudUI.showToast(`已实时切换为 ${lang}（物品卡与页面已即时生效）`);
+      if (window.NexusHudUI.drawerOpen) window.NexusHudUI.renderTab();
+    }
+
+    _listenBridge() {
+      window.addEventListener('message', (ev) => {
+        if (ev.source !== window || !ev.data || ev.data.source !== BRIDGE_SRC) return;
+        const { type, payload } = ev.data;
+
+        if (type === 'BRIDGE_READY') {
+          this.pushDictionaryToBridge(false);
+          return;
+        }
+
+        if (type === 'SEARCH_CAPTURED') {
+          this.rawEntriesById.clear();
+          window.NexusCalcEngine.reset();
+          window.NexusSellerEngine.onSearchCaptured(payload);
+          return;
+        }
+
+        if (type === 'FETCH_CAPTURED') {
+          const entries = payload.result || [];
+          for (let i = 0; i < entries.length; i++) {
+            const entry = entries[i];
+            if (!entry || !entry.id) continue;
+            this.rawEntriesById.set(entry.id, entry);
+            window.NexusCalcEngine.evaluateEntry(entry);
+          }
+          window.NexusSellerEngine.ingestItems(entries);
+          this._scheduleCardRender();
+          if (window.NexusDomTranslator) {
+            window.NexusDomTranslator.schedule(false);
+          }
+          if (window.NexusCalcEngine.activeSort !== 'default') {
+            setTimeout(() => window.NexusCalcEngine.sortResultDom(window.NexusCalcEngine.activeSort), 120);
+          }
+        }
+      });
+
+      chrome.runtime.onMessage.addListener((msg) => {
+        if (msg?.action === 'NEXUS_SET_LANG' && msg.lang) {
+          this.changeLanguage(msg.lang);
+        } else if (msg?.action === 'NEXUS_OPEN_DRAWER') {
+          window.NexusHudUI.openDrawer(msg.tab || 'affix');
+        }
+      });
+    }
+
+    _observeResults() {
+      const observer = new MutationObserver((mutations) => {
+        for (let i = 0; i < mutations.length; i++) {
+          if (mutations[i].addedNodes.length > 0) {
+            this._scheduleCardRender();
+            break;
+          }
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+
+    _scheduleCardRender() {
+      if (this.pendingRaf) return;
+      this.pendingRaf = true;
+      requestAnimationFrame(() => {
+        this.pendingRaf = false;
+        this._renderVisibleCards();
+      });
+    }
+
+    _renderVisibleCards() {
+      if (!this.settings.showCardTelemetry) return;
+      const rows = document.querySelectorAll('.results .resultset > .row[data-id]');
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const id = row.getAttribute('data-id');
+        if (!id || !this.rawEntriesById.has(id)) continue;
+
+        const entry = this.rawEntriesById.get(id);
+        const metrics = window.NexusCalcEngine.getMetrics(id);
+        const sellerInfo = window.NexusSellerEngine.getSellerCountForItem(id);
+
+        const prevSellerCnt = row.dataset.nexusSellerCnt;
+        const curSellerCnt = String(sellerInfo?.count || 0);
+        if (this.renderedRows.has(row) && prevSellerCnt === curSellerCnt) continue;
+
+        row.dataset.nexusSellerCnt = curSellerCnt;
+        this.renderedRows.add(row);
+        window.NexusHudUI.renderItemCardBar(row, entry, metrics, sellerInfo);
+      }
+    }
+  }
+
+  window.NexusMain = new NexusMainController();
+  window.NexusMain.boot().catch((err) => console.error('[POE2 Nexus] Boot error:', err));
+})();

@@ -1,0 +1,6 @@
+key.pem
+*.pem
+*.crx
+*.zip
+__pycache__/
+.DS_Store

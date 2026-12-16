@@ -1,0 +1,6217 @@
+{
+ "meta": {
+  "built": "2026-12-13",
+  "source": "repoe-fork.github.io/poe2 base_items + official trade2 implicit stats",
+  "cats": {
+   "accessory.amulet": 24,
+   "accessory.ring": 26,
+   "accessory.belt": 18,
+   "weapon.bow": 36,
+   "weapon.claw": 13,
+   "weapon.dagger": 24,
+   "weapon.onesword": 26,
+   "weapon.oneaxe": 13,
+   "weapon.onemace": 36,
+   "weapon.spear": 37,
+   "weapon.flail": 13,
+   "weapon.twosword": 32,
+   "weapon.twoaxe": 13,
+   "weapon.twomace": 40,
+   "weapon.warstaff": 37,
+   "weapon.talisman": 31,
+   "weapon.crossbow": 39,
+   "weapon.wand": 17,
+   "weapon.sceptre": 13,
+   "weapon.staff": 19,
+   "armour.quiver": 11,
+   "weapon.trap": 23
+  },
+  "bases": 541,
+  "unmatched": 5,
+  "note": "二代基底清单 + 固有隐式；u=1 为站点暂无可筛条目占位，未硬配编号。"
+ },
+ "cats": {
+  "accessory.amulet": [
+   {
+    "n": "赤红项链",
+    "en": "Crimson Amulet",
+    "slug": "Crimson_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3325883026",
+      "n": "生命每秒再生 #"
+     }
+    ]
+   },
+   {
+    "n": "碧蓝项链",
+    "en": "Azure Amulet",
+    "slug": "Azure_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_789117908",
+      "n": "魔力再生率提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "琥珀项链",
+    "en": "Amber Amulet",
+    "slug": "Amber_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_4080418644",
+      "n": "# 力量"
+     }
+    ]
+   },
+   {
+    "n": "翠玉项链",
+    "en": "Jade Amulet",
+    "slug": "Jade_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3261801346",
+      "n": "# 敏捷"
+     }
+    ]
+   },
+   {
+    "n": "海玉项链",
+    "en": "Lapis Amulet",
+    "slug": "Lapis_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_328541901",
+      "n": "# 智慧"
+     }
+    ]
+   },
+   {
+    "n": "月影项链",
+    "en": "Lunar Amulet",
+    "slug": "Lunar_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3489782002",
+      "n": "# 能量护盾上限"
+     }
+    ]
+   },
+   {
+    "n": "血岩项链",
+    "en": "Bloodstone Amulet",
+    "slug": "Bloodstone_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_983749596",
+      "n": "生命上限提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "星辉项链",
+    "en": "Stellar Amulet",
+    "slug": "Stellar_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1379411836",
+      "n": "# 全属性"
+     }
+    ]
+   },
+   {
+    "n": "日曜项链",
+    "en": "Solar Amulet",
+    "slug": "Solar_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3981240776",
+      "n": "# 精魂"
+     }
+    ]
+   },
+   {
+    "n": "帝金项链",
+    "en": "Gold Amulet",
+    "slug": "Gold_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3917489142",
+      "n": "物品稀有度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "珠光项链",
+    "en": "Pearlescent Amulet",
+    "slug": "Pearlescent_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2901986750",
+      "n": "所有元素抗性 #%"
+     }
+    ]
+   },
+   {
+    "n": "真相之链",
+    "en": "Veridical Chain",
+    "slug": "Veridical_Chain",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_4273473110",
+      "n": "符文结界上限提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "Scarlet Pendant",
+    "en": "Scarlet Pendant",
+    "slug": "Scarlet_Pendant",
+    "release": "released",
+    "imp": [
+     {
+      "n": "AmuletImplicitLifeCost1",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "符文师匠真相之链",
+    "en": "Runemastered Veridical Chain",
+    "slug": "Runemastered_Veridical_Chain",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_4273473110",
+      "n": "符文结界上限提高 #%"
+     },
+     {
+      "id": "implicit.stat_3676141501",
+      "n": "#% 冰霜抗性上限"
+     },
+     {
+      "id": "implicit.stat_1078455967",
+      "n": "所有冰霜技能等级 #"
+     }
+    ]
+   },
+   {
+    "n": "哀悼项链",
+    "en": "Lament Amulet",
+    "slug": "Lament_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3182714256",
+      "n": "允许的前缀 #"
+     },
+     {
+      "id": "implicit.stat_718638445",
+      "n": "允许的后缀 #"
+     }
+    ]
+   },
+   {
+    "n": "预兆项链",
+    "en": "Portent Amulet",
+    "slug": "Portent_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3182714256",
+      "n": "允许的前缀 #"
+     },
+     {
+      "id": "implicit.stat_718638445",
+      "n": "允许的后缀 #"
+     }
+    ]
+   },
+   {
+    "n": "失神项链",
+    "en": "Absent Amulet",
+    "slug": "Absent_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3182714256",
+      "n": "允许的前缀 #"
+     },
+     {
+      "id": "implicit.stat_718638445",
+      "n": "允许的后缀 #"
+     }
+    ]
+   },
+   {
+    "n": "日冕项链",
+    "en": "Corona Amulet",
+    "slug": "Corona_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1458343515",
+      "n": "此物品可作为头盔获得镶嵌物的加成"
+     }
+    ]
+   },
+   {
+    "n": "暮色项链",
+    "en": "Dusk Amulet",
+    "slug": "Dusk_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3182714256",
+      "n": "允许的前缀 #"
+     },
+     {
+      "id": "implicit.stat_718638445",
+      "n": "允许的后缀 #"
+     }
+    ]
+   },
+   {
+    "n": "薄暮项链",
+    "en": "Gloam Amulet",
+    "slug": "Gloam_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3182714256",
+      "n": "允许的前缀 #"
+     },
+     {
+      "id": "implicit.stat_718638445",
+      "n": "允许的后缀 #"
+     }
+    ]
+   },
+   {
+    "n": "半影项链",
+    "en": "Penumbra Amulet",
+    "slug": "Penumbra_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3182714256",
+      "n": "允许的前缀 #"
+     },
+     {
+      "id": "implicit.stat_718638445",
+      "n": "允许的后缀 #"
+     }
+    ]
+   },
+   {
+    "n": "暗黑项链",
+    "en": "Tenebrous Amulet",
+    "slug": "Tenebrous_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3182714256",
+      "n": "允许的前缀 #"
+     },
+     {
+      "id": "implicit.stat_718638445",
+      "n": "允许的后缀 #"
+     }
+    ]
+   },
+   {
+    "n": "畸变项链",
+    "en": "Twisted Amulet",
+    "slug": "Twisted_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3182714256",
+      "n": "允许的前缀 #"
+     },
+     {
+      "id": "implicit.stat_718638445",
+      "n": "允许的后缀 #"
+     }
+    ]
+   },
+   {
+    "n": "扭曲项链",
+    "en": "Distorted Amulet",
+    "slug": "Distorted_Amulet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3182714256",
+      "n": "允许的前缀 #"
+     },
+     {
+      "id": "implicit.stat_718638445",
+      "n": "允许的后缀 #"
+     }
+    ]
+   }
+  ],
+  "accessory.ring": [
+   {
+    "n": "金环",
+    "en": "Golden Hoop",
+    "slug": "Golden_Hoop",
+    "release": "unique_only",
+    "imp": [
+     {
+      "id": "implicit.stat_1379411836",
+      "n": "# 全属性"
+     }
+    ]
+   },
+   {
+    "n": "锻铁戒指",
+    "en": "Iron Ring",
+    "slug": "Iron_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3032590688",
+      "n": "攻击附加 # - # 物理伤害"
+     }
+    ]
+   },
+   {
+    "n": "青金戒指",
+    "en": "Lazuli Ring",
+    "slug": "Lazuli_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2748665614",
+      "n": "魔力上限提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "红玉戒指",
+    "en": "Ruby Ring",
+    "slug": "Ruby_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3372524247",
+      "n": "火焰抗性 #%"
+     }
+    ]
+   },
+   {
+    "n": "蓝玉戒指",
+    "en": "Sapphire Ring",
+    "slug": "Sapphire_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_4220027924",
+      "n": "冰霜抗性 #%"
+     }
+    ]
+   },
+   {
+    "n": "黄玉戒指",
+    "en": "Topaz Ring",
+    "slug": "Topaz_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1671376347",
+      "n": "闪电抗性 #%"
+     }
+    ]
+   },
+   {
+    "n": "紫晶戒指",
+    "en": "Amethyst Ring",
+    "slug": "Amethyst_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2923486259",
+      "n": "混沌抗性 #%"
+     }
+    ]
+   },
+   {
+    "n": "翡翠戒指",
+    "en": "Emerald Ring",
+    "slug": "Emerald_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_624954515",
+      "n": "命中值提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "珠玉戒指",
+    "en": "Pearl Ring",
+    "slug": "Pearl_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2891184298",
+      "n": "施法速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "三相戒指",
+    "en": "Prismatic Ring",
+    "slug": "Prismatic_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2901986750",
+      "n": "所有元素抗性 #%"
+     }
+    ]
+   },
+   {
+    "n": "金光戒指",
+    "en": "Gold Ring",
+    "slug": "Gold_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3917489142",
+      "n": "物品稀有度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "潜能之戒",
+    "en": "Unset Ring",
+    "slug": "Unset_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_958696139",
+      "n": "获得 1 个额外技能栏位"
+     }
+    ]
+   },
+   {
+    "n": "深渊印戒",
+    "en": "Abyssal Signet",
+    "slug": "Abyssal_Signet",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2646093132",
+      "n": "击中时施加深渊损耗"
+     }
+    ]
+   },
+   {
+    "n": "双玉戒指",
+    "en": "Two-Stone Ring",
+    "slug": "Two-Stone_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2915988346",
+      "n": "#% 火焰与冰霜抗性"
+     },
+     {
+      "id": "implicit.stat_3441501978",
+      "n": "#% 火焰与闪电抗性"
+     },
+     {
+      "id": "implicit.stat_4277795662",
+      "n": "#% 冰霜与闪电抗性"
+     }
+    ]
+   },
+   {
+    "n": "生息戒指",
+    "en": "Biostatic Ring",
+    "slug": "Biostatic_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_569299859",
+      "n": "#% 全部抗性上限"
+     }
+    ]
+   },
+   {
+    "n": "活力戒指",
+    "en": "Vitalic Ring",
+    "slug": "Vitalic_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_983749596",
+      "n": "生命上限提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "记忆戒指",
+    "en": "Mnemonic Ring",
+    "slug": "Mnemonic_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2748665614",
+      "n": "魔力上限提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "动能戒指",
+    "en": "Kinetic Ring",
+    "slug": "Kinetic_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3032590688",
+      "n": "攻击附加 # - # 物理伤害"
+     }
+    ]
+   },
+   {
+    "n": "幻梦戒指",
+    "en": "Oneiric Ring",
+    "slug": "Oneiric_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_736967255",
+      "n": "混沌伤害提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "贪婪戒指",
+    "en": "Grasping Ring",
+    "slug": "Grasping_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1856590738",
+      "n": "此物品可作为手套获得镶嵌物的加成"
+     }
+    ]
+   },
+   {
+    "n": "暮色戒指",
+    "en": "Dusk Ring",
+    "slug": "Dusk_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3182714256",
+      "n": "允许的前缀 #"
+     },
+     {
+      "id": "implicit.stat_718638445",
+      "n": "允许的后缀 #"
+     }
+    ]
+   },
+   {
+    "n": "薄暮戒指",
+    "en": "Gloam Ring",
+    "slug": "Gloam_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3182714256",
+      "n": "允许的前缀 #"
+     },
+     {
+      "id": "implicit.stat_718638445",
+      "n": "允许的后缀 #"
+     }
+    ]
+   },
+   {
+    "n": "半影戒指",
+    "en": "Penumbra Ring",
+    "slug": "Penumbra_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3182714256",
+      "n": "允许的前缀 #"
+     },
+     {
+      "id": "implicit.stat_718638445",
+      "n": "允许的后缀 #"
+     }
+    ]
+   },
+   {
+    "n": "暗黑戒指",
+    "en": "Tenebrous Ring",
+    "slug": "Tenebrous_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3182714256",
+      "n": "允许的前缀 #"
+     },
+     {
+      "id": "implicit.stat_718638445",
+      "n": "允许的后缀 #"
+     }
+    ]
+   },
+   {
+    "n": "裂隙戒指",
+    "en": "Breach Ring",
+    "slug": "Breach_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2039822488",
+      "n": "品质上限 #%"
+     }
+    ]
+   },
+   {
+    "n": "精炼裂隙戒指",
+    "en": "Refined Breach Ring",
+    "slug": "Refined_Breach_Ring",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2039822488",
+      "n": "品质上限 #%"
+     }
+    ]
+   }
+  ],
+  "accessory.belt": [
+   {
+    "n": "金羽腰带",
+    "en": "Golden Obi",
+    "slug": "Golden_Obi",
+    "release": "unique_only",
+    "imp": [
+     {
+      "id": "implicit.stat_3917489142",
+      "n": "物品稀有度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "生皮腰带",
+    "en": "Rawhide Belt",
+    "slug": "Rawhide_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_821241191",
+      "n": "药剂的生命回复提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "亚麻腰带",
+    "en": "Linen Belt",
+    "slug": "Linen_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2222186378",
+      "n": "药剂的魔力回复提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "宽大腰带",
+    "en": "Wide Belt",
+    "slug": "Wide_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1836676211",
+      "n": "获得的药剂充能提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "加长腰带",
+    "en": "Long Belt",
+    "slug": "Long_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1389754388",
+      "n": "咒符效果的持续时间延长 #%"
+     }
+    ]
+   },
+   {
+    "n": "嵌板腰带",
+    "en": "Plate Belt",
+    "slug": "Plate_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "n": "BeltImplicitPhysicalDamageReductionRating1",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "华丽腰带",
+    "en": "Ornate Belt",
+    "slug": "Ornate_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1570770415",
+      "n": "使用的咒符充能降低 #%"
+     }
+    ]
+   },
+   {
+    "n": "环锁腰带",
+    "en": "Mail Belt",
+    "slug": "Mail_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_644456512",
+      "n": "使用的药剂充能降低 #%"
+     }
+    ]
+   },
+   {
+    "n": "双重腰带",
+    "en": "Double Belt",
+    "slug": "Double_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3585532255",
+      "n": "获得的咒符充能提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "重革腰带",
+    "en": "Heavy Belt",
+    "slug": "Heavy_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_680068163",
+      "n": "晕眩阈值提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文师匠重革腰带",
+    "en": "Runemastered Heavy Belt",
+    "slug": "Runemastered_Heavy_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_680068163",
+      "n": "晕眩阈值提高 #%"
+     },
+     {
+      "id": "implicit.stat_2650263616",
+      "n": "药剂的 #% 生命回复效果也作用于符文结界"
+     },
+     {
+      "id": "implicit.stat_2392260628",
+      "n": "符文结界再生率提高 #%"
+     },
+     {
+      "id": "implicit.stat_3408607858",
+      "n": "符文结界回复可溢出符文结界上限"
+     },
+     {
+      "id": "implicit.stat_731781020",
+      "n": "药剂每秒获得 # 次充能"
+     }
+    ]
+   },
+   {
+    "n": "万用腰带",
+    "en": "Utility Belt",
+    "slug": "Utility_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_462041840",
+      "n": "#% 的药剂回复量立即生效"
+     }
+    ]
+   },
+   {
+    "n": "精致腰带",
+    "en": "Fine Belt",
+    "slug": "Fine_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "n": "BeltImplicitFlaskPassiveChargeGain1",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "满载腰带",
+    "en": "Loaded Belt",
+    "slug": "Loaded_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "n": "UniqueBeltImplicitIncreasedNumberOfGrenades1",
+      "u": 1
+     },
+     {
+      "n": "UniqueBeltImplicitIncreasedNumberOfCrossbowBolts1",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "追踪腰带",
+    "en": "Stalking Belt",
+    "slug": "Stalking_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1416292992",
+      "n": "具有 # 个咒符栏"
+     },
+     {
+      "id": "implicit.stat_2733960806",
+      "n": "此物品可作为鞋子获得镶嵌物的加成"
+     }
+    ]
+   },
+   {
+    "n": "祈求腰带",
+    "en": "Invoking Belt",
+    "slug": "Invoking_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1416292992",
+      "n": "具有 # 个咒符栏"
+     },
+     {
+      "id": "implicit.stat_2891184298",
+      "n": "施法速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "肌力腰带",
+    "en": "Sinew Belt",
+    "slug": "Sinew_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1416292992",
+      "n": "具有 # 个咒符栏"
+     },
+     {
+      "id": "implicit.stat_4080418644",
+      "n": "# 力量"
+     }
+    ]
+   },
+   {
+    "n": "分叉腰带",
+    "en": "Forking Belt",
+    "slug": "Forking_Belt",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1416292992",
+      "n": "具有 # 个咒符栏"
+     },
+     {
+      "id": "implicit.stat_2231156303",
+      "n": "闪电伤害提高 #%"
+     }
+    ]
+   }
+  ],
+  "weapon.bow": [
+   {
+    "n": "粗制弓",
+    "en": "Crude Bow",
+    "slug": "Crude_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "短弓",
+    "en": "Shortbow",
+    "slug": "Shortbow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "监守弓",
+    "en": "Warden Bow",
+    "slug": "Warden_Bow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "投射物攻击有 #% 几率连锁",
+      "id": "implicit.stat_1028592286"
+     }
+    ]
+   },
+   {
+    "n": "反曲弓",
+    "en": "Recurve Bow",
+    "slug": "Recurve_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "复合弓",
+    "en": "Composite Bow",
+    "slug": "Composite_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "双弦弓",
+    "en": "Dualstring Bow",
+    "slug": "Dualstring_Bow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "弓类攻击有 #% 的溢出几率发射一个额外投射物",
+      "id": "implicit.stat_2463230181"
+     }
+    ]
+   },
+   {
+    "n": "教徒弓",
+    "en": "Cultist Bow",
+    "slug": "Cultist_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "狂热弓",
+    "en": "Zealot Bow",
+    "slug": "Zealot_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "轰击弓",
+    "en": "Artillery Bow",
+    "slug": "Artillery_Bow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "弓类雨技能发射的投射物数量提高 #%",
+      "id": "implicit.stat_625824234"
+     }
+    ]
+   },
+   {
+    "n": "部族弓",
+    "en": "Tribal Bow",
+    "slug": "Tribal_Bow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "目标可以同时受到你造成的 # 个中毒效果影响",
+      "id": "implicit.stat_1755296234"
+     }
+    ]
+   },
+   {
+    "n": "双臂弓",
+    "en": "Double Limb Bow",
+    "slug": "Double_Limb_Bow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "可重复的攻击有 #% 的几率额外重复一次",
+      "id": "implicit.stat_3182919012"
+     }
+    ]
+   },
+   {
+    "n": "巨弓",
+    "en": "Greatbow",
+    "slug": "Greatbow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "品质上限 #%",
+      "id": "implicit.stat_2039822488"
+     },
+     {
+      "n": "投射物射程降低 50%",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "重装强弓",
+    "en": "Heavy Bow",
+    "slug": "Heavy_Bow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "印记技能的上限 +#",
+      "id": "implicit.stat_1453687670"
+     }
+    ]
+   },
+   {
+    "n": "蛇纹短弓",
+    "en": "Snakewood Shortbow",
+    "slug": "Snakewood_Shortbow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "保护者之弓",
+    "en": "Protector Bow",
+    "slug": "Protector_Bow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "投射物攻击有 #% 几率连锁",
+      "id": "implicit.stat_1028592286"
+     }
+    ]
+   },
+   {
+    "n": "骑射之弓",
+    "en": "Rider Bow",
+    "slug": "Rider_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "双生之弓",
+    "en": "Twin Bow",
+    "slug": "Twin_Bow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "弓类攻击有 #% 的溢出几率发射一个额外投射物",
+      "id": "implicit.stat_2463230181"
+     }
+    ]
+   },
+   {
+    "n": "联排之弓",
+    "en": "Adherent Bow",
+    "slug": "Adherent_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "军用战弓",
+    "en": "Militant Bow",
+    "slug": "Militant_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文粗制弓",
+    "en": "Runeforged Crude Bow",
+    "slug": "Runeforged_Crude_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文短弓",
+    "en": "Runeforged Shortbow",
+    "slug": "Runeforged_Shortbow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "投射物分叉时，有 #% 的几率发射一个额外投射物",
+      "id": "implicit.stat_3003542304"
+     }
+    ]
+   },
+   {
+    "n": "符文监守弓",
+    "en": "Runeforged Warden Bow",
+    "slug": "Runeforged_Warden_Bow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "投射物攻击有 #% 几率连锁",
+      "id": "implicit.stat_1028592286"
+     }
+    ]
+   },
+   {
+    "n": "符文反曲弓",
+    "en": "Runeforged Recurve Bow",
+    "slug": "Runeforged_Recurve_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文复合弓",
+    "en": "Runeforged Composite Bow",
+    "slug": "Runeforged_Composite_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文双弦弓",
+    "en": "Runeforged Dualstring Bow",
+    "slug": "Runeforged_Dualstring_Bow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "弓类攻击有 #% 的溢出几率发射一个额外投射物",
+      "id": "implicit.stat_2463230181"
+     }
+    ]
+   },
+   {
+    "n": "符文狂热弓",
+    "en": "Runeforged Zealot Bow",
+    "slug": "Runeforged_Zealot_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "铁木短弓",
+    "en": "Ironwood Shortbow",
+    "slug": "Ironwood_Shortbow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "骑兵之弓",
+    "en": "Cavalry Bow",
+    "slug": "Cavalry_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "守护者之弓",
+    "en": "Guardian Bow",
+    "slug": "Guardian_Bow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "投射物攻击有 #% 几率连锁",
+      "id": "implicit.stat_1028592286"
+     }
+    ]
+   },
+   {
+    "n": "双子之弓",
+    "en": "Gemini Bow",
+    "slug": "Gemini_Bow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "弓类攻击有 #% 的溢出几率发射一个额外投射物",
+      "id": "implicit.stat_2463230181"
+     }
+    ]
+   },
+   {
+    "n": "狂热之弓",
+    "en": "Fanatic Bow",
+    "slug": "Fanatic_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "寻战之弓",
+    "en": "Warmonger Bow",
+    "slug": "Warmonger_Bow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "毁灭者之弓",
+    "en": "Obliterator Bow",
+    "slug": "Obliterator_Bow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "弓类雨技能发射的投射物数量提高 #%",
+      "id": "implicit.stat_625824234"
+     }
+    ]
+   },
+   {
+    "n": "酋长之弓",
+    "en": "Chieftain Bow",
+    "slug": "Chieftain_Bow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "目标可以同时受到你造成的 # 个中毒效果影响",
+      "id": "implicit.stat_1755296234"
+     }
+    ]
+   },
+   {
+    "n": "战弓",
+    "en": "Warbow",
+    "slug": "Warbow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "品质上限 #%",
+      "id": "implicit.stat_2039822488"
+     },
+     {
+      "n": "投射物射程降低 50%",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "心木短弓",
+    "en": "Heartwood Shortbow",
+    "slug": "Heartwood_Shortbow",
+    "release": "released",
+    "imp": []
+   }
+  ],
+  "weapon.claw": [
+   {
+    "n": "粗制利爪",
+    "en": "Crude Claw",
+    "slug": "Crude_Claw",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "绘彩利爪",
+    "en": "Pict Claw",
+    "slug": "Pict_Claw",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "狼骨利爪",
+    "en": "Wolfbone Claw",
+    "slug": "Wolfbone_Claw",
+    "release": "released",
+    "imp": [
+     {
+      "n": "每击中一名敌人获得 8 点生命",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "分叉利爪",
+    "en": "Forked Claw",
+    "slug": "Forked_Claw",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "护板利爪",
+    "en": "Plated Claw",
+    "slug": "Plated_Claw",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "锋刃利爪",
+    "en": "Edged Claw",
+    "slug": "Edged_Claw",
+    "release": "released",
+    "imp": [
+     {
+      "n": "击中时有 (15—25)% 的几率致盲敌人",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "弧形利爪",
+    "en": "Arced Claw",
+    "slug": "Arced_Claw",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "钩齿利爪",
+    "en": "Hooked Claw",
+    "slug": "Hooked_Claw",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "琉锋利爪",
+    "en": "Razorglass Claw",
+    "slug": "Razorglass_Claw",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "鲨颚利爪",
+    "en": "Sharktooth Claw",
+    "slug": "Sharktooth_Claw",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "重装利爪",
+    "en": "Armoured Claw",
+    "slug": "Armoured_Claw",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "洞穿利爪",
+    "en": "Piercing Claw",
+    "slug": "Piercing_Claw",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "猛禽利爪",
+    "en": "Talon Claw",
+    "slug": "Talon_Claw",
+    "release": "released",
+    "imp": []
+   }
+  ],
+  "weapon.dagger": [
+   {
+    "n": "虚空飞刃",
+    "en": "Ethereal Blade",
+    "slug": "Ethereal_Blade",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "玻璃利片",
+    "en": "Glass Shank",
+    "slug": "Glass_Shank",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "巫妪小刀",
+    "en": "Crone Knife",
+    "slug": "Crone_Knife",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "朴实匕首",
+    "en": "Simple Dagger",
+    "slug": "Simple_Dagger",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "剥皮小刀",
+    "en": "Skinning Knife",
+    "slug": "Skinning_Knife",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3695891184",
+      "n": "每击败一名敌人获得 # 点生命"
+     }
+    ]
+   },
+   {
+    "n": "月刃匕首",
+    "en": "Moon Dagger",
+    "slug": "Moon_Dagger",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1353356489",
+      "n": "伏击打击获得月影加持"
+     }
+    ]
+   },
+   {
+    "n": "雕纹小刀",
+    "en": "Engraved Knife",
+    "slug": "Engraved_Knife",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3868391335",
+      "n": "伏击使用该武器击中造成的伤害为幸运"
+     }
+    ]
+   },
+   {
+    "n": "黑曜石匕首",
+    "en": "Obsidian Dagger",
+    "slug": "Obsidian_Dagger",
+    "release": "released",
+    "imp": [
+     {
+      "n": "伏击使用该武器击中时，施加流血",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "放血匕首",
+    "en": "Bloodletting Dagger",
+    "slug": "Bloodletting_Dagger",
+    "release": "released",
+    "imp": [
+     {
+      "n": "伏击使用此武器击中会在击中时施加等同于所造成伤害 (21—37)% 的腐化之血",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "拆信小刀",
+    "en": "Mail Breaker",
+    "slug": "Mail_Breaker",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1964837119",
+      "n": "伏击使用该武器击中时，粉碎 # 点护甲"
+     }
+    ]
+   },
+   {
+    "n": "幻影短剑",
+    "en": "Phantom Kris",
+    "slug": "Phantom_Kris",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1953405407",
+      "n": "黑暗上限 #"
+     }
+    ]
+   },
+   {
+    "n": "格挡匕首",
+    "en": "Parrying Dagger",
+    "slug": "Parrying_Dagger",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "充能短剑",
+    "en": "Charged Dirk",
+    "slug": "Charged_Dirk",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1978912280",
+      "n": "使用此武器施加的穿刺为电化穿刺"
+     }
+    ]
+   },
+   {
+    "n": "五指短剑",
+    "en": "Cinquedea",
+    "slug": "Cinquedea",
+    "release": "released",
+    "imp": [
+     {
+      "n": "击中时额外提取最多 1 层穿刺",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "巫蛊之刃",
+    "en": "Hexed Blade",
+    "slug": "Hexed_Blade",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "磨砺匕首",
+    "en": "Honed Dagger",
+    "slug": "Honed_Dagger",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "新月匕首",
+    "en": "Crescent Dagger",
+    "slug": "Crescent_Dagger",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1353356489",
+      "n": "伏击打击获得月影加持"
+     }
+    ]
+   },
+   {
+    "n": "华丽小刀",
+    "en": "Ornate Knife",
+    "slug": "Ornate_Knife",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3868391335",
+      "n": "伏击使用该武器击中造成的伤害为幸运"
+     }
+    ]
+   },
+   {
+    "n": "午夜短剑",
+    "en": "Midnight Dirk",
+    "slug": "Midnight_Dirk",
+    "release": "released",
+    "imp": [
+     {
+      "n": "伏击使用该武器击中时，施加流血",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "仪式匕首",
+    "en": "Ritual Dagger",
+    "slug": "Ritual_Dagger",
+    "release": "released",
+    "imp": [
+     {
+      "n": "伏击使用此武器击中会在击中时施加等同于所造成伤害 (21—37)% 的腐化之血",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "破甲刺刃",
+    "en": "Plate Piercer",
+    "slug": "Plate_Piercer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1964837119",
+      "n": "伏击使用该武器击中时，粉碎 # 点护甲"
+     }
+    ]
+   },
+   {
+    "n": "灵体短剑",
+    "en": "Spectral Kris",
+    "slug": "Spectral_Kris",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1953405407",
+      "n": "黑暗上限 #"
+     }
+    ]
+   },
+   {
+    "n": "风暴匕首",
+    "en": "Storm Dagger",
+    "slug": "Storm_Dagger",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1978912280",
+      "n": "使用此武器施加的穿刺为电化穿刺"
+     }
+    ]
+   },
+   {
+    "n": "翼形匕首",
+    "en": "Winged Dagger",
+    "slug": "Winged_Dagger",
+    "release": "released",
+    "imp": [
+     {
+      "n": "投射物攻击额外连锁一次",
+      "u": 1
+     }
+    ]
+   }
+  ],
+  "weapon.onesword": [
+   {
+    "n": "金色之刃",
+    "en": "Golden Blade",
+    "slug": "Golden_Blade",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1379411836",
+      "n": "# 全属性"
+     }
+    ]
+   },
+   {
+    "n": "能量之刃",
+    "en": "Energy Blade",
+    "slug": "Energy_Blade",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "短剑",
+    "en": "Shortsword",
+    "slug": "Shortsword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "阔剑",
+    "en": "Broadsword",
+    "slug": "Broadsword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "庇护之剑",
+    "en": "Sanctuary Sword",
+    "slug": "Sanctuary_Sword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_1156833964",
+      "n": "被招架减益额外持续 # 秒"
+     }
+    ]
+   },
+   {
+    "n": "弯刀",
+    "en": "Scimitar",
+    "slug": "Scimitar",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "焦痕短剑",
+    "en": "Charred Shortsword",
+    "slug": "Charred_Shortsword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_2443492284",
+      "n": "你造成的点燃的伤害生效速度加快 #%"
+     }
+    ]
+   },
+   {
+    "n": "镰刃剑",
+    "en": "Sickle Sword",
+    "slug": "Sickle_Sword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_548198834",
+      "n": "此武器的近战打击范围提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "杀戮之刃",
+    "en": "Slaughter Blade",
+    "slug": "Slaughter_Blade",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "珍奇之刃",
+    "en": "Treasured Blade",
+    "slug": "Treasured_Blade",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3917489142",
+      "n": "物品稀有度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "军用长刀",
+    "en": "Cutlass",
+    "slug": "Cutlass",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "n": "预备姿态的移动速度惩罚总降 25%",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "符文短剑",
+    "en": "Runic Shortsword",
+    "slug": "Runic_Shortsword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_962347445",
+      "n": "# 插槽上限"
+     }
+    ]
+   },
+   {
+    "n": "双刃弯刀",
+    "en": "Kopis",
+    "slug": "Kopis",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "统帅利剑",
+    "en": "Commander Sword",
+    "slug": "Commander_Sword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_4196525409",
+      "n": "获得相当于武器伤害 #% 的奋威"
+     }
+    ]
+   },
+   {
+    "n": "弯刃大刀",
+    "en": "Falchion",
+    "slug": "Falchion",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "哥特长剑",
+    "en": "Gothic Sword",
+    "slug": "Gothic_Sword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3950762415",
+      "n": "你造成的打击每 # 秒受到一次吸血加持"
+     }
+    ]
+   },
+   {
+    "n": "黑暗之刃",
+    "en": "Dark Blade",
+    "slug": "Dark_Blade",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_1725749947",
+      "n": "击中时赋予 # 点怒火"
+     },
+     {
+      "id": "implicit.stat_3397399321",
+      "n": "每有一点怒火，获得 # 到 # 附加混沌伤害"
+     }
+    ]
+   },
+   {
+    "n": "殓骨之剑",
+    "en": "Mortuary Sword",
+    "slug": "Mortuary_Sword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_1156833964",
+      "n": "被招架减益额外持续 # 秒"
+     }
+    ]
+   },
+   {
+    "n": "骑兵马刀",
+    "en": "Sabre",
+    "slug": "Sabre",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "熔岩短剑",
+    "en": "Molten Shortsword",
+    "slug": "Molten_Shortsword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_2443492284",
+      "n": "你造成的点燃的伤害生效速度加快 #%"
+     }
+    ]
+   },
+   {
+    "n": "梅塞尔剑",
+    "en": "Messer",
+    "slug": "Messer",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "n": "预备姿态的移动速度惩罚总降 25%",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "开山砍刀",
+    "en": "Machete",
+    "slug": "Machete",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "卡古兰短剑",
+    "en": "Kalguuran Shortsword",
+    "slug": "Kalguuran_Shortsword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_962347445",
+      "n": "# 插槽上限"
+     }
+    ]
+   },
+   {
+    "n": "帝国长剑",
+    "en": "Imperial Sword",
+    "slug": "Imperial_Sword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_4196525409",
+      "n": "获得相当于武器伤害 #% 的奋威"
+     }
+    ]
+   },
+   {
+    "n": "吸血之剑",
+    "en": "Vampiric Sword",
+    "slug": "Vampiric_Sword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3950762415",
+      "n": "你造成的打击每 # 秒受到一次吸血加持"
+     }
+    ]
+   },
+   {
+    "n": "时光之刃",
+    "en": "Temporal Blade",
+    "slug": "Temporal_Blade",
+    "release": "released",
+    "imp": [
+     {
+      "n": "技能速度提高 (8—12)%",
+      "u": 1
+     }
+    ]
+   }
+  ],
+  "weapon.oneaxe": [
+   {
+    "n": "钝锋手斧",
+    "en": "Dull Hatchet",
+    "slug": "Dull_Hatchet",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "钩斧",
+    "en": "Hook Axe",
+    "slug": "Hook_Axe",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1725749947",
+      "n": "击中时赋予 # 点怒火"
+     }
+    ]
+   },
+   {
+    "n": "钩刃斧",
+    "en": "Bearded Axe",
+    "slug": "Bearded_Axe",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "长柄战斧",
+    "en": "Extended Cleaver",
+    "slug": "Extended_Cleaver",
+    "release": "released",
+    "imp": [
+     {
+      "n": "没有远距离命中惩罚",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "盗匪手斧",
+    "en": "Bandit Hatchet",
+    "slug": "Bandit_Hatchet",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "月牙斧",
+    "en": "Crescent Axe",
+    "slug": "Crescent_Axe",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "刨肉手斧",
+    "en": "Carving Hatchet",
+    "slug": "Carving_Hatchet",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "奉献之斧",
+    "en": "Sacrificial Axe",
+    "slug": "Sacrificial_Axe",
+    "release": "released",
+    "imp": [
+     {
+      "n": "每击败一名敌人获得 (28—35) 点魔力",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "跳帮手斧",
+    "en": "Boarding Hatchet",
+    "slug": "Boarding_Hatchet",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "暴怒战斧",
+    "en": "Fury Cleaver",
+    "slug": "Fury_Cleaver",
+    "release": "released",
+    "imp": [
+     {
+      "n": "承受伤害提高 10%",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "鏖战之斧",
+    "en": "Battle Axe",
+    "slug": "Battle_Axe",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "亵渎战斧",
+    "en": "Profane Cleaver",
+    "slug": "Profane_Cleaver",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "恐惧手斧",
+    "en": "Dread Hatchet",
+    "slug": "Dread_Hatchet",
+    "release": "released",
+    "imp": []
+   }
+  ],
+  "weapon.onemace": [
+   {
+    "n": "木棒",
+    "en": "Wooden Club",
+    "slug": "Wooden_Club",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "锻铸之锤",
+    "en": "Smithing Hammer",
+    "slug": "Smithing_Hammer",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "细柄钉锤",
+    "en": "Slim Mace",
+    "slug": "Slim_Mace",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "钝钉木棒",
+    "en": "Spiked Club",
+    "slug": "Spiked_Club",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_548198834",
+      "n": "此武器的近战打击范围提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "战镐",
+    "en": "Warpick",
+    "slug": "Warpick",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2694482655",
+      "n": "#% 暴击伤害加成"
+     }
+    ]
+   },
+   {
+    "n": "板锤",
+    "en": "Plated Mace",
+    "slug": "Plated_Mace",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2794334449",
+      "n": "强化猛击有 #% 的溢出几率造成一次余震"
+     }
+    ]
+   },
+   {
+    "n": "强盗之锤",
+    "en": "Brigand Mace",
+    "slug": "Brigand_Mace",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_289086688",
+      "n": "击中时粉碎敌人 # 点护甲"
+     }
+    ]
+   },
+   {
+    "n": "施工锤",
+    "en": "Construct Hammer",
+    "slug": "Construct_Hammer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1946176676",
+      "n": "猛击技能有 #% 的几率生成崎岖之地"
+     }
+    ]
+   },
+   {
+    "n": "流星锤",
+    "en": "Morning Star",
+    "slug": "Morning_Star",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2995685461",
+      "n": "击中时有 #% 的几率对护甲完全破损的目标造成大地震击"
+     }
+    ]
+   },
+   {
+    "n": "翠玉战棒",
+    "en": "Jade Club",
+    "slug": "Jade_Club",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1702986429",
+      "n": "击败敌人时产生 # 点荣耀"
+     }
+    ]
+   },
+   {
+    "n": "流明之锤",
+    "en": "Lumen Mace",
+    "slug": "Lumen_Mace",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2415342869",
+      "n": "你造成的打击每 # 秒获得一次圣焰加持"
+     }
+    ]
+   },
+   {
+    "n": "秽咒之锤",
+    "en": "Execratus Hammer",
+    "slug": "Execratus_Hammer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2674287432",
+      "n": "被敌人击中时获得 # 层清算"
+     }
+    ]
+   },
+   {
+    "n": "劫难战棒",
+    "en": "Torment Club",
+    "slug": "Torment_Club",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文师匠劫难战棒",
+    "en": "Runemastered Torment Club",
+    "slug": "Runemastered_Torment_Club",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3627052716",
+      "n": "#% 的闪电伤害转化为冰霜伤害"
+     }
+    ]
+   },
+   {
+    "n": "卡古兰锻造锤",
+    "en": "Kalguuran Forgehammer",
+    "slug": "Kalguuran_Forgehammer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_4077843608",
+      "n": "有 1 个插槽"
+     }
+    ]
+   },
+   {
+    "n": "升温之锤",
+    "en": "Calescent Hammer",
+    "slug": "Calescent_Hammer",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "耀焰之锤",
+    "en": "Flared Mace",
+    "slug": "Flared_Mace",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "战镐",
+    "en": "Battle Pick",
+    "slug": "Battle_Pick",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2694482655",
+      "n": "#% 暴击伤害加成"
+     }
+    ]
+   },
+   {
+    "n": "行军之锤",
+    "en": "Marching Mace",
+    "slug": "Marching_Mace",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2794334449",
+      "n": "强化猛击有 #% 的溢出几率造成一次余震"
+     }
+    ]
+   },
+   {
+    "n": "符文师匠行军之锤",
+    "en": "Runeforged Marching Mace",
+    "slug": "Runeforged_Marching_Mace",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2794334449",
+      "n": "强化猛击有 #% 的溢出几率造成一次余震"
+     }
+    ]
+   },
+   {
+    "n": "强盗之锤",
+    "en": "Bandit Mace",
+    "slug": "Bandit_Mace",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "构造之锤",
+    "en": "Structured Hammer",
+    "slug": "Structured_Hammer",
+    "release": "released",
+    "imp": [
+     {
+      "n": "击中时有 40% 的几率使目标恍惚",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "符文木棒",
+    "en": "Runeforged Wooden Club",
+    "slug": "Runeforged_Wooden_Club",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1840985759",
+      "n": "攻击技能的效果区域提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文师匠木棒",
+    "en": "Runemastered Wooden Club",
+    "slug": "Runemastered_Wooden_Club",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1840985759",
+      "n": "攻击技能的效果区域提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文细柄钉锤",
+    "en": "Runeforged Slim Mace",
+    "slug": "Runeforged_Slim_Mace",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文钝钉木棒",
+    "en": "Runeforged Spiked Club",
+    "slug": "Runeforged_Spiked_Club",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_548198834",
+      "n": "此武器的近战打击范围提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文战镐",
+    "en": "Runeforged Warpick",
+    "slug": "Runeforged_Warpick",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2694482655",
+      "n": "#% 暴击伤害加成"
+     },
+     {
+      "id": "implicit.stat_1879206848",
+      "n": "护甲完全破损效果提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文卡古兰锻造锤",
+    "en": "Runeforged Kalguuran Forgehammer",
+    "slug": "Runeforged_Kalguuran_Forgehammer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_4077843608",
+      "n": "有 1 个插槽"
+     }
+    ]
+   },
+   {
+    "n": "符文流星锤",
+    "en": "Runeforged Morning Star",
+    "slug": "Runeforged_Morning_Star",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "钉头锤",
+    "en": "Flanged Mace",
+    "slug": "Flanged_Mace",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "冠首之锤",
+    "en": "Crown Mace",
+    "slug": "Crown_Mace",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2794334449",
+      "n": "强化猛击有 #% 的溢出几率造成一次余震"
+     }
+    ]
+   },
+   {
+    "n": "熔火之锤",
+    "en": "Molten Hammer",
+    "slug": "Molten_Hammer",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "纷争之镐",
+    "en": "Strife Pick",
+    "slug": "Strife_Pick",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2694482655",
+      "n": "#% 暴击伤害加成"
+     }
+    ]
+   },
+   {
+    "n": "强固之锤",
+    "en": "Fortified Hammer",
+    "slug": "Fortified_Hammer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1946176676",
+      "n": "猛击技能有 #% 的几率生成崎岖之地"
+     }
+    ]
+   },
+   {
+    "n": "劫掠之锤",
+    "en": "Marauding Mace",
+    "slug": "Marauding_Mace",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_289086688",
+      "n": "击中时粉碎敌人 # 点护甲"
+     }
+    ]
+   },
+   {
+    "n": "阿寇亚战棒",
+    "en": "Akoyan Club",
+    "slug": "Akoyan_Club",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1702986429",
+      "n": "击败敌人时产生 # 点荣耀"
+     }
+    ]
+   }
+  ],
+  "weapon.spear": [
+   {
+    "n": "硬木长矛",
+    "en": "Hardwood Spear",
+    "slug": "Hardwood_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "铁头长矛",
+    "en": "Ironhead Spear",
+    "slug": "Ironhead_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "狩猎长矛",
+    "en": "Hunting Spear",
+    "slug": "Hunting_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_2763429652",
+      "n": "击中时有 #% 的几率造成瘫痪"
+     }
+    ]
+   },
+   {
+    "n": "飞翼长矛",
+    "en": "Winged Spear",
+    "slug": "Winged_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "历战长矛",
+    "en": "War Spear",
+    "slug": "War_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_535217483",
+      "n": "此武器的投射物速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "分叉长矛",
+    "en": "Forked Spear",
+    "slug": "Forked_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_2880620593",
+      "n": "绝杀打击可以连续施展两次"
+     }
+    ]
+   },
+   {
+    "n": "倒刺长矛",
+    "en": "Barbed Spear",
+    "slug": "Barbed_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3828375170",
+      "n": "你造成的流血伤害生效速度加快 #%"
+     }
+    ]
+   },
+   {
+    "n": "宽首长矛",
+    "en": "Broad Spear",
+    "slug": "Broad_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_548198834",
+      "n": "此武器的近战打击范围提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "十字长矛",
+    "en": "Crossblade Spear",
+    "slug": "Crossblade_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3552135623",
+      "n": "阻挡#%受到的偏转击中伤害"
+     }
+    ]
+   },
+   {
+    "n": "海琉长矛",
+    "en": "Seaglass Spear",
+    "slug": "Seaglass_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_515817883",
+      "n": "打击获得先祖加持，每 # 秒最多获得一次"
+     }
+    ]
+   },
+   {
+    "n": "剑刃长矛",
+    "en": "Bladed Spear",
+    "slug": "Bladed_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_889764165",
+      "n": "造成致命一击时，敌人身上 #% 的失血转化为生命偷取"
+     }
+    ]
+   },
+   {
+    "n": "精标长矛",
+    "en": "Striking Spear",
+    "slug": "Striking_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3981240776",
+      "n": "# 精魂"
+     }
+    ]
+   },
+   {
+    "n": "螺旋长矛",
+    "en": "Helix Spear",
+    "slug": "Helix_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3587689189",
+      "n": "击中造成的物理伤害为幸运"
+     }
+    ]
+   },
+   {
+    "n": "钢头战矛",
+    "en": "Steelhead Spear",
+    "slug": "Steelhead_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "追击战矛",
+    "en": "Coursing Spear",
+    "slug": "Coursing_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_2763429652",
+      "n": "击中时有 #% 的几率造成瘫痪"
+     }
+    ]
+   },
+   {
+    "n": "迅捷战矛",
+    "en": "Swift Spear",
+    "slug": "Swift_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_535217483",
+      "n": "此武器的投射物速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "分叉战矛",
+    "en": "Branched Spear",
+    "slug": "Branched_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "锯齿战矛",
+    "en": "Jagged Spear",
+    "slug": "Jagged_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3828375170",
+      "n": "你造成的流血伤害生效速度加快 #%"
+     }
+    ]
+   },
+   {
+    "n": "重型战矛",
+    "en": "Massive Spear",
+    "slug": "Massive_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_548198834",
+      "n": "此武器的近战打击范围提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文硬木长矛",
+    "en": "Runeforged Hardwood Spear",
+    "slug": "Runeforged_Hardwood_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "符文铁头长矛",
+    "en": "Runeforged Ironhead Spear",
+    "slug": "Runeforged_Ironhead_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "符文师匠铁头长矛",
+    "en": "Runemastered Ironhead Spear",
+    "slug": "Runemastered_Ironhead_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "符文狩猎长矛",
+    "en": "Runeforged Hunting Spear",
+    "slug": "Runeforged_Hunting_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_2763429652",
+      "n": "击中时有 #% 的几率造成瘫痪"
+     }
+    ]
+   },
+   {
+    "n": "符文飞翼长矛",
+    "en": "Runeforged Winged Spear",
+    "slug": "Runeforged_Winged_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "符文历战长矛",
+    "en": "Runeforged War Spear",
+    "slug": "Runeforged_War_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_535217483",
+      "n": "此武器的投射物速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文分叉长矛",
+    "en": "Runeforged Forked Spear",
+    "slug": "Runeforged_Forked_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "符文倒刺长矛",
+    "en": "Runeforged Barbed Spear",
+    "slug": "Runeforged_Barbed_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3828375170",
+      "n": "你造成的流血伤害生效速度加快 #%"
+     }
+    ]
+   },
+   {
+    "n": "奥利哈刚战矛",
+    "en": "Orichalcum Spear",
+    "slug": "Orichalcum_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "翱翔战矛",
+    "en": "Soaring Spear",
+    "slug": "Soaring_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "叉尖战矛",
+    "en": "Pronged Spear",
+    "slug": "Pronged_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_2880620593",
+      "n": "绝杀打击可以连续施展两次"
+     }
+    ]
+   },
+   {
+    "n": "潜行战矛",
+    "en": "Stalking Spear",
+    "slug": "Stalking_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_2763429652",
+      "n": "击中时有 #% 的几率造成瘫痪"
+     }
+    ]
+   },
+   {
+    "n": "飞行战矛",
+    "en": "Flying Spear",
+    "slug": "Flying_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_535217483",
+      "n": "此武器的投射物速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "宏伟战矛",
+    "en": "Grand Spear",
+    "slug": "Grand_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_548198834",
+      "n": "此武器的近战打击范围提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "尖刺战矛",
+    "en": "Spiked Spear",
+    "slug": "Spiked_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3828375170",
+      "n": "你造成的流血伤害生效速度加快 #%"
+     }
+    ]
+   },
+   {
+    "n": "守护者战矛",
+    "en": "Guardian Spear",
+    "slug": "Guardian_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3552135623",
+      "n": "阻挡#%受到的偏转击中伤害"
+     }
+    ]
+   },
+   {
+    "n": "阿寇亚战矛",
+    "en": "Akoyan Spear",
+    "slug": "Akoyan_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_515817883",
+      "n": "打击获得先祖加持，每 # 秒最多获得一次"
+     }
+    ]
+   },
+   {
+    "n": "圣殿战矛",
+    "en": "Temple Spear",
+    "slug": "Temple_Spear",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 战矛飞掷",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3981240776",
+      "n": "# 精魂"
+     }
+    ]
+   }
+  ],
+  "weapon.flail": [
+   {
+    "n": "碎裂连枷",
+    "en": "Splintered Flail",
+    "slug": "Splintered_Flail",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "精索连枷",
+    "en": "Chain Flail",
+    "slug": "Chain_Flail",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "神祝连枷",
+    "en": "Holy Flail",
+    "slug": "Holy_Flail",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "钢铁连枷",
+    "en": "Iron Flail",
+    "slug": "Iron_Flail",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "双首连枷",
+    "en": "Twin Flail",
+    "slug": "Twin_Flail",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1451444093",
+      "n": "双重分叉造成暴击"
+     }
+    ]
+   },
+   {
+    "n": "长鞭连枷",
+    "en": "Slender Flail",
+    "slug": "Slender_Flail",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "巨石连枷",
+    "en": "Stone Flail",
+    "slug": "Stone_Flail",
+    "release": "released",
+    "imp": [
+     {
+      "n": "无法被格挡",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "环锁连枷",
+    "en": "Ring Flail",
+    "slug": "Ring_Flail",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "卫甲连枷",
+    "en": "Guarded Flail",
+    "slug": "Guarded_Flail",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "冰刺连枷",
+    "en": "Icicle Flail",
+    "slug": "Icicle_Flail",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "碎肉连枷",
+    "en": "Tearing Flail",
+    "slug": "Tearing_Flail",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "巨型连枷",
+    "en": "Great Flail",
+    "slug": "Great_Flail",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "深渊连枷",
+    "en": "Abyssal Flail",
+    "slug": "Abyssal_Flail",
+    "release": "released",
+    "imp": []
+   }
+  ],
+  "weapon.twosword": [
+   {
+    "n": "能量之刃",
+    "en": "Energy Blade",
+    "slug": "Energy_Blade",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "锈斑长剑",
+    "en": "Corroded Longsword",
+    "slug": "Corroded_Longsword",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "步兵巨剑",
+    "en": "Bastard Sword",
+    "slug": "Bastard_Sword",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "吸血长剑",
+    "en": "Vampiric Longsword",
+    "slug": "Vampiric_Longsword",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_55876295",
+      "n": "物理伤害的 #% 转化为生命偷取"
+     }
+    ]
+   },
+   {
+    "n": "涟漪长剑",
+    "en": "Rippled Longsword",
+    "slug": "Rippled_Longsword",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3421276212",
+      "n": "击中时有 #% 的几率刷新流血持续时间"
+     }
+    ]
+   },
+   {
+    "n": "仪式之剑",
+    "en": "Ritual Sword",
+    "slug": "Ritual_Sword",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_289086688",
+      "n": "击中时粉碎敌人 # 点护甲"
+     }
+    ]
+   },
+   {
+    "n": "弧刃长剑",
+    "en": "Arced Blade",
+    "slug": "Arced_Blade",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "华彩长剑",
+    "en": "Flourished Longsword",
+    "slug": "Flourished_Longsword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "锯刃长剑",
+    "en": "Saw Blade",
+    "slug": "Saw_Blade",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_530097047",
+      "n": "蓄势状态下使用的技能效果区域提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "护身长剑",
+    "en": "Arming Longsword",
+    "slug": "Arming_Longsword",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "酋长之剑",
+    "en": "Chieftain Sword",
+    "slug": "Chieftain_Sword",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1197524343",
+      "n": "埋藏之刃获得先祖加持"
+     }
+    ]
+   },
+   {
+    "n": "双刃砍刀",
+    "en": "Claymore",
+    "slug": "Claymore",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2177210146",
+      "n": "对传奇的敌人造成终结打击"
+     }
+    ]
+   },
+   {
+    "n": "暮光长剑",
+    "en": "Twilight Longsword",
+    "slug": "Twilight_Longsword",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3776010149",
+      "n": "镶嵌宝石"
+     }
+    ]
+   },
+   {
+    "n": "蒙坦特剑",
+    "en": "Montante",
+    "slug": "Montante",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1840985759",
+      "n": "攻击技能的效果区域提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "王权长剑",
+    "en": "Regalia Longsword",
+    "slug": "Regalia_Longsword",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_824444452",
+      "n": "造成最后一击时进行净化"
+     }
+    ]
+   },
+   {
+    "n": "恐惧长剑",
+    "en": "Dread Longsword",
+    "slug": "Dread_Longsword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "击败敌人时，威吓在场的敌人",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "双手巨剑",
+    "en": "Greatsword",
+    "slug": "Greatsword",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_548198834",
+      "n": "此武器的近战打击范围提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "坎达之剑",
+    "en": "Khanda",
+    "slug": "Khanda",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_289086688",
+      "n": "击中时粉碎敌人 # 点护甲"
+     }
+    ]
+   },
+   {
+    "n": "焰形长剑",
+    "en": "Flamberge",
+    "slug": "Flamberge",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3421276212",
+      "n": "击中时有 #% 的几率刷新流血持续时间"
+     }
+    ]
+   },
+   {
+    "n": "饥渴长剑",
+    "en": "Hungering Longsword",
+    "slug": "Hungering_Longsword",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_55876295",
+      "n": "物理伤害的 #% 转化为生命偷取"
+     }
+    ]
+   },
+   {
+    "n": "轻盈之刃",
+    "en": "Lithe Blade",
+    "slug": "Lithe_Blade",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "平衡长剑",
+    "en": "Balanced Longsword",
+    "slug": "Balanced_Longsword",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 招架",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "先祖之剑",
+    "en": "Ancestral Sword",
+    "slug": "Ancestral_Sword",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1197524343",
+      "n": "埋藏之刃获得先祖加持"
+     }
+    ]
+   },
+   {
+    "n": "华丽长剑",
+    "en": "Ornate Longsword",
+    "slug": "Ornate_Longsword",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3776010149",
+      "n": "镶嵌宝石"
+     }
+    ]
+   },
+   {
+    "n": "神祝长剑",
+    "en": "Holy Longsword",
+    "slug": "Holy_Longsword",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_824444452",
+      "n": "造成最后一击时进行净化"
+     }
+    ]
+   },
+   {
+    "n": "暴君之刃",
+    "en": "Tyrant Blade",
+    "slug": "Tyrant_Blade",
+    "release": "released",
+    "imp": [
+     {
+      "n": "击败敌人时，威吓在场的敌人",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "贪欲之刃",
+    "en": "Covetous Blade",
+    "slug": "Covetous_Blade",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_55876295",
+      "n": "物理伤害的 #% 转化为生命偷取"
+     }
+    ]
+   },
+   {
+    "n": "诅咒之刃",
+    "en": "Cursed Blade",
+    "slug": "Cursed_Blade",
+    "release": "released",
+    "imp": [
+     {
+      "n": "被招架减益状态强度提高 (10—20)%",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "始源之刃",
+    "en": "Primordial Blade",
+    "slug": "Primordial_Blade",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3776010149",
+      "n": "镶嵌宝石"
+     }
+    ]
+   },
+   {
+    "n": "符文步兵巨剑",
+    "en": "Runeforged Bastard Sword",
+    "slug": "Runeforged_Bastard_Sword",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文师匠吸血长剑",
+    "en": "Runemastered Vampiric Longsword",
+    "slug": "Runemastered_Vampiric_Longsword",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_55876295",
+      "n": "物理伤害的 #% 转化为生命偷取"
+     }
+    ]
+   },
+   {
+    "n": "符文弧刃长剑",
+    "en": "Runeforged Arced Blade",
+    "slug": "Runeforged_Arced_Blade",
+    "release": "released",
+    "imp": []
+   }
+  ],
+  "weapon.twoaxe": [
+   {
+    "n": "裂刃大斧",
+    "en": "Splitting Greataxe",
+    "slug": "Splitting_Greataxe",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "轻装戟斧",
+    "en": "Light Halberd",
+    "slug": "Light_Halberd",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "惩罚者大斧",
+    "en": "Executioner Greataxe",
+    "slug": "Executioner_Greataxe",
+    "release": "released",
+    "imp": [
+     {
+      "n": "终结",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "弧刃大斧",
+    "en": "Arched Greataxe",
+    "slug": "Arched_Greataxe",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "典雅战刃",
+    "en": "Elegant Glaive",
+    "slug": "Elegant_Glaive",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "狂放大斧",
+    "en": "Savage Greataxe",
+    "slug": "Savage_Greataxe",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3695891184",
+      "n": "每击败一名敌人获得 # 点生命"
+     }
+    ]
+   },
+   {
+    "n": "裂肉戟斧",
+    "en": "Rending Halberd",
+    "slug": "Rending_Halberd",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "锯齿大斧",
+    "en": "Jagged Greataxe",
+    "slug": "Jagged_Greataxe",
+    "release": "released",
+    "imp": [
+     {
+      "n": "击中有 (15—25)% 的几率造成流血",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "掠夺者战刃",
+    "en": "Reaver Glaive",
+    "slug": "Reaver_Glaive",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "飞烬大斧",
+    "en": "Ember Greataxe",
+    "slug": "Ember_Greataxe",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "祭仪长戟",
+    "en": "Ceremonial Halberd",
+    "slug": "Ceremonial_Halberd",
+    "release": "released",
+    "imp": [
+     {
+      "n": "无法使用投射物攻击",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "丰碑大斧",
+    "en": "Monument Greataxe",
+    "slug": "Monument_Greataxe",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "厄难大斧",
+    "en": "Vile Greataxe",
+    "slug": "Vile_Greataxe",
+    "release": "released",
+    "imp": []
+   }
+  ],
+  "weapon.twomace": [
+   {
+    "n": "伐采巨棍",
+    "en": "Felled Greatclub",
+    "slug": "Felled_Greatclub",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "橡木大锤",
+    "en": "Oak Greathammer",
+    "slug": "Oak_Greathammer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_791928121",
+      "n": "造成的晕眩积蓄值提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "锻炉巨锤",
+    "en": "Forge Maul",
+    "slug": "Forge_Maul",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1503146834",
+      "n": "击中时碾压敌人"
+     }
+    ]
+   },
+   {
+    "n": "镶钉巨棍",
+    "en": "Studded Greatclub",
+    "slug": "Studded_Greatclub",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "教徒大锤",
+    "en": "Cultist Greathammer",
+    "slug": "Cultist_Greathammer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3675300253",
+      "n": "打击造成溅射伤害"
+     }
+    ]
+   },
+   {
+    "n": "神殿巨锤",
+    "en": "Temple Maul",
+    "slug": "Temple_Maul",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "灌铅大锤",
+    "en": "Leaden Greathammer",
+    "slug": "Leaden_Greathammer",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "摧枯巨锤",
+    "en": "Crumbling Maul",
+    "slug": "Crumbling_Maul",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1541903247",
+      "n": "暴击击败敌人时触发爆炸，造成相当于其生命 #% 的物理伤害"
+     }
+    ]
+   },
+   {
+    "n": "钉头巨锤",
+    "en": "Pointed Maul",
+    "slug": "Pointed_Maul",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "图腾巨棍",
+    "en": "Totemic Greatclub",
+    "slug": "Totemic_Greatclub",
+    "release": "released",
+    "imp": [
+     {
+      "n": "战吼额外被强化 1 次攻击",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "狼牙巨锤",
+    "en": "Greatmace",
+    "slug": "Greatmace",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "精准大锤",
+    "en": "Precise Greathammer",
+    "slug": "Precise_Greathammer",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "伟岸巨锤",
+    "en": "Giant Maul",
+    "slug": "Giant_Maul",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "蛇纹大锤",
+    "en": "Snakewood Greathammer",
+    "slug": "Snakewood_Greathammer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_791928121",
+      "n": "造成的晕眩积蓄值提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "锻造巨锤",
+    "en": "Blacksmith Maul",
+    "slug": "Blacksmith_Maul",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1503146834",
+      "n": "击中时碾压敌人"
+     }
+    ]
+   },
+   {
+    "n": "狂热大锤",
+    "en": "Zealot Greathammer",
+    "slug": "Zealot_Greathammer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3675300253",
+      "n": "打击造成溅射伤害"
+     }
+    ]
+   },
+   {
+    "n": "肃穆巨锤",
+    "en": "Solemn Maul",
+    "slug": "Solemn_Maul",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "沉重大锤",
+    "en": "Heavy Greathammer",
+    "slug": "Heavy_Greathammer",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "破军巨锤",
+    "en": "Disintegrating Maul",
+    "slug": "Disintegrating_Maul",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1541903247",
+      "n": "暴击击败敌人时触发爆炸，造成相当于其生命 #% 的物理伤害"
+     }
+    ]
+   },
+   {
+    "n": "符文伐采巨棍",
+    "en": "Runeforged Felled Greatclub",
+    "slug": "Runeforged_Felled_Greatclub",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文师匠伐采巨棍",
+    "en": "Runemastered Felled Greatclub",
+    "slug": "Runemastered_Felled_Greatclub",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文橡木大锤",
+    "en": "Runeforged Oak Greathammer",
+    "slug": "Runeforged_Oak_Greathammer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_791928121",
+      "n": "造成的晕眩积蓄值提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文师匠橡木大锤",
+    "en": "Runemastered Oak Greathammer",
+    "slug": "Runemastered_Oak_Greathammer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_791928121",
+      "n": "造成的晕眩积蓄值提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文锻炉巨锤",
+    "en": "Runeforged Forge Maul",
+    "slug": "Runeforged_Forge_Maul",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1503146834",
+      "n": "击中时碾压敌人"
+     }
+    ]
+   },
+   {
+    "n": "符文镶钉巨棍",
+    "en": "Runeforged Studded Greatclub",
+    "slug": "Runeforged_Studded_Greatclub",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文师匠镶钉巨棍",
+    "en": "Runemastered Studded Greatclub",
+    "slug": "Runemastered_Studded_Greatclub",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文教徒大锤",
+    "en": "Runeforged Cultist Greathammer",
+    "slug": "Runeforged_Cultist_Greathammer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3675300253",
+      "n": "打击造成溅射伤害"
+     },
+     {
+      "id": "implicit.stat_1459321413",
+      "n": "流血持续时间延长 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文神殿巨锤",
+    "en": "Runeforged Temple Maul",
+    "slug": "Runeforged_Temple_Maul",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文灌铅大锤",
+    "en": "Runeforged Leaden Greathammer",
+    "slug": "Runeforged_Leaden_Greathammer",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文摧枯巨锤",
+    "en": "Runeforged Crumbling Maul",
+    "slug": "Runeforged_Crumbling_Maul",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1541903247",
+      "n": "暴击击败敌人时触发爆炸，造成相当于其生命 #% 的物理伤害"
+     }
+    ]
+   },
+   {
+    "n": "符文钉头巨锤",
+    "en": "Runeforged Pointed Maul",
+    "slug": "Runeforged_Pointed_Maul",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3675300253",
+      "n": "打击造成溅射伤害"
+     }
+    ]
+   },
+   {
+    "n": "铁砧巨锤",
+    "en": "Anvil Maul",
+    "slug": "Anvil_Maul",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1503146834",
+      "n": "击中时碾压敌人"
+     }
+    ]
+   },
+   {
+    "n": "神圣巨锤",
+    "en": "Sacred Maul",
+    "slug": "Sacred_Maul",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "铁木大锤",
+    "en": "Ironwood Greathammer",
+    "slug": "Ironwood_Greathammer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_791928121",
+      "n": "造成的晕眩积蓄值提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "狂乱大锤",
+    "en": "Fanatic Greathammer",
+    "slug": "Fanatic_Greathammer",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3675300253",
+      "n": "打击造成溅射伤害"
+     }
+    ]
+   },
+   {
+    "n": "毁灭巨锤",
+    "en": "Ruination Maul",
+    "slug": "Ruination_Maul",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1541903247",
+      "n": "暴击击败敌人时触发爆炸，造成相当于其生命 #% 的物理伤害"
+     }
+    ]
+   },
+   {
+    "n": "庞然大锤",
+    "en": "Massive Greathammer",
+    "slug": "Massive_Greathammer",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "塔赫亚巨棍",
+    "en": "Tawhoan Greatclub",
+    "slug": "Tawhoan_Greatclub",
+    "release": "released",
+    "imp": [
+     {
+      "n": "战吼额外被强化 1 次攻击",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "畸变巨锤",
+    "en": "Aberrant Sledge",
+    "slug": "Aberrant_Sledge",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文师匠畸变巨锤",
+    "en": "Runemastered Aberrant Sledge",
+    "slug": "Runemastered_Aberrant_Sledge",
+    "release": "released",
+    "imp": []
+   }
+  ],
+  "weapon.warstaff": [
+   {
+    "n": "裹布节杖",
+    "en": "Wrapped Quarterstaff",
+    "slug": "Wrapped_Quarterstaff",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "长柄节杖",
+    "en": "Long Quarterstaff",
+    "slug": "Long_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_548198834",
+      "n": "此武器的近战打击范围提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "哥特节杖",
+    "en": "Gothic Quarterstaff",
+    "slug": "Gothic_Quarterstaff",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "霹雳节杖",
+    "en": "Crackling Quarterstaff",
+    "slug": "Crackling_Quarterstaff",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "月牙节杖",
+    "en": "Crescent Quarterstaff",
+    "slug": "Crescent_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1799735797",
+      "n": "你施加的冻结在被移除前可被消耗 # 次"
+     }
+    ]
+   },
+   {
+    "n": "钢缘节杖",
+    "en": "Steelpoint Quarterstaff",
+    "slug": "Steelpoint_Quarterstaff",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "锋缘节杖",
+    "en": "Slicing Quarterstaff",
+    "slug": "Slicing_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2439995214",
+      "n": "裂缝额外分叉一次"
+     }
+    ]
+   },
+   {
+    "n": "护身节杖",
+    "en": "Barrier Quarterstaff",
+    "slug": "Barrier_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1702195217",
+      "n": "格挡几率 #%"
+     }
+    ]
+   },
+   {
+    "n": "沉重节杖",
+    "en": "Hefty Quarterstaff",
+    "slug": "Hefty_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "击中时有 (20—50)% 的几率使目标恍惚",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "优雅节杖",
+    "en": "Smooth Quarterstaff",
+    "slug": "Smooth_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2115536152",
+      "n": "破碎姿态强度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "心能节杖",
+    "en": "Anima Quarterstaff",
+    "slug": "Anima_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1416406066",
+      "n": "精魂提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "风雅节杖",
+    "en": "Graceful Quarterstaff",
+    "slug": "Graceful_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_518587835",
+      "n": "累计消耗 # 次连击后，获得 1 层提速尾流"
+     }
+    ]
+   },
+   {
+    "n": "亘古节杖",
+    "en": "Aeonic Quarterstaff",
+    "slug": "Aeonic_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "你能施加一个额外诅咒",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "延伸节杖",
+    "en": "Reaching Quarterstaff",
+    "slug": "Reaching_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_548198834",
+      "n": "此武器的近战打击范围提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "蛮族节杖",
+    "en": "Barbarous Quarterstaff",
+    "slug": "Barbarous_Quarterstaff",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "弧影节杖",
+    "en": "Arcing Quarterstaff",
+    "slug": "Arcing_Quarterstaff",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "蜡饰节杖",
+    "en": "Waxing Quarterstaff",
+    "slug": "Waxing_Quarterstaff",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "锋刃节杖",
+    "en": "Bladed Quarterstaff",
+    "slug": "Bladed_Quarterstaff",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "守护者节杖",
+    "en": "Guardian Quarterstaff",
+    "slug": "Guardian_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1702195217",
+      "n": "格挡几率 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文裹布节杖",
+    "en": "Runeforged Wrapped Quarterstaff",
+    "slug": "Runeforged_Wrapped_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3166958180",
+      "n": "你造成的流血强度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文长柄节杖",
+    "en": "Runeforged Long Quarterstaff",
+    "slug": "Runeforged_Long_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_548198834",
+      "n": "此武器的近战打击范围提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文师匠长柄节杖",
+    "en": "Runemastered Long Quarterstaff",
+    "slug": "Runemastered_Long_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_548198834",
+      "n": "此武器的近战打击范围提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文哥特节杖",
+    "en": "Runeforged Gothic Quarterstaff",
+    "slug": "Runeforged_Gothic_Quarterstaff",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文师匠哥特节杖",
+    "en": "Runemastered Gothic Quarterstaff",
+    "slug": "Runemastered_Gothic_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2443492284",
+      "n": "你造成的点燃的伤害生效速度加快 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文月牙节杖",
+    "en": "Runeforged Crescent Quarterstaff",
+    "slug": "Runeforged_Crescent_Quarterstaff",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文钢缘节杖",
+    "en": "Runeforged Steelpoint Quarterstaff",
+    "slug": "Runeforged_Steelpoint_Quarterstaff",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "邪恶节杖",
+    "en": "Sinister Quarterstaff",
+    "slug": "Sinister_Quarterstaff",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "月光节杖",
+    "en": "Lunar Quarterstaff",
+    "slug": "Lunar_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1799735797",
+      "n": "你施加的冻结在被移除前可被消耗 # 次"
+     }
+    ]
+   },
+   {
+    "n": "打击节杖",
+    "en": "Striking Quarterstaff",
+    "slug": "Striking_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_548198834",
+      "n": "此武器的近战打击范围提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "霹雳节杖",
+    "en": "Bolting Quarterstaff",
+    "slug": "Bolting_Quarterstaff",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "神盾节杖",
+    "en": "Aegis Quarterstaff",
+    "slug": "Aegis_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1702195217",
+      "n": "格挡几率 #%"
+     }
+    ]
+   },
+   {
+    "n": "刀锋节杖",
+    "en": "Razor Quarterstaff",
+    "slug": "Razor_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2439995214",
+      "n": "裂缝额外分叉一次"
+     }
+    ]
+   },
+   {
+    "n": "碎颅节杖",
+    "en": "Skullcrusher Quarterstaff",
+    "slug": "Skullcrusher_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "击中时有 (20—50)% 的几率使目标恍惚",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "梦境节杖",
+    "en": "Dreaming Quarterstaff",
+    "slug": "Dreaming_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2115536152",
+      "n": "破碎姿态强度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "虔信节杖",
+    "en": "Pious Quarterstaff",
+    "slug": "Pious_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1416406066",
+      "n": "精魂提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "守护节杖",
+    "en": "Warding Quarterstaff",
+    "slug": "Warding_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3336230913",
+      "n": "# 符文结界上限"
+     }
+    ]
+   },
+   {
+    "n": "符文师匠守护节杖",
+    "en": "Runemastered Warding Quarterstaff",
+    "slug": "Runemastered_Warding_Quarterstaff",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3336230913",
+      "n": "# 符文结界上限"
+     }
+    ]
+   }
+  ],
+  "weapon.talisman": [
+   {
+    "n": "易形魔符",
+    "en": "Changeling Talisman",
+    "slug": "Changeling_Talisman",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "荨麻魔符",
+    "en": "Nettle Talisman",
+    "slug": "Nettle_Talisman",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "烬皮魔符",
+    "en": "Cinderbark Talisman",
+    "slug": "Cinderbark_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2968503605",
+      "n": "易燃强度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "血亲魔符",
+    "en": "Familial Talisman",
+    "slug": "Familial_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1589917703",
+      "n": "召唤生物的伤害提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "狂怒魔符",
+    "en": "Frenzied Talisman",
+    "slug": "Frenzied_Talisman",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "原初魔符",
+    "en": "Primal Talisman",
+    "slug": "Primal_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1702195217",
+      "n": "格挡几率 #%"
+     }
+    ]
+   },
+   {
+    "n": "狂犬魔符",
+    "en": "Rabid Talisman",
+    "slug": "Rabid_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1181501418",
+      "n": "# 怒火上限"
+     }
+    ]
+   },
+   {
+    "n": "凶恶魔符",
+    "en": "Vicious Talisman",
+    "slug": "Vicious_Talisman",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "电牙魔符",
+    "en": "Voltfang Talisman",
+    "slug": "Voltfang_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2527686725",
+      "n": "你造成的感电强度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "蹒跚魔符",
+    "en": "Lumbering Talisman",
+    "slug": "Lumbering_Talisman",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "怒嚎魔符",
+    "en": "Roaring Talisman",
+    "slug": "Roaring_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1531223780",
+      "n": "范围内的敌人每有 5 点威力值，战吼提供 # 点怒火"
+     }
+    ]
+   },
+   {
+    "n": "翼振魔符",
+    "en": "Wingbeat Talisman",
+    "slug": "Wingbeat_Talisman",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "罪孽魔符",
+    "en": "Condemned Talisman",
+    "slug": "Condemned_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_712554801",
+      "n": "你的印记技能效果提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "怒嚎魔符",
+    "en": "Howling Talisman",
+    "slug": "Howling_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1702195217",
+      "n": "格挡几率 #%"
+     }
+    ]
+   },
+   {
+    "n": "狂怒魔符",
+    "en": "Fury Talisman",
+    "slug": "Fury_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1181501418",
+      "n": "# 怒火上限"
+     }
+    ]
+   },
+   {
+    "n": "残酷魔符",
+    "en": "Cruel Talisman",
+    "slug": "Cruel_Talisman",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文易形魔符",
+    "en": "Runeforged Changeling Talisman",
+    "slug": "Runeforged_Changeling_Talisman",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文荨麻魔符",
+    "en": "Runeforged Nettle Talisman",
+    "slug": "Runeforged_Nettle_Talisman",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文师匠荨麻魔符",
+    "en": "Runemastered Nettle Talisman",
+    "slug": "Runemastered_Nettle_Talisman",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文血亲魔符",
+    "en": "Runeforged Familial Talisman",
+    "slug": "Runeforged_Familial_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1589917703",
+      "n": "召唤生物的伤害提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文师匠血亲魔符",
+    "en": "Runemastered Familial Talisman",
+    "slug": "Runemastered_Familial_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1589917703",
+      "n": "召唤生物的伤害提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文凶恶魔符",
+    "en": "Runeforged Vicious Talisman",
+    "slug": "Runeforged_Vicious_Talisman",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "荆刺魔符",
+    "en": "Spiny Talisman",
+    "slug": "Spiny_Talisman",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "灰烬树皮魔符",
+    "en": "Ashbark Talisman",
+    "slug": "Ashbark_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2968503605",
+      "n": "易燃强度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "利齿魔符",
+    "en": "Fang Talisman",
+    "slug": "Fang_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1589917703",
+      "n": "召唤生物的伤害提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "真菌魔符",
+    "en": "Fungal Talisman",
+    "slug": "Fungal_Talisman",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "首领魔符",
+    "en": "Alpha Talisman",
+    "slug": "Alpha_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1702195217",
+      "n": "格挡几率 #%"
+     }
+    ]
+   },
+   {
+    "n": "众神魔符",
+    "en": "Maji Talisman",
+    "slug": "Maji_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1181501418",
+      "n": "# 怒火上限"
+     }
+    ]
+   },
+   {
+    "n": "荒林魔符",
+    "en": "Wildwood Talisman",
+    "slug": "Wildwood_Talisman",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "雷霆魔符",
+    "en": "Thunder Talisman",
+    "slug": "Thunder_Talisman",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2527686725",
+      "n": "你造成的感电强度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "翡翠魔符",
+    "en": "Jade Talisman",
+    "slug": "Jade_Talisman",
+    "release": "released",
+    "imp": []
+   }
+  ],
+  "weapon.crossbow": [
+   {
+    "n": "拼凑战弩",
+    "en": "Makeshift Crossbow",
+    "slug": "Makeshift_Crossbow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "紧弦战弩",
+    "en": "Tense Crossbow",
+    "slug": "Tense_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1803308202",
+      "n": "弩箭速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "坚固战弩",
+    "en": "Sturdy Crossbow",
+    "slug": "Sturdy_Crossbow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "浸漆战弩",
+    "en": "Varnished Crossbow",
+    "slug": "Varnished_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1967051901",
+      "n": "额外装填一支弩箭"
+     }
+    ]
+   },
+   {
+    "n": "双联战弩",
+    "en": "Dyad Crossbow",
+    "slug": "Dyad_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "雨技能额外发射 1 个投射物",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "合金战弩",
+    "en": "Alloy Crossbow",
+    "slug": "Alloy_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "移动时使用技能的移动速度惩罚降低 (10—15)%",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "轰炸战弩",
+    "en": "Bombard Crossbow",
+    "slug": "Bombard_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1980802737",
+      "n": "榴弹技能发射 1 个额外投射物"
+     }
+    ]
+   },
+   {
+    "n": "构造战弩",
+    "en": "Construct Crossbow",
+    "slug": "Construct_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1004011302",
+      "n": "冷却回复速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "黯焰战弩",
+    "en": "Blackfire Crossbow",
+    "slug": "Blackfire_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_586872261",
+      "n": "点燃持续时间总增 #%"
+     }
+    ]
+   },
+   {
+    "n": "穿刺战弩",
+    "en": "Piercing Crossbow",
+    "slug": "Piercing_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_850366087",
+      "n": "弩箭穿透 # 个额外目标"
+     }
+    ]
+   },
+   {
+    "n": "重装战弩",
+    "en": "Cumbrous Crossbow",
+    "slug": "Cumbrous_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1823942939",
+      "n": "# 个弩炮图腾上限"
+     }
+    ]
+   },
+   {
+    "n": "机巧战弩",
+    "en": "Dedalian Crossbow",
+    "slug": "Dedalian_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_815981827",
+      "n": "瞄准射击"
+     }
+    ]
+   },
+   {
+    "n": "玄奥战弩",
+    "en": "Esoteric Crossbow",
+    "slug": "Esoteric_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2523260499",
+      "n": "融合技能有 #% 的几率使投射物数量翻倍"
+     }
+    ]
+   },
+   {
+    "n": "绷紧战弩",
+    "en": "Taut Crossbow",
+    "slug": "Taut_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1803308202",
+      "n": "弩箭速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "强固战弩",
+    "en": "Robust Crossbow",
+    "slug": "Robust_Crossbow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "彩绘战弩",
+    "en": "Painted Crossbow",
+    "slug": "Painted_Crossbow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "双生战弩",
+    "en": "Twin Crossbow",
+    "slug": "Twin_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "雨技能额外发射 1 个投射物",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "轰鸣战弩",
+    "en": "Cannonade Crossbow",
+    "slug": "Cannonade_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1980802737",
+      "n": "榴弹技能发射 1 个额外投射物"
+     }
+    ]
+   },
+   {
+    "n": "刺骨战弩",
+    "en": "Bleak Crossbow",
+    "slug": "Bleak_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1967051901",
+      "n": "额外装填一支弩箭"
+     }
+    ]
+   },
+   {
+    "n": "符文拼凑战弩",
+    "en": "Runeforged Makeshift Crossbow",
+    "slug": "Runeforged_Makeshift_Crossbow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文紧弦战弩",
+    "en": "Runeforged Tense Crossbow",
+    "slug": "Runeforged_Tense_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1803308202",
+      "n": "弩箭速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文师匠紧弦战弩",
+    "en": "Runemastered Tense Crossbow",
+    "slug": "Runemastered_Tense_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1803308202",
+      "n": "弩箭速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "符文坚固战弩",
+    "en": "Runeforged Sturdy Crossbow",
+    "slug": "Runeforged_Sturdy_Crossbow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文双联战弩",
+    "en": "Runeforged Dyad Crossbow",
+    "slug": "Runeforged_Dyad_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "雨技能额外发射 1 个投射物",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "符文师匠双联战弩",
+    "en": "Runemastered Dyad Crossbow",
+    "slug": "Runemastered_Dyad_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "雨技能额外发射 1 个投射物",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "符文轰炸战弩",
+    "en": "Runeforged Bombard Crossbow",
+    "slug": "Runeforged_Bombard_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1980802737",
+      "n": "榴弹技能发射 1 个额外投射物"
+     }
+    ]
+   },
+   {
+    "n": "粗壮战弩",
+    "en": "Stout Crossbow",
+    "slug": "Stout_Crossbow",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "雕饰战弩",
+    "en": "Engraved Crossbow",
+    "slug": "Engraved_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1967051901",
+      "n": "额外装填一支弩箭"
+     }
+    ]
+   },
+   {
+    "n": "弯曲战弩",
+    "en": "Flexed Crossbow",
+    "slug": "Flexed_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1803308202",
+      "n": "弩箭速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "双灵战弩",
+    "en": "Gemini Crossbow",
+    "slug": "Gemini_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "雨技能额外发射 1 个投射物",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "精工战弩",
+    "en": "Intricate Crossbow",
+    "slug": "Intricate_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "n": "移动时使用技能的移动速度惩罚降低 (10—15)%",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "摧城弩",
+    "en": "Siege Crossbow",
+    "slug": "Siege_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1980802737",
+      "n": "榴弹技能发射 1 个额外投射物"
+     }
+    ]
+   },
+   {
+    "n": "苍凉战弩",
+    "en": "Desolate Crossbow",
+    "slug": "Desolate_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1004011302",
+      "n": "冷却回复速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "炼狱战弩",
+    "en": "Infernal Crossbow",
+    "slug": "Infernal_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_586872261",
+      "n": "点燃持续时间总增 #%"
+     }
+    ]
+   },
+   {
+    "n": "典雅战弩",
+    "en": "Elegant Crossbow",
+    "slug": "Elegant_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_850366087",
+      "n": "弩箭穿透 # 个额外目标"
+     }
+    ]
+   },
+   {
+    "n": "奢华战弩",
+    "en": "Extravagant Crossbow",
+    "slug": "Extravagant_Crossbow",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2523260499",
+      "n": "融合技能有 #% 的几率使投射物数量翻倍"
+     }
+    ]
+   },
+   {
+    "n": "特拉珊火炮",
+    "en": "Trarthan Cannon",
+    "slug": "Trarthan_Cannon",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3663551379",
+      "n": "无法装填或发射弹药"
+     },
+     {
+      "id": "implicit.stat_1544773869",
+      "n": "榴弹技能的冷却回复速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "征召之器",
+    "en": "Conscripted Instrument",
+    "slug": "Conscripted_Instrument",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "引爆之远古符文",
+    "en": "Ancient Rune of Detonation",
+    "slug": "Ancient_Rune_of_Detonation",
+    "release": "released",
+    "imp": [
+     {
+      "n": "战弩: 榴弹有 10% 的几率再次激活",
+      "u": 1
+     }
+    ]
+   }
+  ],
+  "weapon.wand": [
+   {
+    "n": "凋零法杖",
+    "en": "Withered Wand",
+    "slug": "Withered_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 混沌箭",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "钙石法杖",
+    "en": "Bone Wand",
+    "slug": "Bone_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 针刺爆发",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "调谐法杖",
+    "en": "Attuned Wand",
+    "slug": "Attuned_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 魔力吸取",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "虹吸法杖",
+    "en": "Siphoning Wand",
+    "slug": "Siphoning_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 力量抽取",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "易变法杖",
+    "en": "Volatile Wand",
+    "slug": "Volatile_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 灵体火球",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "电流法杖",
+    "en": "Galvanic Wand",
+    "slug": "Galvanic_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 电流场",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "刻薄法杖",
+    "en": "Acrid Wand",
+    "slug": "Acrid_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 降解",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "供奉法杖",
+    "en": "Offering Wand",
+    "slug": "Offering_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 赤炼魔光",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "严寒法杖",
+    "en": "Frigid Wand",
+    "slug": "Frigid_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 凛冬碎片",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "灼热法杖",
+    "en": "Searing Wand",
+    "slug": "Searing_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 燃烧雕塑",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "煎熬法杖",
+    "en": "Torture Wand",
+    "slug": "Torture_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 混沌箭",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "批判法杖",
+    "en": "Critical Wand",
+    "slug": "Critical_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 混沌箭",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "始源法杖",
+    "en": "Primordial Wand",
+    "slug": "Primordial_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 死亡凋零",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "决斗法杖",
+    "en": "Dueling Wand",
+    "slug": "Dueling_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 法术节魔",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "扭曲法杖",
+    "en": "Twisted Wand",
+    "slug": "Twisted_Wand",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 盘绕魔弹",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "符文之叉",
+    "en": "Runic Fork",
+    "slug": "Runic_Fork",
+    "release": "released",
+    "imp": []
+   },
+   {
+    "n": "符文师匠符文之叉",
+    "en": "Runemastered Runic Fork",
+    "slug": "Runemastered_Runic_Fork",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2910761524",
+      "n": "法术技能有 #% 的几率发射 2 个额外投射物"
+     }
+    ]
+   }
+  ],
+  "weapon.sceptre": [
+   {
+    "n": "罪孽权杖",
+    "en": "Rattling Sceptre",
+    "slug": "Rattling_Sceptre",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 魔侍武士",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "克己权杖",
+    "en": "Stoic Sceptre",
+    "slug": "Stoic_Sceptre",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 纪律",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "幽狼权杖",
+    "en": "Lupine Sceptre",
+    "slug": "Lupine_Sceptre",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 魔侍武士",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "预兆权杖",
+    "en": "Omen Sceptre",
+    "slug": "Omen_Sceptre",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 怨毒",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "赤色权杖",
+    "en": "Ochre Sceptre",
+    "slug": "Ochre_Sceptre",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 魔侍武士",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "圣地权杖",
+    "en": "Shrine Sceptre",
+    "slug": "Shrine_Sceptre",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 火焰净化",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "吞噬权杖",
+    "en": "Devouring Sceptre",
+    "slug": "Devouring_Sceptre",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 魔侍武士",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "握扣权杖",
+    "en": "Clasped Sceptre",
+    "slug": "Clasped_Sceptre",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 冰雪之心",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "虔诚权杖",
+    "en": "Devotional Sceptre",
+    "slug": "Devotional_Sceptre",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 魔侍武士",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "愤怒权杖",
+    "en": "Wrath Sceptre",
+    "slug": "Wrath_Sceptre",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 轰鸣烈焰",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "芳香权杖",
+    "en": "Aromatic Sceptre",
+    "slug": "Aromatic_Sceptre",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 魔侍武士",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "时序权杖",
+    "en": "Chronal Sceptre",
+    "slug": "Chronal_Sceptre",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 刹那",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "崇圣权杖",
+    "en": "Hallowed Sceptre",
+    "slug": "Hallowed_Sceptre",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 魔侍武士",
+      "u": 1
+     }
+    ]
+   }
+  ],
+  "weapon.staff": [
+   {
+    "n": "枯灰长杖",
+    "en": "Ashen Staff",
+    "slug": "Ashen_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 火焰弹",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "冰寒长杖",
+    "en": "Gelid Staff",
+    "slug": "Gelid_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 急冻碎片",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "雷霆长杖",
+    "en": "Voltaic Staff",
+    "slug": "Voltaic_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 闪电",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "德鲁伊长杖",
+    "en": "Druidic Staff",
+    "slug": "Druidic_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 撕裂大地",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "耐火长杖",
+    "en": "Pyrophyte Staff",
+    "slug": "Pyrophyte_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 日曜球",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "鸣谐长杖",
+    "en": "Chiming Staff",
+    "slug": "Chiming_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 威能法印",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "撕裂长杖",
+    "en": "Rending Staff",
+    "slug": "Rending_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 裂魂术",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "收割长杖",
+    "en": "Reaping Staff",
+    "slug": "Reaping_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 赤炼收割",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "冰柱长杖",
+    "en": "Icicle Staff",
+    "slug": "Icicle_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 火焰弹",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "咆哮长杖",
+    "en": "Roaring Staff",
+    "slug": "Roaring_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 释出",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "麻痹长杖",
+    "en": "Paralysing Staff",
+    "slug": "Paralysing_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 衰颓新星",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "神圣长杖",
+    "en": "Sanctified Staff",
+    "slug": "Sanctified_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 奉献",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "暗黑长杖",
+    "en": "Dark Staff",
+    "slug": "Dark_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 暗夜契约",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "饕餮法杖",
+    "en": "Ravenous Staff",
+    "slug": "Ravenous_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 血肉盛宴",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "永霜法杖",
+    "en": "Permafrost Staff",
+    "slug": "Permafrost_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 冰雪之心",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "敬请期待",
+    "en": "DNT-UNUSED Unused Staff",
+    "slug": "DNT-UNUSED_Unused_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 火焰弹",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "反射长杖",
+    "en": "Reflecting Staff",
+    "slug": "Reflecting_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 折射之镜",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "栖鸟长杖",
+    "en": "Perching Staff",
+    "slug": "Perching_Staff",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 鸦群密谋",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "朽木长桨",
+    "en": "Rotwood Oar",
+    "slug": "Rotwood_Oar",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 深渊契约",
+      "u": 1
+     }
+    ]
+   }
+  ],
+  "armour.quiver": [
+   {
+    "n": "宽矢箭袋",
+    "en": "Broadhead Quiver",
+    "slug": "Broadhead_Quiver",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_3032590688",
+      "n": "攻击附加 # - # 物理伤害"
+     }
+    ]
+   },
+   {
+    "n": "火灵箭袋",
+    "en": "Fire Quiver",
+    "slug": "Fire_Quiver",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1573130764",
+      "n": "攻击附加 # - # 基础火焰伤害"
+     }
+    ]
+   },
+   {
+    "n": "圣骨箭袋",
+    "en": "Sacral Quiver",
+    "slug": "Sacral_Quiver",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2797971005",
+      "n": "攻击每击中一名敌人获得#点生命"
+     }
+    ]
+   },
+   {
+    "n": "双锋箭袋",
+    "en": "Two-Point Quiver",
+    "slug": "Two-Point_Quiver",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_624954515",
+      "n": "命中值提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "钝矢箭袋",
+    "en": "Blunt Quiver",
+    "slug": "Blunt_Quiver",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_239367161",
+      "n": "晕眩积蓄值提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "淬毒箭袋",
+    "en": "Toxic Quiver",
+    "slug": "Toxic_Quiver",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2487305362",
+      "n": "你造成的中毒强度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "锯齿箭袋",
+    "en": "Serrated Quiver",
+    "slug": "Serrated_Quiver",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1510714129",
+      "n": "攻击击中时有 #% 的几率造成瘫痪"
+     }
+    ]
+   },
+   {
+    "n": "精工箭袋",
+    "en": "Primed Quiver",
+    "slug": "Primed_Quiver",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_681332047",
+      "n": "攻击速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "穿射箭袋",
+    "en": "Penetrating Quiver",
+    "slug": "Penetrating_Quiver",
+    "release": "released",
+    "imp": [
+     {
+      "n": "100% 的几率穿透一个敌人",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "飞矢箭袋",
+    "en": "Volant Quiver",
+    "slug": "Volant_Quiver",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_1207554355",
+      "n": "箭矢速度提高 #%"
+     }
+    ]
+   },
+   {
+    "n": "贯心箭袋",
+    "en": "Visceral Quiver",
+    "slug": "Visceral_Quiver",
+    "release": "released",
+    "imp": [
+     {
+      "id": "implicit.stat_2194114101",
+      "n": "攻击暴击率提高 #%"
+     }
+    ]
+   }
+  ],
+  "weapon.trap": [
+   {
+    "n": "篮式陷阱",
+    "en": "Basket Trap",
+    "slug": "Basket_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "黏土陷阱",
+    "en": "Clay Trap",
+    "slug": "Clay_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "铁颚陷阱",
+    "en": "Clamping Trap",
+    "slug": "Clamping_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_2041668411",
+      "n": "物理伤害可以造成定身"
+     }
+    ]
+   },
+   {
+    "n": "古瓮陷阱",
+    "en": "Urn Trap",
+    "slug": "Urn_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "n": "获得技能: 释放毒素",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "火盆陷阱",
+    "en": "Brazier Trap",
+    "slug": "Brazier_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3314057862",
+      "n": "你施加的点燃会扩散至\n在 1.5 米范围内停留 0.5 秒的其他敌人身上"
+     }
+    ]
+   },
+   {
+    "n": "利刃陷阱",
+    "en": "Bladed Trap",
+    "slug": "Bladed_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "尖刺陷阱",
+    "en": "Spike Trap",
+    "slug": "Spike_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_374638744",
+      "n": "使用此武器进行穿刺的击中，穿刺次数 #"
+     }
+    ]
+   },
+   {
+    "n": "导管陷阱",
+    "en": "Conduit Trap",
+    "slug": "Conduit_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "n": "获得技能: 能量连接",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "套索陷阱",
+    "en": "Snare Trap",
+    "slug": "Snare_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3461972910",
+      "n": "诱捕击中的目标"
+     }
+    ]
+   },
+   {
+    "n": "铅链陷阱",
+    "en": "Lead Trap",
+    "slug": "Lead_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "n": "陷阱重新武装时间为 4 秒陷阱有 100% 溢出几率重新武装",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "纹章陷阱",
+    "en": "Medallion Trap",
+    "slug": "Medallion_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "发条陷阱",
+    "en": "Clockwork Trap",
+    "slug": "Clockwork_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_4001105802",
+      "n": "陷阱投掷技能 +# 冷却时间次数"
+     }
+    ]
+   },
+   {
+    "n": "精工陷阱",
+    "en": "Refined Trap",
+    "slug": "Refined_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_1010044143",
+      "n": "# 陷阱上限"
+     }
+    ]
+   },
+   {
+    "n": "颚式陷阱",
+    "en": "Jaw Trap",
+    "slug": "Jaw_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_2041668411",
+      "n": "物理伤害可以造成定身"
+     }
+    ]
+   },
+   {
+    "n": "土罐陷阱",
+    "en": "Amphora Trap",
+    "slug": "Amphora_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "n": "获得技能: 释放毒素",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "纵火陷阱",
+    "en": "Arsonists Trap",
+    "slug": "Arsonists_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3314057862",
+      "n": "你施加的点燃会扩散至\n在 1.5 米范围内停留 0.5 秒的其他敌人身上"
+     }
+    ]
+   },
+   {
+    "n": "致命陷阱",
+    "en": "Lethal Trap",
+    "slug": "Lethal_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "电能陷阱",
+    "en": "Voltaic Trap",
+    "slug": "Voltaic_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "n": "获得技能: 能量连接",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "钩式陷阱",
+    "en": "Hook Trap",
+    "slug": "Hook_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_3461972910",
+      "n": "诱捕击中的目标"
+     }
+    ]
+   },
+   {
+    "n": "重型陷阱",
+    "en": "Heavy Trap",
+    "slug": "Heavy_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "n": "陷阱重新武装时间为 4 秒陷阱有 100% 溢出几率重新武装",
+      "u": 1
+     }
+    ]
+   },
+   {
+    "n": "机械陷阱",
+    "en": "Mechanised Trap",
+    "slug": "Mechanised_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_4001105802",
+      "n": "陷阱投掷技能 +# 冷却时间次数"
+     }
+    ]
+   },
+   {
+    "n": "大师陷阱",
+    "en": "Masterwork Trap",
+    "slug": "Masterwork_Trap",
+    "release": "released",
+    "imp": [
+     {
+      "n": "获得技能: 破片陷阱",
+      "u": 1
+     },
+     {
+      "id": "implicit.stat_1010044143",
+      "n": "# 陷阱上限"
+     }
+    ]
+   },
+   {
+    "n": "机关之远古符文",
+    "en": "Ancient Rune of Mechanism",
+    "slug": "Ancient_Rune_of_Mechanism",
+    "release": "released",
+    "imp": [
+     {
+      "n": "陷阱: 陷阱有 15% 溢出几率重新武装",
+      "u": 1
+     }
+    ]
+   }
+  ]
+ }
+}

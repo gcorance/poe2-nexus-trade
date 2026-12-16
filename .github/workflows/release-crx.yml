@@ -1,0 +1,102 @@
+name: Release Signed CRX3 & Auto-Update XML
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.2.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version and tag
+        id: meta
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Sync version into manifest.json
+        run: |
+          python3 - << 'EOF'
+          import json
+          with open('manifest.json', 'r', encoding='utf-8') as f:
+              m = json.load(f)
+          m['version'] = '${{ steps.meta.outputs.version }}'
+          m['update_url'] = 'https://raw.githubusercontent.com/${{ github.repository }}/main/updates.xml'
+          with open('manifest.json', 'w', encoding='utf-8') as f:
+              json.dump(m, f, ensure_ascii=False, indent=2)
+          EOF
+
+      - name: Decode CRX private key from Secret
+        env:
+          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
+        run: |
+          if [ -z "$CRX_PRIVATE_KEY" ]; then
+            echo "ERROR: Missing GitHub Secret CRX_PRIVATE_KEY (base64 encoded key.pem)."
+            exit 1
+          fi
+          echo "$CRX_PRIVATE_KEY" | base64 -d > key.pem
+          chmod 600 key.pem
+
+      - name: Pack signed CRX3 & ZIP
+        id: pack
+        run: |
+          EXT_ID=$(python3 scripts/pack_crx3.py --print-id key.pem)
+          python3 scripts/pack_crx3.py --pack . --key key.pem --out poe2-nexus-trade.crx
+          python3 - << 'EOF'
+          import os, zipfile
+          ex_dirs = {'.git', '.github', 'scripts', 'policy', '__pycache__'}
+          ex_files = {'key.pem', 'updates.xml', 'poe2-nexus-trade.crx', 'poe2-nexus-trade.zip'}
+          with zipfile.ZipFile('poe2-nexus-trade.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+              for r, ds, fs in os.walk('.'):
+                  ds[:] = [d for d in sorted(ds) if d not in ex_dirs]
+                  for fn in sorted(fs):
+                      if fn in ex_files or fn.endswith('.pem') or fn.endswith('.reg'):
+                          continue
+                      full = os.path.join(r, fn)
+                      zf.write(full, os.path.relpath(full, '.'))
+          EOF
+          echo "ext_id=$EXT_ID" >> "$GITHUB_OUTPUT"
+          rm -f key.pem
+
+      - name: Update updates.xml on main branch
+        run: |
+          cat > updates.xml << EOF
+          <?xml version='1.0' encoding='UTF-8'?>
+          <gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>
+            <app appid='${{ steps.pack.outputs.ext_id }}'>
+              <updatecheck codebase='https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}/poe2-nexus-trade.crx' version='${{ steps.meta.outputs.version }}' />
+            </app>
+          </gupdate>
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout main || git checkout -b main
+          git add updates.xml manifest.json
+          git diff --cached --quiet || git commit -m "chore(release): update updates.xml to ${{ steps.meta.outputs.tag }}"
+          git push origin main
+
+      - name: Create GitHub Release with CRX3 & ZIP
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "POE2 Nexus Trade ${{ steps.meta.outputs.tag }}"
+          generate_release_notes: true
+          files: |
+            poe2-nexus-trade.crx
+            poe2-nexus-trade.zip

@@ -1,0 +1,27 @@
+{
+  "extensionVersion": "1.0.1",
+  "dataVersion": "2026.12.16.1",
+  "changelog": "同步 poe2db.tw 最新赛季简繁词库与底材翻译，优化去镶嵌物武器 DPS/DPH 精度。",
+  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/latest/download/poe2-nexus-trade.zip",
+  "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
+  "files": {
+    "poe2-names.json": {
+      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-names.json"
+    },
+    "poe2-names-tw.json": {
+      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-names-tw.json"
+    },
+    "poe2-stat-cn.json": {
+      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-stat-cn.json"
+    },
+    "poe2-tw.json": {
+      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-tw.json"
+    },
+    "poe2-classes.json": {
+      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-classes.json"
+    },
+    "poe2tiers.json": {
+      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2tiers.json"
+    }
+  }
+}

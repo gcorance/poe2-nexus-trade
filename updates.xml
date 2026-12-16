@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>
+  <app appid='REPLACE_WITH_YOUR_32_CHAR_EXTENSION_ID'>
+    <updatecheck codebase='https://github.com/gcorance/poe2-nexus-trade/releases/download/v1.1.0/poe2-nexus-trade.crx' version='1.1.0' />
+  </app>
+</gupdate>

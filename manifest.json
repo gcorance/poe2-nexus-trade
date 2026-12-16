@@ -1,0 +1,92 @@
+{
+  "manifest_version": 3,
+  "name": "POE2 Nexus Trade · 市集跃迁引擎",
+  "short_name": "POE2 Nexus",
+  "version": "1.1.0",
+  "minimum_chrome_version": "111",
+  "update_url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/updates.xml",
+  "description": "极致性能的流放之路2官方市集扩展：poe2db.tw 全界面与物品卡简繁汉化、中英双语搜索、装备驱动分区词条选择器、去镶嵌物DPS/DPH/防御/抗性计算排序、重复卖家查找、收藏远程同步与GitHub CRX整包自动更新。",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "POE2 Nexus Trade",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "downloads"
+  ],
+  "host_permissions": [
+    "https://www.pathofexile.com/*",
+    "https://pathofexile.com/*",
+    "https://poe2db.tw/*",
+    "https://api.github.com/*",
+    "https://raw.githubusercontent.com/*",
+    "https://cdn.jsdelivr.net/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.pathofexile.com/trade2*",
+        "https://pathofexile.com/trade2*"
+      ],
+      "js": [
+        "page/nexus-bridge.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.pathofexile.com/trade2*",
+        "https://pathofexile.com/trade2*"
+      ],
+      "js": [
+        "content/i18n-engine.js",
+        "content/dom-translator.js",
+        "content/calc-engine.js",
+        "content/seller-engine.js",
+        "content/sync-engine.js",
+        "content/hot-update.js",
+        "content/ui-hud.js",
+        "content/main.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "data/manifest-data.json",
+        "data/poe2-names.json",
+        "data/poe2-names-tw.json",
+        "data/poe2-stat-cn.json",
+        "data/poe2-tw.json",
+        "data/poe2-classes.json",
+        "data/poe2-base-bank.json",
+        "data/poe2-pools.json",
+        "data/poe2-map.json",
+        "data/poe2tiers.json",
+        "data/zh-hant.json",
+        "icons/*.png"
+      ],
+      "matches": [
+        "https://www.pathofexile.com/*",
+        "https://pathofexile.com/*"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "dataVersion": "2026.12.15.2",
+  "builtAt": "2026-12-15T19:34:00Z",
+  "source": "https://poe2db.tw/",
+  "files": {
+    "poe2-names.json": {
+      "size": 109000,
+      "sha256": "4d5368dba352e342"
+    },
+    "poe2-names-tw.json": {
+      "size": 128605,
+      "sha256": "43e9c65b8310fbdf"
+    },
+    "poe2-stat-cn.json": {
+      "size": 987679,
+      "sha256": "734462f264f516aa"
+    },
+    "poe2-tw.json": {
+      "size": 567381,
+      "sha256": "53fab4c79550c76a"
+    },
+    "poe2-classes.json": {
+      "size": 62145,
+      "sha256": "6cd8407303c1c3ec"
+    },
+    "poe2-base-bank.json": {
+      "size": 121309,
+      "sha256": "02739dc0f95b4515"
+    },
+    "poe2tiers.json": {
+      "size": 27655,
+      "sha256": "14a68efcd6c3c534"
+    },
+    "poe2-pools.json": {
+      "size": 89481,
+      "sha256": "10700a9d3935c732"
+    },
+    "zh-hant.json": {
+      "size": 54225,
+      "sha256": "90b0f740c43d91d0"
+    },
+    "poe2-map.json": {
+      "size": 4833,
+      "sha256": "1abfa2869438a407"
+    }
+  }
+}

@@ -1,0 +1,474 @@
+/**
+ * POE2 Nexus Trade - MAIN World Bridge (document_start)
+ *  1. Intercepts /api/trade2/data/(stats|items|static|filters) for bilingual dropdown search.
+ *  2. Captures /api/trade2/search & /api/trade2/fetch JSON responses.
+ *  3. Direct Vue 3 / Vuex store bridge:
+ *     - ADD_STAT (必中 AND group)
+ *     - ADD_NOT_STAT (排除 NOT group)
+ *     - REMOVE_STAT
+ *     - SET_CATEGORY (装备分类)
+ *     - SET_BASE_TYPE (指定底材)
+ *     - SET_SELLER (卖家筛选)
+ *     - TRIGGER_SEARCH
+ */
+(() => {
+  'use strict';
+
+  if (window.__NEXUS_BRIDGE_INSTALLED__) return;
+  window.__NEXUS_BRIDGE_INSTALLED__ = true;
+
+  const BRIDGE_SRC = 'NEXUS_BRIDGE';
+  const CMD_SRC = 'NEXUS_CMD';
+
+  let dictState = {
+    ready: false,
+    lang: 'zh-CN',
+    bilingualSearch: true,
+    statById: new Map(),
+    statByEn: new Map(),
+    nameMap: new Map(),
+    uiMap: new Map()
+  };
+
+  let dictReadyResolve = null;
+  const dictReadyPromise = new Promise((resolve) => { dictReadyResolve = resolve; });
+  setTimeout(() => { if (!dictState.ready && dictReadyResolve) dictReadyResolve(); }, 1800);
+
+  function emit(type, payload) {
+    window.postMessage({ source: BRIDGE_SRC, type, payload }, '*');
+  }
+
+  function formatBilingual(translated, original) {
+    if (!translated || translated === original) return original;
+    if (!dictState.bilingualSearch) return translated;
+    return `${translated} (${original})`;
+  }
+
+  function translateStatsData(json) {
+    if (!dictState.ready || dictState.lang === 'en' || !json || !Array.isArray(json.result)) return json;
+    const { statById, statByEn, uiMap } = dictState;
+    for (let i = 0; i < json.result.length; i++) {
+      const group = json.result[i];
+      if (group.label && uiMap.has(group.label)) group.label = uiMap.get(group.label);
+      const entries = group.entries;
+      if (!Array.isArray(entries)) continue;
+      for (let j = 0; j < entries.length; j++) {
+        const entry = entries[j];
+        const orig = entry.text;
+        if (!orig) continue;
+        const zh = statById.get(entry.id) || statByEn.get(orig.toLowerCase());
+        if (zh && zh !== orig) entry.text = formatBilingual(zh, orig);
+        if (entry.option && Array.isArray(entry.option.options)) {
+          const opts = entry.option.options;
+          for (let k = 0; k < opts.length; k++) {
+            const o = opts[k];
+            if (o && o.text) {
+              const oz = dictState.nameMap.get(o.text) || uiMap.get(o.text);
+              if (oz) o.text = formatBilingual(oz, o.text);
+            }
+          }
+        }
+      }
+    }
+    return json;
+  }
+
+  function translateItemsData(json) {
+    if (!dictState.ready || dictState.lang === 'en' || !json || !Array.isArray(json.result)) return json;
+    const { nameMap, uiMap } = dictState;
+    for (let i = 0; i < json.result.length; i++) {
+      const cat = json.result[i];
+      if (cat.label && uiMap.has(cat.label)) cat.label = uiMap.get(cat.label);
+      const entries = cat.entries;
+      if (!Array.isArray(entries)) continue;
+      for (let j = 0; j < entries.length; j++) {
+        const entry = entries[j];
+        if (entry.name) {
+          const zn = nameMap.get(entry.name);
+          if (zn) {
+            entry.text = formatBilingual(
+              zn + (entry.type ? ' ' + (nameMap.get(entry.type) || entry.type) : ''),
+              entry.text || entry.name
+            );
+          }
+        } else if (entry.type) {
+          const zt = nameMap.get(entry.type);
+          if (zt) entry.text = formatBilingual(zt, entry.text || entry.type);
+        }
+      }
+    }
+    return json;
+  }
+
+  function translateFiltersData(json) {
+    if (!dictState.ready || dictState.lang === 'en' || !json || !Array.isArray(json.result)) return json;
+    const { uiMap } = dictState;
+    for (let i = 0; i < json.result.length; i++) {
+      const grp = json.result[i];
+      if (grp.title && uiMap.has(grp.title)) grp.title = uiMap.get(grp.title);
+      if (!Array.isArray(grp.filters)) continue;
+      for (let j = 0; j < grp.filters.length; j++) {
+        const f = grp.filters[j];
+        if (f.text && uiMap.has(f.text)) f.text = uiMap.get(f.text);
+        if (f.option && Array.isArray(f.option.options)) {
+          const opts = f.option.options;
+          for (let k = 0; k < opts.length; k++) {
+            const o = opts[k];
+            if (o && o.text && uiMap.has(o.text)) {
+              o.text = formatBilingual(uiMap.get(o.text), o.text);
+            }
+          }
+        }
+      }
+    }
+    return json;
+  }
+
+  function translateStaticData(json) {
+    if (!dictState.ready || dictState.lang === 'en' || !json || !Array.isArray(json.result)) return json;
+    const { nameMap, uiMap } = dictState;
+    for (let i = 0; i < json.result.length; i++) {
+      const grp = json.result[i];
+      if (grp.label && uiMap.has(grp.label)) grp.label = uiMap.get(grp.label);
+      if (!Array.isArray(grp.entries)) continue;
+      for (let j = 0; j < grp.entries.length; j++) {
+        const e = grp.entries[j];
+        if (e && e.text) {
+          const z = nameMap.get(e.text) || uiMap.get(e.text);
+          if (z) e.text = formatBilingual(z, e.text);
+        }
+      }
+    }
+    return json;
+  }
+
+  function clearTrade2LsCache() {
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('lscache-trade2')) keys.push(k);
+      }
+      keys.forEach((k) => localStorage.removeItem(k));
+    } catch (_) {}
+  }
+
+  // ---------- Intercept window.fetch ----------
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async function nexusFetch(input, init) {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    const isDataEndpoint = /\/api\/trade2\/data\/(stats|items|filters|static)/.test(url);
+    const isSearchEndpoint = /\/api\/trade2\/search\//.test(url);
+    const isFetchEndpoint = /\/api\/trade2\/fetch\//.test(url);
+
+    let reqBody = null;
+    if (isSearchEndpoint && init && typeof init.body === 'string') {
+      try { reqBody = JSON.parse(init.body); } catch (_) {}
+    }
+
+    const resp = await origFetch(input, init);
+    if (!resp || !resp.ok) return resp;
+
+    if (isDataEndpoint) {
+      try {
+        await dictReadyPromise;
+        if (dictState.ready && dictState.lang !== 'en') {
+          const data = await resp.clone().json();
+          if (url.includes('/data/stats')) translateStatsData(data);
+          else if (url.includes('/data/items')) translateItemsData(data);
+          else if (url.includes('/data/filters')) translateFiltersData(data);
+          else if (url.includes('/data/static')) translateStaticData(data);
+          const headers = new Headers(resp.headers);
+          headers.delete('content-length');
+          return new Response(JSON.stringify(data), {
+            status: resp.status,
+            statusText: resp.statusText,
+            headers
+          });
+        }
+      } catch (err) {
+        console.warn('[Nexus Bridge] Data translate error:', err);
+      }
+      return resp;
+    }
+
+    if (isSearchEndpoint) {
+      resp.clone().json().then((data) => {
+        if (data && Array.isArray(data.result)) {
+          emit('SEARCH_CAPTURED', {
+            url,
+            id: data.id || '',
+            total: data.total || 0,
+            result: data.result,
+            query: data.query || reqBody?.query || null,
+            sort: data.sort || reqBody?.sort || null
+          });
+        }
+      }).catch(() => {});
+    } else if (isFetchEndpoint) {
+      resp.clone().json().then((data) => {
+        if (data && Array.isArray(data.result)) {
+          emit('FETCH_CAPTURED', { url, result: data.result });
+        }
+      }).catch(() => {});
+    }
+    return resp;
+  };
+
+  // ---------- Intercept XMLHttpRequest ----------
+  const origOpen = XMLHttpRequest.prototype.open;
+  const origSend = XMLHttpRequest.prototype.send;
+
+  XMLHttpRequest.prototype.open = function (method, url) {
+    this.__nexusMethod = String(method || 'GET').toUpperCase();
+    this.__nexusUrl = typeof url === 'string' ? url : String(url || '');
+    return origOpen.apply(this, arguments);
+  };
+
+  XMLHttpRequest.prototype.send = function (body) {
+    const url = this.__nexusUrl || '';
+    const isSearch = /\/api\/trade2\/search\//.test(url);
+    const isFetch = /\/api\/trade2\/fetch\//.test(url);
+    const isData = /\/api\/trade2\/data\/(stats|items|filters|static)/.test(url);
+
+    let parsedReq = null;
+    if (isSearch && typeof body === 'string') {
+      try { parsedReq = JSON.parse(body); } catch (_) {}
+    }
+
+    if (isSearch || isFetch) {
+      this.addEventListener('load', () => {
+        if (this.status >= 200 && this.status < 300) {
+          try {
+            const data = typeof this.response === 'object' && this.response !== null
+              ? this.response
+              : JSON.parse(this.responseText);
+            if (isSearch && data && Array.isArray(data.result)) {
+              emit('SEARCH_CAPTURED', {
+                url,
+                id: data.id || '',
+                total: data.total || 0,
+                result: data.result,
+                query: data.query || parsedReq?.query || null,
+                sort: data.sort || parsedReq?.sort || null
+              });
+            } else if (isFetch && data && Array.isArray(data.result)) {
+              emit('FETCH_CAPTURED', { url, result: data.result });
+            }
+          } catch (_) {}
+        }
+      });
+    } else if (isData) {
+      const xhr = this;
+      const origDesc = Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, 'responseText');
+      if (origDesc && origDesc.get) {
+        let cachedTranslated = null;
+        Object.defineProperty(xhr, 'responseText', {
+          configurable: true,
+          get() {
+            const raw = origDesc.get.call(xhr);
+            if (!dictState.ready || dictState.lang === 'en' || xhr.readyState !== 4 || xhr.status !== 200) return raw;
+            if (cachedTranslated !== null) return cachedTranslated;
+            try {
+              const data = JSON.parse(raw);
+              if (url.includes('/data/stats')) translateStatsData(data);
+              else if (url.includes('/data/items')) translateItemsData(data);
+              else if (url.includes('/data/filters')) translateFiltersData(data);
+              else if (url.includes('/data/static')) translateStaticData(data);
+              cachedTranslated = JSON.stringify(data);
+              return cachedTranslated;
+            } catch (_) {
+              return raw;
+            }
+          }
+        });
+      }
+    }
+    return origSend.apply(this, arguments);
+  };
+
+  // ---------- Vue 3 / Vuex Store Direct Bridge ----------
+  function getVuexStore() {
+    const host = document.querySelector('#trade') || document.querySelector('#app');
+    const comp = host && host._vnode && host._vnode.component;
+    const gp = comp && comp.appContext && comp.appContext.config && comp.appContext.config.globalProperties;
+    return (gp && gp.$store) || null;
+  }
+
+  function getPersistentQuery() {
+    const store = getVuexStore();
+    if (!store) return null;
+    const st = store._state ? store._state.data : store.state;
+    return (st && st.persistent) || null;
+  }
+
+  function findGroupByType(q, wantType = 'and') {
+    const list = q && q.stats;
+    if (!Array.isArray(list)) return -1;
+    for (let i = 0; i < list.length; i++) {
+      const g = list[i];
+      if (g && String(g.type || 'and').toLowerCase() === wantType && !g.disabled) return i;
+    }
+    return -1;
+  }
+
+  function addStatToStore({ statId, min, max, groupType = 'and' }) {
+    const store = getVuexStore();
+    const q = getPersistentQuery();
+    if (!store || !q) return { ok: false, error: 'Vue store not ready' };
+
+    let gi = findGroupByType(q, groupType);
+    if (gi === -1) {
+      // Create a new group of the requested type if missing
+      if (Array.isArray(q.stats)) {
+        try {
+          store.commit('addStatGroup', { type: groupType, filters: [], disabled: false });
+          gi = findGroupByType(q, groupType);
+        } catch (_) {
+          q.stats.push({ type: groupType, filters: [], disabled: false });
+          gi = q.stats.length - 1;
+        }
+      } else {
+        gi = 0;
+      }
+    }
+
+    const filters = (q.stats && q.stats[gi] && q.stats[gi].filters) || [];
+    let idx = filters.findIndex((f) => f && f.id === statId);
+    if (idx === -1) idx = filters.length;
+
+    const valObj = {};
+    if (min !== '' && min !== undefined && min !== null && !Number.isNaN(Number(min))) {
+      valObj.min = Number(min);
+    }
+    if (max !== '' && max !== undefined && max !== null && !Number.isNaN(Number(max))) {
+      valObj.max = Number(max);
+    }
+
+    store.commit('setStatFilter', {
+      group: gi,
+      index: idx,
+      value: { id: statId, value: valObj, disabled: false }
+    });
+    return { ok: true, group: gi, index: idx };
+  }
+
+  function removeStatFromStore({ statId }) {
+    const store = getVuexStore();
+    const q = getPersistentQuery();
+    if (!store || !q || !Array.isArray(q.stats)) return { ok: false };
+    for (let gi = 0; gi < q.stats.length; gi++) {
+      const filters = q.stats[gi]?.filters || [];
+      for (let idx = filters.length - 1; idx >= 0; idx--) {
+        if (filters[idx]?.id === statId) {
+          store.commit('removeStatFilter', { group: gi, index: idx });
+        }
+      }
+    }
+    return { ok: true };
+  }
+
+  function setCategoryInStore({ category }) {
+    const store = getVuexStore();
+    if (!store) return { ok: false };
+    store.commit('setPropertyFilter', {
+      group: 'type_filters',
+      index: 'category',
+      value: category ? { option: category } : {}
+    });
+    return { ok: true };
+  }
+
+  function setBaseTypeInStore({ baseEn }) {
+    const store = getVuexStore();
+    const q = getPersistentQuery();
+    if (!store || !q) return { ok: false };
+    try {
+      store.commit('setType', baseEn || null);
+      return { ok: true };
+    } catch (_) {
+      q.type = baseEn || undefined;
+      return { ok: true };
+    }
+  }
+
+  function setSellerInStore({ accountName }) {
+    const store = getVuexStore();
+    if (!store) return { ok: false };
+    store.commit('setPropertyFilter', {
+      group: 'trade_filters',
+      index: 'account',
+      value: accountName ? { input: accountName } : {}
+    });
+    return { ok: true };
+  }
+
+  function triggerSearchClick() {
+    const btn = document.querySelector('.controls-center .search-btn, button.btn.search-btn');
+    if (btn) { btn.click(); return { ok: true }; }
+    return { ok: false };
+  }
+
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== window || !ev.data || ev.data.source !== CMD_SRC) return;
+    const { type, payload, reqId } = ev.data;
+
+    if (type === 'PUSH_DICT') {
+      dictState.lang = payload.lang || 'zh-CN';
+      dictState.bilingualSearch = payload.bilingualSearch !== false;
+      dictState.statById = new Map(payload.statByIdEntries || []);
+      dictState.statByEn = new Map(payload.statByEnEntries || []);
+      dictState.nameMap = new Map(payload.nameEntries || []);
+      dictState.uiMap = new Map(payload.uiEntries || []);
+      dictState.ready = true;
+      if (dictReadyResolve) { dictReadyResolve(); dictReadyResolve = null; }
+      if (payload.clearCache) clearTrade2LsCache();
+      emit('DICT_ACK', { reqId, ready: true, statsCount: dictState.statById.size });
+      return;
+    }
+
+    if (type === 'ADD_STAT') {
+      emit('CMD_RES', { reqId, ...addStatToStore(payload) });
+      return;
+    }
+    if (type === 'ADD_NOT_STAT') {
+      emit('CMD_RES', { reqId, ...addStatToStore({ ...payload, groupType: 'not' }) });
+      return;
+    }
+    if (type === 'ADD_STATS_BATCH') {
+      const results = (payload.stats || []).map((s) => addStatToStore(s));
+      emit('CMD_RES', { reqId, ok: true, results });
+      return;
+    }
+    if (type === 'REMOVE_STAT') {
+      emit('CMD_RES', { reqId, ...removeStatFromStore(payload) });
+      return;
+    }
+    if (type === 'SET_CATEGORY') {
+      emit('CMD_RES', { reqId, ...setCategoryInStore(payload) });
+      return;
+    }
+    if (type === 'SET_BASE_TYPE') {
+      emit('CMD_RES', { reqId, ...setBaseTypeInStore(payload) });
+      return;
+    }
+    if (type === 'SET_SELLER') {
+      const res = setSellerInStore(payload);
+      if (payload.autoSearch) setTimeout(triggerSearchClick, 80);
+      emit('CMD_RES', { reqId, ...res });
+      return;
+    }
+    if (type === 'GET_QUERY') {
+      const q = getPersistentQuery();
+      let cloned = null;
+      try { cloned = q ? JSON.parse(JSON.stringify(q)) : null; } catch (_) {}
+      emit('CMD_RES', { reqId, ok: Boolean(cloned), query: cloned });
+      return;
+    }
+    if (type === 'TRIGGER_SEARCH') {
+      emit('CMD_RES', { reqId, ...triggerSearchClick() });
+    }
+  });
+
+  emit('BRIDGE_READY', { ts: Date.now() });
+})();
