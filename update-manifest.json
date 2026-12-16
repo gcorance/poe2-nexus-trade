@@ -1,8 +1,8 @@
 {
   "extensionVersion": "1.1.4",
-  "dataVersion": "2026.12.15.4",
-  "changelog": "全面修复简/繁页面与物品卡汉化：接入1315条官方市集UI词典、修复zh-hant简繁映射、支持多行词条拆分、单复数宽松匹配与魔法物品基底部分翻译。",
-  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/latest/download/poe2-nexus-trade.zip",
+  "dataVersion": "2026.12.16.02",
+  "changelog": "POE2 Nexus Trade v1.1.4 自动发布",
+  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/download/v1.1.4/poe2-nexus-trade.zip",
   "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
   "files": {
     "poe2-names.json": {
