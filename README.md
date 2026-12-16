@@ -1,4 +1,4 @@
-# POE2 Nexus Trade · 市集跃迁引擎 (v1.3.1)
+# POE2 Nexus Trade · 市集跃迁引擎 (v1.3.2)
 
 面向 [Path of Exile 2 官方市集 (`pathofexile.com/trade2/search`)](https://www.pathofexile.com/trade2/search) 的浏览器扩展（Chrome / Edge Manifest V3）：物品与界面简繁汉化、中英双语搜索、装备词条选择器、传奇物品资料库、去镶嵌物 DPS/防御计算排序、重复卖家查找、收藏同步，以及面向开发者模式加载的本地整包自更新助手。
 
@@ -62,7 +62,7 @@
 发布新版本时，递增 `manifest.json` 的 `version`、更新日志与代码，提交并推送到 `main` 即可，无需手动打 Tag：
 
 ```bash
-# 例：发布 v1.3.1
+# 例：发布 v1.3.2
 git add .
 git commit -m "release: update extension to v1.2.0"
 git push origin main
@@ -78,7 +78,7 @@ page/nexus-bridge.js           主世界拦截桥接
 popup/                         工具栏弹窗
 data/                          词库、底材、传奇物品等数据
 native-updater/                Windows 免管理员本地自更新助手与注册/卸载脚本
-scripts/sync_poe2db.py         poe2db.tw 词库同步脚本
+scripts/sync_poe2db.py         官方市集与 poe2db.tw 全量数据同步脚本
 .github/workflows/release.yml  ZIP Release 与更新清单工作流
 update-manifest.json           扩展与词库更新清单
 update-manifest.example.json   更新清单示例
@@ -86,7 +86,7 @@ update-manifest.example.json   更新清单示例
 
 ## 开发与维护脚本
 
-- `python3 scripts/sync_poe2db.py --out data --repo gcorance/poe2-nexus-trade --ext-ver 1.3.1`：从 poe2db.tw 同步英/简/繁名称并生成 `update-manifest.json`（需要 `beautifulsoup4`）。
+- `python3 scripts/sync_poe2db.py --out data --repo gcorance/poe2-nexus-trade --ext-ver 1.3.2`：从 POE2 国际服/国服官方市集 API 与 poe2db.tw 同步词条翻译、中繁物品名、按装备部位区分的 T1–Tn 精确档位与词缀池，并刷新 `data/manifest-data.json` 与 `update-manifest.json`（需要 `beautifulsoup4`；可用 `--only stats|names|tiers` 仅同步某一类数据，`--delay` 调整请求间隔）。
 - `native-updater/nexus_updater_host.ps1`：本地更新助手主体，实现 Chrome Native Messaging 协议与 ZIP 合并更新。
 
 ## 说明
