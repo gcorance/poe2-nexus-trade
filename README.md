@@ -1,4 +1,4 @@
-# POE2 Nexus Trade · 市集跃迁引擎 (v1.1.0)
+# POE2 Nexus Trade · 市集跃迁引擎 (v1.1.4)
 
 面向 [Path of Exile 2 官方市集 (`pathofexile.com/trade2/search`)](https://www.pathofexile.com/trade2/search) 的浏览器扩展（Chrome / Edge Manifest V3）：物品与界面简繁汉化、中英双语搜索、装备词条选择器、去镶嵌物 DPS/防御计算排序、重复卖家查找、收藏同步，以及可选的 GitHub 自托管 `.crx` 整包更新。
 
@@ -44,7 +44,7 @@ update-manifest.example.json   扩展内热更新清单示例
 
 ## 可选：启用 GitHub 自托管 `.crx` 自动更新
 
-> 当前仓库只包含源码和更新配置模板，**不包含签名私钥**。首次启用前必须生成自己的密钥、配置 GitHub Actions Secret，并把实际扩展 ID 写入更新清单。未配置前请使用上面的「加载已解压的扩展程序」方式安装。
+> 本仓库已配置签名发布：签名私钥只保存在 GitHub Actions Secret `CRX_PRIVATE_KEY` 中，**不会出现在源码或提交历史**。下面的步骤供 Fork 或重新部署到其他仓库时参考；发布新版本时请同步更新 `manifest.json` 的 `version`，再推送新 Tag。
 
 ### 1. 生成固定签名密钥与扩展 ID
 
@@ -76,8 +76,8 @@ python3 scripts/configure_github.py --repo gcorance/poe2-nexus-trade --appid <�
 ### 4. 触发首次发布
 
 ```bash
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.1.4
+git push origin v1.1.4
 ```
 
 `.github/workflows/release-crx.yml` 会把 Tag 版本写入构建产物中的清单，签名生成 `poe2-nexus-trade.crx` 与 `poe2-nexus-trade.zip`，创建 GitHub Release，并把更新信息提交回 `main` 分支的 `updates.xml`。
@@ -85,6 +85,8 @@ git push origin v1.1.0
 ### 5. 浏览器端安装与自动更新
 
 按提示以管理员权限导入 `policy/install-chrome-autoupdate.reg` 或 `policy/install-edge-autoupdate.reg`，重启浏览器。浏览器会根据 `updates.xml` 安装扩展并检查更新；之后发布新版本只需推送新 Tag（例如 `v1.2.0`），Release 工作流会更新 `updates.xml`。导入 `policy/uninstall-autoupdate.reg` 可移除对应强制安装项。
+
+> **Windows 平台限制**：Chrome / Edge 只允许受管设备（例如已加入 Microsoft Active Directory 域或 Entra ID 的 Windows 设备）通过 `ExtensionInstallForcelist` 策略强制安装官方商店之外的扩展。普通未受管 Windows 电脑即使以管理员权限导入上述 `.reg` 文件，也无法通过此方式安装自托管 CRX；这类电脑可在扩展页开启开发者模式后「加载已解压的扩展程序」，但该安装方式不享受 CRX 自动更新。
 
 ## 开发与维护脚本
 

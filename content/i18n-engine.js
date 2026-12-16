@@ -219,6 +219,12 @@
       this.statCnByBare = new Map();
       this.statTwByBare = new Map();
       this.statIdByNormEn = new Map();
+      this.statIdByLooseEn = new Map();
+      this.statLineCnByNorm = new Map();
+      this.statLineTwByNorm = new Map();
+      this.siteCnByNorm = new Map();
+      this.namesCnNorm = new Map();
+      this.namesTwNorm = new Map();
       this.allStatsIndex = [];
       this.statObjByBare = new Map();
       this.statObjById = new Map();
@@ -229,7 +235,7 @@
       this.bilingualSearch = settings.bilingualSearch !== false;
 
       const t0 = performance.now();
-      const [namesCn, namesTw, statCn, twData, classesData, poolsData, baseBank, tiersData, s2t, manifest] = await Promise.all([
+      const [namesCn, namesTw, statCn, twData, classesData, poolsData, baseBank, tiersData, s2t, siteCn, manifest] = await Promise.all([
         loadJsonAsset('poe2-names.json'),
         loadJsonAsset('poe2-names-tw.json'),
         loadJsonAsset('poe2-stat-cn.json'),
@@ -239,7 +245,8 @@
         loadJsonAsset('poe2-base-bank.json').catch(() => ({ cats: {} })),
         loadJsonAsset('poe2tiers.json'),
         loadJsonAsset('zh-hant.json').catch(() => ({})),
-        loadJsonAsset('manifest-data.json').catch(() => ({ dataVersion: '2026.12.15.2' }))
+        loadJsonAsset('poe2-site-cn.json').catch(() => ({ m: {} })),
+        loadJsonAsset('manifest-data.json').catch(() => ({ dataVersion: '2026.12.15.4' }))
       ]);
 
       this.namesCn = namesCn.m || namesCn || {};
@@ -250,7 +257,8 @@
       this.poolsData = poolsData || { sect: [], pool: {} };
       this.baseBank = baseBank.cats || {};
       this.tiersData = tiersData.ids || {};
-      this.s2tMap = s2t.m || s2t || {};
+      this.s2tMap = s2t.map || s2t.m || s2t || {};
+      this.siteCnRaw = siteCn.m || siteCn || {};
       this.dataVersion = manifest.dataVersion || '2026.12.15.2';
 
       this._buildIndices();
@@ -283,6 +291,19 @@
         .trim();
     }
 
+    _looseModKey(text) {
+      return String(text || '')
+        .toLowerCase()
+        .replace(/\s*\(local\)/g, '')
+        .replace(/[+-]?\d+(?:\.\d+)?%?/g, ' ')
+        .replace(/\b(?:a|an|one)\b/g, ' ')
+        .replace(/\b([a-z]{3,})ies\b/g, '$1y')
+        .replace(/\b([a-z]{3,})s\b/g, '$1')
+        .replace(/[^a-z\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
     _buildIndices() {
       this.statCnById.clear();
       this.statTwById.clear();
@@ -290,9 +311,34 @@
       this.statCnByBare.clear();
       this.statTwByBare.clear();
       this.statIdByNormEn.clear();
+      this.statIdByLooseEn.clear();
+      this.statLineCnByNorm.clear();
+      this.statLineTwByNorm.clear();
+      this.siteCnByNorm.clear();
+      this.namesCnNorm.clear();
+      this.namesTwNorm.clear();
       this.statObjByBare.clear();
       this.statObjById.clear();
       this.allStatsIndex = [];
+
+      // Case-insensitive site UI map (1315+ official POE2 terms)
+      for (const [k, v] of Object.entries(this.siteCnRaw || {})) {
+        if (typeof v === 'string' && v) {
+          this.siteCnByNorm.set(k.trim().toLowerCase(), v);
+        }
+      }
+      for (const [k, v] of Object.entries(UI_ZH_CN)) {
+        const nk = k.trim().toLowerCase();
+        if (!this.siteCnByNorm.has(nk)) this.siteCnByNorm.set(nk, v);
+      }
+
+      // Case-insensitive item name maps
+      for (const [k, v] of Object.entries(this.namesCn || {})) {
+        if (typeof v === 'string' && v) this.namesCnNorm.set(k.trim().toLowerCase(), v);
+      }
+      for (const [k, v] of Object.entries(this.namesTw || {})) {
+        if (typeof v === 'string' && v) this.namesTwNorm.set(k.trim().toLowerCase(), v);
+      }
 
       const twTexts = this.twData.texts || [];
       const twById = this.twData.byId || {};
@@ -323,7 +369,6 @@
         if (!this.statIdByNormEn.has(norm) || id.startsWith('explicit.')) {
           this.statIdByNormEn.set(norm, id);
         }
-        // Also index stripped "(local)" variant for item card matching!
         if (norm.includes('(local)')) {
           const noLocal = norm.replace(/\s*\(local\)/g, '').trim();
           if (!this.statIdByNormEn.has(noLocal)) {
@@ -331,7 +376,32 @@
           }
         }
 
-        const tw = this.statTwById.get(id) || cn;
+        const loose = this._looseModKey(en);
+        if (loose && (!this.statIdByLooseEn.has(loose) || id.startsWith('explicit.'))) {
+          this.statIdByLooseEn.set(loose, id);
+        }
+
+        const tw = this.statTwById.get(id) || '';
+
+        // Split multiline stats (e.g., Tablets: "Adds a Kalguuran Expedition to a Map \n# use remaining")
+        if (en.includes('\n') && cn.includes('\n')) {
+          const enLines = en.split('\n').map((s) => s.trim()).filter(Boolean);
+          const cnLines = cn.split('\n').map((s) => s.trim()).filter(Boolean);
+          const twLines = tw && tw.includes('\n') ? tw.split('\n').map((s) => s.trim()).filter(Boolean) : null;
+          if (enLines.length === cnLines.length) {
+            for (let li = 0; li < enLines.length; li++) {
+              const ln = this._normalizeModTemplate(enLines[li]);
+              const ll = this._looseModKey(enLines[li]);
+              if (ln && !this.statLineCnByNorm.has(ln)) this.statLineCnByNorm.set(ln, cnLines[li]);
+              if (ll && !this.statLineCnByNorm.has(ll)) this.statLineCnByNorm.set(ll, cnLines[li]);
+              if (twLines && twLines.length === enLines.length) {
+                if (ln && !this.statLineTwByNorm.has(ln)) this.statLineTwByNorm.set(ln, twLines[li]);
+                if (ll && !this.statLineTwByNorm.has(ll)) this.statLineTwByNorm.set(ll, twLines[li]);
+              }
+            }
+          }
+        }
+
         if (!seen.has(id)) {
           seen.add(id);
           const obj = {
@@ -339,8 +409,8 @@
             bareId,
             en,
             cn,
-            tw,
-            searchKey: `${cn}|${tw}|${en}|${id}`.toLowerCase()
+            tw: tw || cn,
+            searchKey: `${cn}|${tw || cn}|${en}|${id}`.toLowerCase()
           };
           this.allStatsIndex.push(obj);
           this.statObjById.set(id, obj);
@@ -381,19 +451,74 @@
       };
     }
 
-    translateName(enName) {
-      if (!enName || this.lang === 'en') return enName;
-      const trimmed = String(enName).trim();
-      if (this.lang === 'zh-TW') {
-        return this.namesTw[trimmed] || (this.namesCn[trimmed] ? this.toTraditional(this.namesCn[trimmed]) : null);
+    translateSiteLabel(enText) {
+      if (!enText || this.lang === 'en') return null;
+      const trimmed = String(enText).trim();
+      const lower = trimmed.toLowerCase();
+      const noColon = lower.endsWith(':') ? lower.slice(0, -1).trim() : '';
+
+      if (this.lang === 'zh-TW' && this.twData?.en2tw?.[trimmed]) {
+        return this.twData.en2tw[trimmed];
       }
-      return this.namesCn[trimmed] || null;
+      let cn = this.siteCnByNorm.get(lower);
+      if (!cn && noColon) {
+        const base = this.siteCnByNorm.get(noColon);
+        if (base) cn = base.endsWith(':') || base.endsWith('：') ? base : base + ':';
+      }
+      if (!cn && lower.endsWith('...')) {
+        const base = this.siteCnByNorm.get(lower.slice(0, -3).trim());
+        if (base) cn = base + '...';
+      }
+      if (!cn) return null;
+      return this.lang === 'zh-TW' ? this.toTraditional(cn) : cn;
+    }
+
+    _lookupNameExact(normLower) {
+      if (this.lang === 'zh-TW') {
+        const tw = this.namesTwNorm.get(normLower);
+        if (tw) return tw;
+        const cn = this.namesCnNorm.get(normLower);
+        return cn ? this.toTraditional(cn) : null;
+      }
+      return this.namesCnNorm.get(normLower) || null;
+    }
+
+    translateName(enName) {
+      if (!enName || this.lang === 'en') return null;
+      const trimmed = String(enName).trim();
+      if (!trimmed || /\d/.test(trimmed)) return null;
+      const lower = trimmed.toLowerCase();
+
+      // 1. Exact match (case-insensitive)
+      const exact = this._lookupNameExact(lower);
+      if (exact) return exact;
+
+      // 2. Multi-word partial match for magic/rare items (e.g. "Expedition Tablet of Ancient Evil")
+      const words = trimmed.split(/\s+/);
+      if (words.length >= 2 && words.length <= 8) {
+        let best = null;
+        for (let i = 0; i < words.length; i++) {
+          for (let j = i + 2; j <= words.length; j++) {
+            const sub = words.slice(i, j).join(' ').toLowerCase();
+            const zh = this._lookupNameExact(sub);
+            if (zh && (!best || (j - i) > best.len)) {
+              best = { i, j, zh, len: j - i };
+            }
+          }
+        }
+        if (best) {
+          return words.slice(0, best.i).concat([best.zh], words.slice(best.j)).join(' ');
+        }
+      }
+      return null;
     }
 
     translateStatById(statId, fallbackEn = '') {
       if (!statId) return fallbackEn;
       const cleanId = statId.startsWith('stat.') ? statId.slice(5) : statId;
-      const bare = cleanId.includes('.') ? cleanId.split('.')[1] : cleanId;
+      const statNumMatch = /stat_\d+/.exec(cleanId);
+      const bare = statNumMatch ? statNumMatch[0] : (cleanId.includes('.') ? cleanId.split('.')[1] : cleanId);
+
       if (this.lang === 'en') {
         return this.statEnById.get(cleanId) || fallbackEn || cleanId;
       }
@@ -408,14 +533,13 @@
 
     /**
      * Translate an actual rolled English mod line on an item card (preserving numbers!)
-     * Priority: 1) data-field statId -> 2) normalized skeleton -> 3) skeleton + (local)
+     * Priority: 1) data-field statId -> 2) exact normalized skeleton -> 3) multiline line table -> 4) loose singular/plural skeleton
      */
     translateModLine(enText, dataField = '') {
       if (!enText || this.lang === 'en') return null;
       const raw = String(enText).trim();
       if (!raw) return null;
 
-      // Extract all signed/unsigned numbers in order
       const nums = [];
       const norm = raw
         .replace(/([+-]?\d+(?:\.\d+)?)/g, (m) => {
@@ -426,26 +550,44 @@
         .replace(/\s+/g, ' ')
         .trim();
 
+      const loose = this._looseModKey(raw);
       let tpl = null;
-      if (dataField) {
-        const cleanId = dataField.startsWith('stat.') ? dataField.slice(5) : dataField;
-        const candidate = this.translateStatById(cleanId, '');
-        if (candidate && candidate !== cleanId) tpl = candidate;
+
+      // 1. Direct multiline line match first (prevents full multiline template from dumping 2 lines into 1 text node!)
+      if (this.lang === 'zh-TW') {
+        tpl = this.statLineTwByNorm.get(norm) || this.statLineTwByNorm.get(loose)
+          || (this.statLineCnByNorm.get(norm) ? this.toTraditional(this.statLineCnByNorm.get(norm)) : null)
+          || (this.statLineCnByNorm.get(loose) ? this.toTraditional(this.statLineCnByNorm.get(loose)) : null);
+      } else {
+        tpl = this.statLineCnByNorm.get(norm) || this.statLineCnByNorm.get(loose);
       }
 
+      // 2. data-field statId lookup (skip if template is multiline while text node is single line)
+      if (!tpl && dataField) {
+        const cleanId = dataField.startsWith('stat.') ? dataField.slice(5) : dataField;
+        const candidate = this.translateStatById(cleanId, '');
+        if (candidate && candidate !== cleanId && (!candidate.includes('\n') || raw.includes('\n'))) {
+          tpl = candidate;
+        }
+      }
+
+      // 3. Exact normalized skeleton + (local) / + sign variants
       if (!tpl) {
-        let sid = this.statIdByNormEn.get(norm)
+        const sid = this.statIdByNormEn.get(norm)
           || this.statIdByNormEn.get(norm + ' (local)')
           || (norm.startsWith('#') ? this.statIdByNormEn.get('+' + norm) : null)
-          || (norm.startsWith('+#') ? this.statIdByNormEn.get(norm.slice(1)) : null);
+          || (norm.startsWith('+#') ? this.statIdByNormEn.get(norm.slice(1)) : null)
+          || this.statIdByLooseEn.get(loose);
         if (sid) {
-          tpl = this.translateStatById(sid, '');
+          const candidate = this.translateStatById(sid, '');
+          if (candidate && (!candidate.includes('\n') || raw.includes('\n'))) {
+            tpl = candidate;
+          }
         }
       }
 
       if (!tpl) return null;
 
-      // Substitute # placeholders with extracted numbers cleanly
       let idx = 0;
       let filled = tpl.replace(/\+#|#/g, (tok) => {
         if (idx >= nums.length) return tok;
@@ -456,8 +598,7 @@
         }
         return n.startsWith('+') ? n.slice(1) : n;
       });
-      // Strip "(局部)" / "(Local)" noise on item card lines for cleaner reading
-      filled = filled.replace(/\s*\(局部\)|\s*\(Local\)/gi, '').trim();
+      filled = filled.replace(/\s*\(局部\)|\s*\(区域\)|\s*\(區域\)|\s*\(Local\)/gi, '').trim();
       return filled;
     }
 

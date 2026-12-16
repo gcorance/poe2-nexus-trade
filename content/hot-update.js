@@ -1,9 +1,9 @@
 /**
- * POE2 Nexus Trade - Hot Update Engine
+ * POE2 Nexus Trade - Hot Update Engine (v1.1.3)
  * Supports:
  *  1. Zero-Reload Data Dictionary Hot-Patch from GitHub repo or Custom URL
- *     (updates poe2db.tw zh-CN/zh-TW names, stats, classes, tiers in IndexedDB immediately)
- *  2. Extension Package Version Auto-Check & One-Click Download (GitHub Releases / Custom URL)
+ *  2. Extension Package Version Auto-Check & One-Click Download
+ *  3. Auto-Update Interception Diagnostics & User-Consented Registry Policy Script Deployment
  */
 (() => {
   'use strict';
@@ -19,12 +19,18 @@
   class HotUpdateManager {
     constructor() {
       this.status = null;
+      this.diag = null;
       this.updating = false;
     }
 
     async loadCachedStatus() {
       const { nexusUpdateStatus } = await chrome.storage.local.get(['nexusUpdateStatus']);
       this.status = nexusUpdateStatus || null;
+      if (this.status?.autoUpdateDiag) {
+        this.diag = this.status.autoUpdateDiag;
+      } else {
+        await this.getAutoUpdateDiag().catch(() => null);
+      }
       return this.status;
     }
 
@@ -32,9 +38,40 @@
       const resp = await swMessage({ action: 'NEXUS_CHECK_UPDATE' });
       if (resp.ok && resp.status) {
         this.status = resp.status;
+        if (resp.status.autoUpdateDiag) this.diag = resp.status.autoUpdateDiag;
         return this.status;
       }
       throw new Error(resp.error || '检查更新失败');
+    }
+
+    async getAutoUpdateDiag() {
+      const resp = await swMessage({ action: 'NEXUS_GET_AUTO_UPDATE_DIAG' });
+      if (resp.ok && resp.diag) {
+        this.diag = resp.diag;
+        return this.diag;
+      }
+      return this.diag;
+    }
+
+    async triggerNativeUpdate() {
+      const resp = await swMessage({ action: 'NEXUS_TRIGGER_NATIVE_UPDATE' });
+      if (resp.ok && resp.diag) {
+        this.diag = resp.diag;
+        return this.diag;
+      }
+      throw new Error(resp.error || '触发原生更新失败');
+    }
+
+    async applyPolicyScript(format = 'bat', target = 'both') {
+      const resp = await swMessage({
+        action: 'NEXUS_APPLY_POLICY_SCRIPT',
+        format,
+        target
+      });
+      if (!resp.ok) {
+        throw new Error(resp.error || '生成注册表策略脚本失败');
+      }
+      return resp;
     }
 
     /**

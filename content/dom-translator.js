@@ -1,146 +1,92 @@
 /**
- * POE2 Nexus Trade - High-Performance Incremental DOM Translator
+ * POE2 Nexus Trade - High-Performance Incremental DOM Translator (v1.1.4)
  * Modeled after DianJiangTai's zero-lag in-place text-node translation engine:
- *  - Translates POE2 item cards (.resultset .row, .itemBoxContent, .item-popup):
- *      * Item header names & base types (poe2-names.json / poe2-names-tw.json)
- *      * Mod lines via [data-field] statId + numeric backfill + skeleton fallback
- *      * Item properties, requirements, status badges, buttons, and placeholders
+ *  - Translates POE2 Trade UI (1315+ official site terms + dynamic regex patterns)
+ *  - Translates POE2 item cards (.item-popup, .item-mod, .resultset .row, .itemBoxContent):
+ *      * Item header names & magic/rare partial base names (poe2-names.json / poe2-names-tw.json)
+ *      * Mod lines via multiline table, [data-field] statId, normalized skeleton & loose singular/plural fallback
+ *      * Item properties, requirements, buyout notes (~b/o), status badges, buttons, and placeholders
  *  - Preserves every original TextNode value in a Map so switching 简/繁/EN is
  *    instantaneous and 100% reversible WITHOUT refreshing the page!
- *  - Batched 100ms incremental MutationObserver + document.hidden pause + 20s GC.
  */
 (() => {
   'use strict';
 
-  // High-frequency POE2 Trade UI & Item Card static strings (zh-CN baseline; auto-converted for zh-TW)
-  const SITE_CN = {
-    // Item Card Properties & Requirements
-    'armour': '护甲',
-    'armour:': '护甲:',
-    'evasion rating': '闪避值',
-    'evasion rating:': '闪避值:',
-    'evasion': '闪避值',
-    'energy shield': '能量护盾',
-    'energy shield:': '能量护盾:',
-    'ward': '结界',
-    'ward:': '结界:',
-    'block chance': '格挡几率',
-    'block chance:': '格挡几率:',
-    'spirit': '精魂',
-    'spirit:': '精魂:',
-    'quality': '品质',
-    'quality:': '品质:',
-    'physical damage': '物理伤害',
-    'physical damage:': '物理伤害:',
-    'elemental damage': '元素伤害',
-    'elemental damage:': '元素伤害:',
-    'chaos damage': '混沌伤害',
-    'chaos damage:': '混沌伤害:',
-    'critical hit chance': '暴击几率',
-    'critical hit chance:': '暴击几率:',
-    'attacks per second': '每秒攻击次数',
-    'attacks per second:': '每秒攻击次数:',
-    'weapon range': '武器范围',
-    'weapon range:': '武器范围:',
-    'reload time': '装填时间',
-    'reload time:': '装填时间:',
-    'item level': '物品等级',
-    'item level:': '物品等级:',
-    'area level': '区域等级',
-    'area level:': '区域等级:',
-    'waystone tier': '换界石阶级',
-    'waystone tier:': '换界石阶级:',
-    'waystone drop chance': '换界石掉落几率',
-    'waystone drop chance:': '换界石掉落几率:',
-    'monster pack size': '怪物群大小',
-    'item rarity': '物品稀有度',
-    'item quantity': '物品数量',
-    'charm slots': '护符槽位',
-    'charm slots:': '护符槽位:',
-    'requires': '需求',
-    'requires:': '需求:',
-    'level': '等级',
-    'str': '力量',
-    'dex': '敏捷',
-    'int': '智慧',
-    'corrupted': '已腐化',
-    'unidentified': '未鉴定',
-    'mirrored': '已复制',
-    'split': '已分裂',
-    'sanctified': '已祝圣',
-    'sockets': '插槽',
-    'stack size': '堆叠数量',
-    'stack size:': '堆叠数量:',
-    'gem level': '宝石等级',
-    'mana cost': '魔力消耗',
-    'cast time': '施法时间',
-    'cooldown time': '冷却时间',
-    'prefix modifier': '前缀',
-    'suffix modifier': '后缀',
-    'implicit': '基底',
-    'fractured': '分裂',
-    'enchant': '附魔',
-    'desecrated': '渎灵',
-    'augmented': '增幅',
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE', 'NOSCRIPT', 'SVG']);
 
-    // Trade Controls, Buttons & Status
-    'search': '搜索',
-    'clear': '清空',
-    'show filters': '展开筛选',
-    'hide filters': '收起筛选',
-    'search items...': '搜索物品名称 / 底材 (支持中英文)...',
-    'add stat filter': '+ 添加词条筛选',
-    'add stat group': '+ 添加词条组',
-    'stat filters': '词条筛选',
-    'type filters': '物品类型筛选',
-    'equipment filters': '装备属性筛选',
-    'requirements': '需求筛选',
-    'endgame filters': '终局筛选',
-    'miscellaneous': '杂项筛选',
-    'trade filters': '交易筛选',
-    'direct whisper': '直接私聊',
-    'whisper': '私聊',
-    'whispered': '已私聊',
-    'travel to hideout': '前往藏身处',
-    'verify': '验证物品',
-    'copy item': '复制物品',
-    'filter by item stats': '按此物品词条搜索',
-    'exact price': '一口价',
-    'exact price:': '一口价:',
-    'asking price': '报价',
-    'asking price:': '报价:',
-    'fixed price': '固定价',
-    'fixed price:': '固定价:',
-    'online': '在线',
-    'offline': '离线',
-    'afk': '暂离',
-    'in league': '当前赛季',
-    'instant buyout': '即刻购买',
-    'load more': '加载更多',
-    'live search': '实时监控',
-    'activate live search': '开启实时监控',
-    'deactivate live search': '停止实时监控',
-    'min': '最小',
-    'max': '最大',
-    'weight': '权重',
-    'and': '与 (全部满足)',
-    'not': '非 (排除)',
-    'count': '计数 (满足N条)',
-    'weighted sum': '加权总和',
-    'any': '任意',
-    'yes': '是',
-    'no': '否',
-    'normal': '普通',
-    'magic': '魔法',
-    'rare': '稀有',
-    'unique': '传奇',
-    'non-unique': '非传奇',
-    'ign:': '角色名:',
-    'listed': '上架于',
-    'showing': '当前显示'
+  const DMG_CN = {
+    physical: '物理伤害', elemental: '元素伤害', fire: '火焰伤害',
+    cold: '冰霜伤害', lightning: '闪电伤害', chaos: '混沌伤害', total: '总伤害'
+  };
+  const DEF_CN = {
+    'armour': '护甲', 'evasion rating': '闪避值', 'evasion': '闪避值',
+    'energy shield': '能量护盾', 'spirit': '精魂', 'ward': '结界',
+    'block chance': '格挡几率', 'critical hit chance': '暴击几率',
+    'critical strike chance': '暴击几率', 'attacks per second': '每秒攻击次数',
+    'weapon range': '武器范围', 'reload time': '装填时间',
+    'item level': '物品等级', 'area level': '区域等级',
+    'waystone tier': '换界石阶级', 'charm slots': '护符槽位', 'stack size': '堆叠数量'
+  };
+  const QUAL_CN = {
+    'attribute modifiers': '属性词缀', 'defences': '防御', 'defence modifiers': '防御词缀',
+    'attack modifiers': '攻击词缀', 'caster modifiers': '法术词缀',
+    'life and mana modifiers': '生命与魔力词缀', 'physical modifiers': '物理词缀',
+    'elemental modifiers': '元素词缀', 'resistance modifiers': '抗性词缀',
+    'speed modifiers': '速度词缀', 'critical modifiers': '暴击词缀',
+    'minion modifiers': '召唤物词缀', 'elemental resistance modifiers': '元素抗性词缀'
+  };
+  const CURRENCY_CN = {
+    exalted: '崇高石', exalt: '崇高石', ex: '崇高石',
+    divine: '神圣石', div: '神圣石',
+    chaos: '混沌石', c: '混沌石',
+    alch: '点金石', alchemy: '点金石',
+    regal: '富豪石', chance: '机会石', vaal: '瓦尔宝珠',
+    annul: '剥离石', mirror: '卡兰德的魔镜',
+    transmute: '蜕变石', aug: '增幅石', wisdom: '知识卷轴',
+    gcp: '宝石匠的棱镜', jeweller: '工匠石'
+  };
+  const TIME_CN = {
+    second: '秒', minute: '分钟', hour: '小时', day: '天', week: '周', month: '个月', year: '年'
   };
 
-  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE', 'NOSCRIPT', 'SVG']);
+  function translateRequiresBody(rest) {
+    return rest
+      .replace(/\bLevel\b/gi, '等级')
+      .replace(/\bStr\b/gi, '力量')
+      .replace(/\bDex\b/gi, '敏捷')
+      .replace(/\bInt\b/gi, '智慧');
+  }
+
+  // Dynamic sentence patterns (returns zh-CN; auto-converted to zh-TW when lang === 'zh-TW')
+  const PATTERNS_ZH = [
+    [/^Showing\s+([\d,]+)\s+Results?\s*\(([\d,]+\+?)\s+Matched\)$/i, (m) => `显示 ${m[1]} 条结果（匹配 ${m[2]}）`],
+    [/^Showing\s+all\s+([\d,]+)$/i, (m) => `显示全部 ${m[1]} 条`],
+    [/^(\d+)\s+uses?\s+remaining$/i, (m) => `剩余 ${m[1]} 次使用`],
+    [/^~(b\/o|price)\s+([\d.]+)\s+([a-zA-Z\- ]+)$/i, (m) => {
+      const prefix = m[1].toLowerCase() === 'b/o' ? '一口价' : '定价';
+      const curKey = m[3].trim().toLowerCase();
+      const cur = CURRENCY_CN[curKey] || m[3].trim();
+      return `${prefix} ${m[2]} ${cur}`;
+    }],
+    [/^(Physical|Elemental|Fire|Cold|Lightning|Chaos|Total)\s+Damage\s*:\s*(.+)$/i, (m) => `${DMG_CN[m[1].toLowerCase()] || m[1]}: ${m[2]}`],
+    [/^(Armour|Evasion Rating|Evasion|Energy Shield|Spirit|Ward|Block Chance|Critical Hit Chance|Critical Strike Chance|Attacks per Second|Weapon Range|Reload Time|Item Level|Area Level|Waystone Tier|Charm Slots|Stack Size)\s*:\s*(.+)$/i,
+      (m) => `${DEF_CN[m[1].toLowerCase()] || m[1]}: ${m[2]}`],
+    [/^Quality(?:\s*\(([^)]+)\))?\s*:\s*(.+)$/i,
+      (m) => (m[1] ? `品质（${QUAL_CN[m[1].trim().toLowerCase()] || m[1]}）: ` : '品质: ') + m[2]],
+    [/^Requires\s+(.+)$/i, (m) => `需求 ${translateRequiresBody(m[1])}`],
+    [/^(?:listed\s+)?(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago$/i,
+      (m) => `${m[1]} ${TIME_CN[m[2].toLowerCase()]}前${/^listed/i.test(m[0]) ? '上架' : ''}`],
+    [/^Recovers\s+([\d.]+)\s+(Life|Mana)\s+over\s+([\d.]+)\s+Seconds?$/i,
+      (m) => `在 ${m[3]} 秒内恢复 ${m[1]} 点${/^life$/i.test(m[2]) ? '生命' : '魔力'}`],
+    [/^Consumes\s+([\d.]+)\s+of\s+([\d.]+)\s+Charges?\s+on\s+Use$/i,
+      (m) => `使用时消耗 ${m[1]} / ${m[2]} 层充能`],
+    [/^Currently\s+has\s+([\d.]+)\s+Charges?$/i, (m) => `当前拥有 ${m[1]} 层充能`],
+    [/^([\d.]+)%\s+reduced\s+Charges\s+per\s+Use$/i, (m) => `每次使用消耗充能降低 ${m[1]}%`]
+  ];
+
+  const ITEM_HEADER_SEL = '.item-popup__header-line, .itemHeader, .itemName, .typeLine, .item-popup .name';
+  const ITEM_MOD_SEL = '.item-mod, .explicitMod, .implicitMod, .enchantMod, .fracturedMod, .runeMod, .desecratedMod, .craftedMod, .lc.s[data-field], [data-field]';
+  const ITEM_CARD_SEL = '.item-popup, .itemBoxContent, .resultset .row, .middle';
 
   class DomTranslator {
     constructor() {
@@ -196,7 +142,10 @@
         if (!document.hidden) this.schedule(true);
       });
 
+      // Multi-pass initial scan to catch asynchronous Vue 3 hydration
       this.schedule(true);
+      setTimeout(() => this.schedule(true), 600);
+      setTimeout(() => this.schedule(true), 1800);
     }
 
     _isInsideHud(node) {
@@ -205,9 +154,6 @@
       return Boolean(el.closest('#poe2-nexus-hud-host, .nexus-card-bar'));
     }
 
-    /**
-     * Restore all translated nodes back to original English, then re-translate if lang != 'en'
-     */
     onLanguageChanged() {
       for (const [node, origVal] of this.orig.entries()) {
         if (node.isConnected && node.nodeValue !== origVal) {
@@ -260,7 +206,6 @@
         this.phDirty = false;
       }
 
-      // Prune disconnected nodes every 20 seconds
       const now = Date.now();
       if (now - this.pruneAt > 20000) {
         this.pruneAt = now;
@@ -272,7 +217,7 @@
     _translateSubtree(root) {
       if (!root) return;
       if (root.nodeType === 3) {
-        this._translateTextNode(root);
+        try { this._translateTextNode(root); } catch (_) {}
         return;
       }
       if (root.nodeType !== 1 || SKIP_TAGS.has(root.tagName) || this._isInsideHud(root)) return;
@@ -281,7 +226,7 @@
         acceptNode: (n) => {
           const pe = n.parentElement;
           if (!pe || SKIP_TAGS.has(pe.tagName)) return NodeFilter.FILTER_REJECT;
-          if (pe.closest('#poe2-nexus-hud-host, .nexus-card-bar, .profile-link, .character-name')) {
+          if (pe.closest('#poe2-nexus-hud-host, .nexus-card-bar, .profile-link, .character-name, .multiselect__content-wrapper')) {
             return NodeFilter.FILTER_REJECT;
           }
           const txt = n.nodeValue;
@@ -292,8 +237,32 @@
 
       let n;
       while ((n = walker.nextNode())) {
-        this._translateTextNode(n);
+        try { this._translateTextNode(n); } catch (_) {}
       }
+    }
+
+    _matchDynamicPatterns(trimmed, i18n) {
+      // POE2 Rune / Soul Core prefix: "Martial Weapon: ..." / "Wand or Staff: ..." / "Armour: ..."
+      const mw = /^(Martial Weapon|Wand or Staff|Armour)\s*:\s*(.+)$/i.exec(trimmed);
+      if (mw) {
+        const preMap = { 'martial weapon': '战斗武器', 'wand or staff': '法杖或长杖', armour: '护甲' };
+        const restZh = i18n.translateModLine(mw[2], '');
+        if (restZh) {
+          const pre = preMap[mw[1].toLowerCase()] || mw[1];
+          const out = `${pre}：${restZh}`;
+          return i18n.lang === 'zh-TW' ? i18n.toTraditional(out) : out;
+        }
+      }
+
+      for (let i = 0; i < PATTERNS_ZH.length; i++) {
+        const [re, fn] = PATTERNS_ZH[i];
+        const m = trimmed.match(re);
+        if (m) {
+          const out = fn(m);
+          return i18n.lang === 'zh-TW' ? i18n.toTraditional(out) : out;
+        }
+      }
+      return null;
     }
 
     _translateTextNode(node) {
@@ -310,30 +279,31 @@
 
       let translated = null;
 
-      // 1. Mod line inside item card / popup (with data-field or mod class)
-      const modBox = pe.closest('.explicitMod, .implicitMod, .enchantMod, .fracturedMod, .runeMod, .desecratedMod, .craftedMod, .lc.s[data-field], [data-field^="stat."]');
-      if (modBox) {
-        const df = modBox.getAttribute('data-field') || '';
-        translated = i18n.translateModLine(trimmed, df);
+      // 1. Static Site UI / Filter / Button / Category Dictionary (1315+ terms)
+      translated = i18n.translateSiteLabel(trimmed);
+
+      // 2. Dynamic Sentence Patterns (Showing X Results, ~b/o, Item Level: X, X uses remaining, Requires ...)
+      if (!translated) {
+        translated = this._matchDynamicPatterns(trimmed, i18n);
       }
 
-      // 2. Item Header / Base Name / Unique Name
-      if (!translated && pe.closest('.itemHeader, .itemName, .item-popup__header-line, .typeLine, .name')) {
+      // 3. Item Header / Base Name / Magic Partial Base Name
+      if (!translated && pe.closest(ITEM_HEADER_SEL)) {
         translated = i18n.translateName(trimmed);
       }
 
-      // 3. Static Site / Property / Button Dictionary (case-insensitive)
+      // 4. Mod Line inside Item Card / Popup (data-field statId -> multiline -> skeleton -> loose)
       if (!translated) {
-        const lower = trimmed.toLowerCase();
-        if (SITE_CN[lower]) {
-          translated = i18n.lang === 'zh-TW' ? i18n.toTraditional(SITE_CN[lower]) : SITE_CN[lower];
-        } else if (i18n.lang === 'zh-TW' && i18n.twData?.en2tw?.[trimmed]) {
-          translated = i18n.twData.en2tw[trimmed];
+        const dfEl = pe.closest('[data-field]');
+        const modBox = dfEl || pe.closest(ITEM_MOD_SEL);
+        if (modBox) {
+          const df = dfEl ? (dfEl.getAttribute('data-field') || '') : '';
+          translated = i18n.translateModLine(trimmed, df);
         }
       }
 
-      // 4. Fallback inside .itemBoxContent / .item-popup for untagged mod lines or base names
-      if (!translated && pe.closest('.itemBoxContent, .item-popup, .middle')) {
+      // 5. Fallback inside Item Card / Result Row for untagged mod lines or base names
+      if (!translated && pe.closest(ITEM_CARD_SEL)) {
         translated = i18n.translateModLine(trimmed, '') || i18n.translateName(trimmed);
       }
 
@@ -352,10 +322,9 @@
         if (this._isInsideHud(el)) continue;
         if (!this.phOrig.has(el)) this.phOrig.set(el, el.getAttribute('placeholder') || '');
         const raw = this.phOrig.get(el);
-        const lower = raw.trim().toLowerCase();
-        if (SITE_CN[lower]) {
-          const out = i18n.lang === 'zh-TW' ? i18n.toTraditional(SITE_CN[lower]) : SITE_CN[lower];
-          if (el.getAttribute('placeholder') !== out) el.setAttribute('placeholder', out);
+        const out = i18n.translateSiteLabel(raw);
+        if (out && el.getAttribute('placeholder') !== out) {
+          el.setAttribute('placeholder', out);
         }
       }
     }

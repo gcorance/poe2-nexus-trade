@@ -30,16 +30,33 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VER" >> "$GITHUB_OUTPUT"
 
-      - name: Sync version into manifest.json
+      - name: Sync version into manifest.json & update-manifest.json
         run: |
           python3 - << 'EOF'
-          import json
+          import json, datetime
+          ver = '${{ steps.meta.outputs.version }}'
+          repo = '${{ github.repository }}'
           with open('manifest.json', 'r', encoding='utf-8') as f:
               m = json.load(f)
-          m['version'] = '${{ steps.meta.outputs.version }}'
-          m['update_url'] = 'https://raw.githubusercontent.com/${{ github.repository }}/main/updates.xml'
+          m['version'] = ver
+          m['update_url'] = f'https://raw.githubusercontent.com/{repo}/main/updates.xml'
           with open('manifest.json', 'w', encoding='utf-8') as f:
               json.dump(m, f, ensure_ascii=False, indent=2)
+
+          base = f'https://raw.githubusercontent.com/{repo}/main/data'
+          um = {
+              'extensionVersion': ver,
+              'dataVersion': datetime.datetime.utcnow().strftime('%Y.%m.%d.%H'),
+              'changelog': f'POE2 Nexus Trade v{ver} 自动发布',
+              'downloadUrl': f'https://github.com/{repo}/releases/download/v{ver}/poe2-nexus-trade.zip',
+              'dataBaseUrl': base,
+              'files': {
+                  fn: {'url': f'{base}/{fn}'}
+                  for fn in ['poe2-names.json', 'poe2-names-tw.json', 'poe2-stat-cn.json', 'poe2-tw.json', 'poe2-classes.json', 'poe2-pools.json', 'poe2tiers.json', 'poe2-site-cn.json']
+              }
+          }
+          with open('update-manifest.json', 'w', encoding='utf-8') as f:
+              json.dump(um, f, ensure_ascii=False, indent=2)
           EOF
 
       - name: Decode CRX private key from Secret
@@ -74,7 +91,7 @@ jobs:
           echo "ext_id=$EXT_ID" >> "$GITHUB_OUTPUT"
           rm -f key.pem
 
-      - name: Update updates.xml on main branch
+      - name: Update updates.xml & update-manifest.json on main branch
         run: |
           cat > updates.xml << EOF
           <?xml version='1.0' encoding='UTF-8'?>
@@ -87,8 +104,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout main || git checkout -b main
-          git add updates.xml manifest.json
-          git diff --cached --quiet || git commit -m "chore(release): update updates.xml to ${{ steps.meta.outputs.tag }}"
+          git add updates.xml update-manifest.json manifest.json
+          git diff --cached --quiet || git commit -m "chore(release): update manifests to ${{ steps.meta.outputs.tag }}"
           git push origin main
 
       - name: Create GitHub Release with CRX3 & ZIP

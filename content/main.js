@@ -1,6 +1,5 @@
 /**
- * POE2 Nexus Trade - Main Orchestrator (v1.1.0)
- * Connects MAIN world bridge <-> I18n / DomTranslator / Calc / Seller / Sync / HotUpdate / HUD
+ * POE2 Nexus Trade - Main Orchestrator (v1.1.2)
  */
 (() => {
   'use strict';
@@ -19,7 +18,7 @@
           autoCheck: true,
           intervalHours: 6,
           sourceType: 'github',
-          githubRepo: '',
+          githubRepo: 'gcorance/poe2-nexus-trade',
           githubBranch: 'main',
           customManifestUrl: ''
         }
@@ -51,13 +50,8 @@
         window.NexusHotUpdate.loadCachedStatus()
       ]);
 
-      // Push dictionary to MAIN world bridge immediately
       this.pushDictionaryToBridge(false);
-
-      // Start incremental DOM translator for item cards & page labels!
-      if (window.NexusDomTranslator) {
-        window.NexusDomTranslator.start();
-      }
+      if (window.NexusDomTranslator) window.NexusDomTranslator.start();
 
       window.NexusSellerEngine.onUpdate = (stats) => {
         window.NexusHudUI.updateDupCounter(stats.duplicateSellers);
@@ -65,6 +59,17 @@
 
       window.NexusHudUI.mount(this.settings);
       this._observeResults();
+
+      // If an extension update is available and browser auto-update is blocked, prompt user once per version
+      const st = window.NexusHotUpdate.status;
+      if (st?.hasExtUpdate && st?.autoUpdateDiag?.isBlocked) {
+        const { dismissedPolicyPromptVersion } = await chrome.storage.local.get(['dismissedPolicyPromptVersion']);
+        if (dismissedPolicyPromptVersion !== st.remoteExtVersion) {
+          setTimeout(() => {
+            window.NexusHudUI.showPolicyConsentModal(st.autoUpdateDiag, st);
+          }, 1200);
+        }
+      }
     }
 
     async saveSettings() {
@@ -79,8 +84,7 @@
 
     pushDictionaryToBridge(clearCache = false) {
       if (!window.NexusI18nEngine.loaded) return;
-      const payload = window.NexusI18nEngine.buildBridgePayload(clearCache);
-      this.sendBridge('PUSH_DICT', payload);
+      this.sendBridge('PUSH_DICT', window.NexusI18nEngine.buildBridgePayload(clearCache));
     }
 
     async changeLanguage(lang) {
@@ -88,12 +92,14 @@
       await this.saveSettings();
       window.NexusI18nEngine.setLanguage(lang, this.settings.bilingualSearch);
       this.pushDictionaryToBridge(true);
-      // Immediately re-translate entire visible DOM & item cards without page refresh!
-      if (window.NexusDomTranslator) {
-        window.NexusDomTranslator.onLanguageChanged();
-      }
+      if (window.NexusDomTranslator) window.NexusDomTranslator.onLanguageChanged();
       window.NexusHudUI.showToast(`已实时切换为 ${lang}（物品卡与页面已即时生效）`);
       if (window.NexusHudUI.drawerOpen) window.NexusHudUI.renderTab();
+    }
+
+    rerenderAllCards() {
+      this.renderedRows = new WeakSet();
+      this._renderVisibleCards();
     }
 
     _listenBridge() {
@@ -110,6 +116,7 @@
           this.rawEntriesById.clear();
           window.NexusCalcEngine.reset();
           window.NexusSellerEngine.onSearchCaptured(payload);
+          window.NexusHudUI.refreshQuickSortOptions();
           return;
         }
 
@@ -122,10 +129,9 @@
             window.NexusCalcEngine.evaluateEntry(entry);
           }
           window.NexusSellerEngine.ingestItems(entries);
+          window.NexusHudUI.refreshQuickSortOptions();
           this._scheduleCardRender();
-          if (window.NexusDomTranslator) {
-            window.NexusDomTranslator.schedule(false);
-          }
+          if (window.NexusDomTranslator) window.NexusDomTranslator.schedule(true);
           if (window.NexusCalcEngine.activeSort !== 'default') {
             setTimeout(() => window.NexusCalcEngine.sortResultDom(window.NexusCalcEngine.activeSort), 120);
           }
@@ -133,11 +139,8 @@
       });
 
       chrome.runtime.onMessage.addListener((msg) => {
-        if (msg?.action === 'NEXUS_SET_LANG' && msg.lang) {
-          this.changeLanguage(msg.lang);
-        } else if (msg?.action === 'NEXUS_OPEN_DRAWER') {
-          window.NexusHudUI.openDrawer(msg.tab || 'affix');
-        }
+        if (msg?.action === 'NEXUS_SET_LANG' && msg.lang) this.changeLanguage(msg.lang);
+        else if (msg?.action === 'NEXUS_OPEN_DRAWER') window.NexusHudUI.openDrawer(msg.tab || 'affix');
       });
     }
 
@@ -171,7 +174,7 @@
         if (!id || !this.rawEntriesById.has(id)) continue;
 
         const entry = this.rawEntriesById.get(id);
-        const metrics = window.NexusCalcEngine.getMetrics(id);
+        const view = window.NexusCalcEngine.getActiveView(id);
         const sellerInfo = window.NexusSellerEngine.getSellerCountForItem(id);
 
         const prevSellerCnt = row.dataset.nexusSellerCnt;
@@ -180,7 +183,7 @@
 
         row.dataset.nexusSellerCnt = curSellerCnt;
         this.renderedRows.add(row);
-        window.NexusHudUI.renderItemCardBar(row, entry, metrics, sellerInfo);
+        window.NexusHudUI.renderItemCardBar(row, entry, view, sellerInfo);
       }
     }
   }
