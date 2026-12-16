@@ -160,7 +160,7 @@ jobs:
           import os
           import zipfile
 
-          ex_dirs = {'.git', '.github', '__pycache__'}
+          ex_dirs = {'.git', '.github', '__pycache__', 'assets'}
           ex_files = {
               'poe2-nexus-trade.zip',
               'com.poe2nexus.updater.json',

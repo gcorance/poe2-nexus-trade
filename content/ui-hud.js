@@ -2126,7 +2126,6 @@
       `).join('');
 
       body.innerHTML = `
-        ${!extAlive ? '<div class="section-card" style="border-color:rgba(245,158,11,0.6);color:#fcd34d;font-size:12px;">⚠ 检测到扩展刚刚重载或更新，请按 <strong>F5</strong> 刷新当前市集页面以恢复连接。</div>' : ''}
         <div class="kpi-grid">
           <div class="kpi-box"><div class="kpi-val">${allViews.length}</div><div class="kpi-lbl">已解析物品</div></div>
           <div class="kpi-box"><div class="kpi-val">${topDps > 0 ? topDps.toFixed(0) : (topRes > 0 ? topRes + '%' : '-')}</div><div class="kpi-lbl">${topDps > 0 ? '最高DPS' : '最高元素抗'}</div></div>
@@ -2701,6 +2700,7 @@
       const connected = Boolean(ni?.connected);
 
       body.innerHTML = `
+        ${!extAlive ? '<div class="section-card" style="border-color:rgba(245,158,11,0.6);color:#fcd34d;font-size:12px;">⚠ 检测到扩展刚刚重载或更新，请按 <strong>F5</strong> 刷新当前市集页面以恢复连接。</div>' : ''}
         <div class="kpi-grid">
           <div class="kpi-box"><div class="kpi-val">v${escHtml(localExtVer)}</div><div class="kpi-lbl">插件版本</div></div>
           <div class="kpi-box"><div class="kpi-val" style="font-size:12px;">${escHtml(localDataVer)}</div><div class="kpi-lbl">词库版本</div></div>

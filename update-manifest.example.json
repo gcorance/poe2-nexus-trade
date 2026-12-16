@@ -1,8 +1,8 @@
 {
-  "extensionVersion": "1.3.4",
+  "extensionVersion": "1.3.5",
   "dataVersion": "2026.12.16.4",
-  "changelog": "v1.3.4: 修复碑牌(tablet)等官方短分类ID无法匹配专属词库与8大石板分区的问题；控制台词条/提取/特殊珠宝页统一去除「+必中」与「非」按钮，改为简洁「+添加」。",
-  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/download/v1.2.9/poe2-nexus-trade.zip",
+  "changelog": "v1.3.5: 修复「计算」标签页因 extAlive 未定义导致的脚本报错与空白面板，将扩展重载后的刷新提示移至热更新页。",
+  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/latest/download/poe2-nexus-trade.zip",
   "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
   "files": {
     "poe2-site-cn.json": {
@@ -24,9 +24,7 @@
       "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-tw.json"
     },
     "poe2-classes.json": {
-      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-classes.json",
-      "sha256": "6698673bad693a0ccd6efc0b2322f94179ccf1de67ded4d9af8dfb8a95b11cd7",
-      "size": 72003
+      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-classes.json"
     },
     "poe2-pools.json": {
       "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-pools.json"
