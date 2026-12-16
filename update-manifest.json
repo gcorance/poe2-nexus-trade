@@ -2,7 +2,7 @@
   "extensionVersion": "1.3.5",
   "dataVersion": "2026.12.16.4",
   "changelog": "v1.3.5: 修复「计算」标签页因 extAlive 未定义导致的脚本报错与空白面板，将扩展重载后的刷新提示移至热更新页。",
-  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/latest/download/poe2-nexus-trade.zip",
+  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/download/v1.3.5/poe2-nexus-trade.zip",
   "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
   "files": {
     "poe2-site-cn.json": {
