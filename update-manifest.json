@@ -2,9 +2,15 @@
   "extensionVersion": "1.2.0",
   "dataVersion": "2026.12.15.7",
   "changelog": "新增开发者模式本地自更新助手（免管理员 HKCU Native Messaging + 自动重载），移除开发者模式下无效的 CRX/企业策略逻辑。",
-  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/latest/download/poe2-nexus-trade.zip",
+  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/download/v1.2.0/poe2-nexus-trade.zip",
   "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
   "files": {
+    "poe2-site-cn.json": {
+      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-site-cn.json"
+    },
+    "poe2-uniques.json": {
+      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-uniques.json"
+    },
     "poe2-names.json": {
       "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-names.json"
     },
@@ -25,12 +31,6 @@
     },
     "poe2tiers.json": {
       "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2tiers.json"
-    },
-    "poe2-site-cn.json": {
-      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-site-cn.json"
-    },
-    "poe2-uniques.json": {
-      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-uniques.json"
     }
   }
 }
