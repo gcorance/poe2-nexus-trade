@@ -26,12 +26,122 @@
       .toLowerCase();
   }
 
+  function extractModText(raw) {
+    if (typeof raw === 'string') return raw;
+    if (raw && typeof raw === 'object') return String(raw.description || raw.text || raw.mod || '');
+    return '';
+  }
+
   function cleanModLine(raw) {
-    return String(raw || '')
+    return extractModText(raw)
       .replace(/\[[^\]|]+\|([^\]]+)\]/g, '$1')
       .replace(/[\[\]]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  // Exact official POE2 resistance stat bare IDs (100% language & wording independent)
+  const RES_STAT_EFFECTS = {
+    stat_3372524247: ['fire'],
+    stat_4220027924: ['cold'],
+    stat_1671376347: ['lightning'],
+    stat_2923486259: ['chaos'],
+    stat_2901986750: ['fire', 'cold', 'lightning'],
+    stat_2915988346: ['fire', 'cold'],
+    stat_3441501978: ['fire', 'lightning'],
+    stat_4277795662: ['cold', 'lightning'],
+    stat_378817135: ['fire', 'chaos'],
+    stat_3393628375: ['cold', 'chaos'],
+    stat_3465022881: ['lightning', 'chaos'],
+    // Bonded rune resistances
+    stat_2566210581: ['fire'],
+    stat_3448627618: ['cold'],
+    stat_3294435116: ['lightning'],
+    stat_3351086592: ['chaos'],
+    stat_953010920: ['fire', 'cold', 'lightning']
+  };
+
+  function parseResistancesFromHashes(item) {
+    const mk = () => ({ fire: 0, cold: 0, lightning: 0, chaos: 0, ele: 0, total: 0 });
+    const noSock = mk();
+    const rune = mk();
+    const hashes = item?.extended?.hashes;
+    if (!hashes || typeof hashes !== 'object') return { noSock, rune, matched: false };
+
+    const extMods = item?.extended?.mods || {};
+    let matched = false;
+
+    for (const [bucket, entries] of Object.entries(hashes)) {
+      if (!Array.isArray(entries)) continue;
+      const isRuneBucket = bucket === 'rune' || bucket === 'socketed';
+      const target = isRuneBucket ? rune : noSock;
+      const modLines = Array.isArray(item[`${bucket}Mods`]) ? item[`${bucket}Mods`] : [];
+      const bucketExtMods = Array.isArray(extMods[bucket]) ? extMods[bucket] : [];
+
+      for (let i = 0; i < entries.length; i++) {
+        const pair = entries[i];
+        if (!Array.isArray(pair) || !pair[0]) continue;
+        const fullHash = String(pair[0]);
+        const bare = fullHash.includes('.') ? fullHash.split('.')[1] : fullHash;
+        const channels = RES_STAT_EFFECTS[bare];
+        if (!channels) continue;
+
+        let val = null;
+        const idxArr = Array.isArray(pair[1]) ? pair[1] : [];
+        // Try reading rolled number from extended.mods magnitudes or item.<bucket>Mods line
+        for (let k = 0; k < idxArr.length; k++) {
+          const idx = idxArr[k];
+          if (typeof idx === 'number' && modLines[idx]) {
+            const line = cleanModLine(modLines[idx]);
+            const m = line.match(/([+-]?\d+(?:\.\d+)?)%/);
+            if (m) { val = parseFloat(m[1]); break; }
+          }
+        }
+        if (val === null) {
+          for (let k = 0; k < idxArr.length; k++) {
+            const mObj = bucketExtMods[idxArr[k]];
+            const mags = mObj && Array.isArray(mObj.magnitudes) ? mObj.magnitudes : [];
+            const mag = mags.find((x) => x && String(x.hash || '').endsWith(bare));
+            if (mag && mag.min != null) {
+              const mn = parseFloat(mag.min), mx = parseFloat(mag.max ?? mag.min);
+              if (!Number.isNaN(mn)) { val = Number.isNaN(mx) ? mn : Math.round((mn + mx) / 2); break; }
+            }
+          }
+        }
+        if (val !== null && !Number.isNaN(val)) {
+          matched = true;
+          for (let c = 0; c < channels.length; c++) target[channels[c]] += val;
+        }
+      }
+    }
+
+    noSock.ele = noSock.fire + noSock.cold + noSock.lightning;
+    noSock.total = noSock.ele + noSock.chaos;
+    rune.ele = rune.fire + rune.cold + rune.lightning;
+    rune.total = rune.ele + rune.chaos;
+    return { noSock, rune, matched };
+  }
+
+  function parseResistancesFromPseudo(pseudoMods) {
+    let ele = 0, chaos = 0, total = 0;
+    if (!Array.isArray(pseudoMods)) return { ele, chaos, total };
+    for (let i = 0; i < pseudoMods.length; i++) {
+      const line = cleanModLine(pseudoMods[i]);
+      let m;
+      if ((m = line.match(/([+-]?\d+)%\s*total\s+(?:to\s+)?Elemental\s+Resistance/i))
+        || (m = line.match(/([+-]?\d+)%\s*(?:总|總)元素抗性/))) {
+        ele = Math.max(ele, parseInt(m[1], 10));
+      } else if ((m = line.match(/([+-]?\d+)%\s*total\s+(?:to\s+)?Chaos\s+Resistance/i))
+        || (m = line.match(/([+-]?\d+)%\s*(?:总|總)混沌抗性/))) {
+        chaos = Math.max(chaos, parseInt(m[1], 10));
+      } else if ((m = line.match(/([+-]?\d+)%\s*total\s+Resistance\b/i))
+        || (m = line.match(/([+-]?\d+)%\s*(?:总|總)抗性/))) {
+        total = Math.max(total, parseInt(m[1], 10));
+      }
+    }
+    if (total > 0 && ele === 0 && chaos >= 0) ele = Math.max(0, total - chaos);
+    if (total === 0 && (ele > 0 || chaos > 0)) total = ele + chaos;
+    return { ele, chaos, total };
   }
 
   function parsePropNumber(prop) {
@@ -60,54 +170,54 @@
       if (!line || /maximum|上限|穿透|penetrate|minion|召唤|召喚|ally|友军|友軍|partner|伙伴/i.test(line)) continue;
       let m;
       // All Elemental Resistances (EN / CN / TW)
-      if ((m = line.match(/([+-]?\d+)%\s*to all Elemental Resistances?/i))
+      if ((m = line.match(/([+-]?\d+)%\s*(?:to\s+)?all Elemental Resistances?/i))
         || (m = line.match(/(?:所有|全)元素抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*(?:所有|全)?元素抗性/))) {
         const v = parseInt(m[1], 10); fire += v; cold += v; lightning += v; continue;
       }
       // Dual Elemental Resistances
-      if ((m = line.match(/([+-]?\d+)%\s*to Fire and Cold Resistances?/i))
+      if ((m = line.match(/([+-]?\d+)%\s*(?:to\s+)?Fire and Cold Resistances?/i))
         || (m = line.match(/火焰(?:与|與|和)(?:冰霜|冰冷)抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*火焰(?:与|與|和)(?:冰霜|冰冷)抗性/))) {
         const v = parseInt(m[1], 10); fire += v; cold += v; continue;
       }
-      if ((m = line.match(/([+-]?\d+)%\s*to Fire and Lightning Resistances?/i))
+      if ((m = line.match(/([+-]?\d+)%\s*(?:to\s+)?Fire and Lightning Resistances?/i))
         || (m = line.match(/火焰(?:与|與|和)(?:闪电|閃電)抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*火焰(?:与|與|和)(?:闪电|閃電)抗性/))) {
         const v = parseInt(m[1], 10); fire += v; lightning += v; continue;
       }
-      if ((m = line.match(/([+-]?\d+)%\s*to Cold and Lightning Resistances?/i))
+      if ((m = line.match(/([+-]?\d+)%\s*(?:to\s+)?Cold and Lightning Resistances?/i))
         || (m = line.match(/(?:冰霜|冰冷)(?:与|與|和)(?:闪电|閃電)抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*(?:冰霜|冰冷)(?:与|與|和)(?:闪电|閃電)抗性/))) {
         const v = parseInt(m[1], 10); cold += v; lightning += v; continue;
       }
       // Dual Elemental + Chaos Resistances (Desecrated / Hybrid mods)
-      if ((m = line.match(/([+-]?\d+)%\s*to Fire and Chaos Resistances?/i))
+      if ((m = line.match(/([+-]?\d+)%\s*(?:to\s+)?Fire and Chaos Resistances?/i))
         || (m = line.match(/火焰(?:与|與|和)混沌抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*火焰(?:与|與|和)混沌抗性/))) {
         const v = parseInt(m[1], 10); fire += v; chaos += v; continue;
       }
-      if ((m = line.match(/([+-]?\d+)%\s*to Cold and Chaos Resistances?/i))
+      if ((m = line.match(/([+-]?\d+)%\s*(?:to\s+)?Cold and Chaos Resistances?/i))
         || (m = line.match(/(?:冰霜|冰冷)(?:与|與|和)混沌抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*(?:冰霜|冰冷)(?:与|與|和)混沌抗性/))) {
         const v = parseInt(m[1], 10); cold += v; chaos += v; continue;
       }
-      if ((m = line.match(/([+-]?\d+)%\s*to Lightning and Chaos Resistances?/i))
+      if ((m = line.match(/([+-]?\d+)%\s*(?:to\s+)?Lightning and Chaos Resistances?/i))
         || (m = line.match(/(?:闪电|閃電)(?:与|與|和)混沌抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*(?:闪电|閃電)(?:与|與|和)混沌抗性/))) {
         const v = parseInt(m[1], 10); lightning += v; chaos += v; continue;
       }
       // Single Resistances
-      if ((m = line.match(/([+-]?\d+)%\s*to Fire Resistances?/i))
+      if ((m = line.match(/([+-]?\d+)%\s*(?:to\s+)?Fire Resistances?/i))
         || (m = line.match(/火焰抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*火焰抗性/))) fire += parseInt(m[1], 10);
-      if ((m = line.match(/([+-]?\d+)%\s*to Cold Resistances?/i))
+      if ((m = line.match(/([+-]?\d+)%\s*(?:to\s+)?Cold Resistances?/i))
         || (m = line.match(/(?:冰霜|冰冷)抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*(?:冰霜|冰冷)抗性/))) cold += parseInt(m[1], 10);
-      if ((m = line.match(/([+-]?\d+)%\s*to Lightning Resistances?/i))
+      if ((m = line.match(/([+-]?\d+)%\s*(?:to\s+)?Lightning Resistances?/i))
         || (m = line.match(/(?:闪电|閃電)抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*(?:闪电|閃電)抗性/))) lightning += parseInt(m[1], 10);
-      if ((m = line.match(/([+-]?\d+)%\s*to Chaos Resistances?/i))
+      if ((m = line.match(/([+-]?\d+)%\s*(?:to\s+)?Chaos Resistances?/i))
         || (m = line.match(/混沌抗性\s*([+-]?\d+)%/))
         || (m = line.match(/([+-]?\d+)%\s*混沌抗性/))) chaos += parseInt(m[1], 10);
     }
@@ -208,15 +318,21 @@
       const props = Array.isArray(item.properties) ? item.properties : [];
       const ext = item.extended || {};
 
-      const nonRuneMods = [
-        ...(item.implicitMods || []),
-        ...(item.explicitMods || []),
-        ...(item.fracturedMods || []),
-        ...(item.enchantMods || []),
-        ...(item.desecratedMods || []),
-        ...(item.craftedMods || [])
-      ];
-      const runeMods = Array.isArray(item.runeMods) ? item.runeMods : [];
+      const nonRuneMods = [];
+      for (const [k, v] of Object.entries(item)) {
+        if (!Array.isArray(v) || !k.endsWith('Mods')) continue;
+        if (k === 'runeMods' || k === 'pseudoMods' || k === 'logbookMods' || k === 'ultimatumMods') continue;
+        for (let mi = 0; mi < v.length; mi++) nonRuneMods.push(v[mi]);
+      }
+      const runeMods = Array.isArray(item.runeMods) ? [...item.runeMods] : [];
+      if (Array.isArray(item.socketedItems)) {
+        for (let si = 0; si < item.socketedItems.length; si++) {
+          const sIt = item.socketedItems[si];
+          if (sIt && Array.isArray(sIt.explicitMods)) {
+            for (let mi = 0; mi < sIt.explicitMods.length; mi++) runeMods.push(sIt.explicitMods[mi]);
+          }
+        }
+      }
       const socketedCount = Array.isArray(item.socketedItems) ? item.socketedItems.length : 0;
       const hasRunes = runeMods.length > 0 || socketedCount > 0;
       const corrupted = Boolean(item.corrupted);
@@ -276,9 +392,20 @@
       const qFactor20 = 1 + targetQ20 / 100;
       const qRatio20 = qFactor20 / (qFactorCur || 1);
 
-      // 1. Resistances (noSocket vs withSocket)
-      const resNoSock = parseResistancesFromMods(nonRuneMods);
-      const resRune = parseResistancesFromMods(runeMods);
+      // 1. Resistances (Layer 1: extended.hashes -> Layer 2: mod text regex -> Layer 3: pseudoMods fallback)
+      const resTextNoSock = parseResistancesFromMods(nonRuneMods);
+      const resTextRune = parseResistancesFromMods(runeMods);
+      const resHash = parseResistancesFromHashes(item);
+      const resNoSock = (resHash.matched && resHash.noSock.total >= resTextNoSock.total) ? resHash.noSock : resTextNoSock;
+      const resRune = (resHash.matched && resHash.rune.total >= resTextRune.total) ? resHash.rune : resTextRune;
+      if (resNoSock.total === 0 && resRune.total === 0 && Array.isArray(item.pseudoMods) && item.pseudoMods.length) {
+        const pRes = parseResistancesFromPseudo(item.pseudoMods);
+        if (pRes.total > 0) {
+          resNoSock.ele = pRes.ele;
+          resNoSock.chaos = pRes.chaos;
+          resNoSock.total = pRes.total;
+        }
+      }
 
       // 2. Defenses (noSocket vs withSocket, cur vs q20)
       const defModPct = sumDefenseIncPct(nonRuneMods);

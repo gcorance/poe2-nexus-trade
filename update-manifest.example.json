@@ -1,7 +1,7 @@
 {
-  "extensionVersion": "1.3.7",
+  "extensionVersion": "1.3.8",
   "dataVersion": "2026.12.16.4",
-  "changelog": "v1.3.7: 清理带方括号标记的词缀文本，并跳过上限、穿透、召唤物/友军/伙伴等非自身加成；支持元素与混沌复合抗性、单复数抗性词条，按实际结果显示总抗性、总元素抗性与总混沌抗性排序项。",
+  "changelog": "v1.3.8: 完善抗性统计：优先读取官方 extended.hashes 精确 stat，按需回退词缀文本与 pseudoMods；汇总所有装备词缀数组与镶嵌物自带词缀，计算页概览改为显示最高总抗性。",
   "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/latest/download/poe2-nexus-trade.zip",
   "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
   "files": {

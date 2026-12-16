@@ -2116,7 +2116,7 @@
       const opts = calc.getContextSortOptions();
       const allViews = Array.from(calc.metricsById.keys()).map((id) => calc.getActiveView(id)).filter(Boolean);
       const topDps = allViews.reduce((mx, x) => Math.max(mx, x.totalDps || 0), 0);
-      const topRes = allViews.reduce((mx, x) => Math.max(mx, x.totalEleRes || 0), 0);
+      const topRes = allViews.reduce((mx, x) => Math.max(mx, x.totalAllRes || x.totalEleRes || 0), 0);
       const topDef = allViews.reduce((mx, x) => Math.max(mx, x.totalDef || 0), 0);
 
       const chips = opts.map((opt) => `
@@ -2128,7 +2128,7 @@
       body.innerHTML = `
         <div class="kpi-grid">
           <div class="kpi-box"><div class="kpi-val">${allViews.length}</div><div class="kpi-lbl">已解析物品</div></div>
-          <div class="kpi-box"><div class="kpi-val">${topDps > 0 ? topDps.toFixed(0) : (topRes > 0 ? topRes + '%' : '-')}</div><div class="kpi-lbl">${topDps > 0 ? '最高DPS' : '最高元素抗'}</div></div>
+          <div class="kpi-box"><div class="kpi-val">${topDps > 0 ? topDps.toFixed(0) : (topRes > 0 ? topRes + '%' : '-')}</div><div class="kpi-lbl">${topDps > 0 ? '最高DPS' : '最高总抗性'}</div></div>
           <div class="kpi-box"><div class="kpi-val">${topDef > 0 ? topDef : '-'}</div><div class="kpi-lbl">最高防御</div></div>
         </div>
 
