@@ -304,12 +304,54 @@
       this.activeSort = 'default';
       this.excludeSockets = true;  // Checkbox 1: 不考虑镶嵌物
       this.normalizeQ20 = true;    // Checkbox 2: 统一折算至 20% 品质
+      this.searchId = '';
+      this.searchTotal = 0;
+      this.allResultIds = [];
+      this.searchGeneration = 0;
+      this.requestedLimit = 60;
+      this.rankLimit = 0;
+      this.batch = { running: false, aborted: false, target: 0, loaded: 0, message: '' };
+      try {
+        const savedLimit = Number(localStorage.getItem('poe2-nexus-calc-limit'));
+        if (Number.isFinite(savedLimit) && savedLimit >= 1) {
+          this.requestedLimit = Math.min(100, Math.floor(savedLimit));
+        }
+      } catch (_) {}
     }
 
     reset() {
       this.metricsById.clear();
       this.originalOrder = [];
       this.activeSort = 'default';
+      this.rankLimit = 0;
+      if (this.batch) this.batch.aborted = true;
+    }
+
+    onSearchCaptured(payload = {}) {
+      this.reset();
+      this.searchGeneration += 1;
+      this.searchId = String(payload.id || '');
+      this.allResultIds = Array.isArray(payload.result) ? payload.result.slice() : [];
+      this.searchTotal = Number(payload.total) || this.allResultIds.length;
+      this.batch = { running: false, aborted: false, target: 0, loaded: 0, message: '' };
+    }
+
+    getAvailableLimit() {
+      return Math.min(100, this.allResultIds.length);
+    }
+
+    setRequestedLimit(value) {
+      let n = Math.floor(Number(value));
+      if (!Number.isFinite(n) || n < 1) n = this.requestedLimit || 60;
+      n = Math.max(1, Math.min(100, n));
+      this.requestedLimit = n;
+      try { localStorage.setItem('poe2-nexus-calc-limit', String(n)); } catch (_) {}
+      return n;
+    }
+
+    getRecommendedSortKey() {
+      const opt = this.getContextSortOptions().find((o) => o.key !== 'default' && o.key !== 'priceAsc');
+      return opt ? opt.key : 'default';
     }
 
     evaluateEntry(entry) {
@@ -517,6 +559,11 @@
 
       const record = {
         id: entry.id,
+        name: [item.name, item.typeLine].filter(Boolean).join(' ').trim() || item.baseType || '未命名物品',
+        typeLine: item.typeLine || item.baseType || '',
+        rarity: item.rarity || '',
+        icon: item.icon || '',
+        account: entry.listing?.account?.name || '',
         quality, targetQ20, corrupted, hasRunes, socketedCount,
         priceScore,
         priceText: priceObj ? `${priceObj.amount} ${priceObj.currency}` : '-',
@@ -565,6 +612,11 @@
       const q20 = this.normalizeQ20;
       return {
         id: rec.id,
+        name: rec.name,
+        typeLine: rec.typeLine,
+        rarity: rec.rarity,
+        icon: rec.icon,
+        account: rec.account,
         isWeapon: rec.isWeapon,
         isArmour: rec.isArmour,
         hasRunes: rec.hasRunes,
@@ -586,6 +638,92 @@
         chaosRes: src.chaosRes,
         totalAllRes: src.allRes
       };
+    }
+
+    _metricValue(view, key) {
+      if (!view) return key === 'priceAsc' ? Number.MAX_SAFE_INTEGER : 0;
+      if (key === 'priceAsc') {
+        const price = Number(view.priceScore);
+        return Number.isFinite(price) ? price : Number.MAX_SAFE_INTEGER;
+      }
+      const value = Number(view[key]);
+      return Number.isFinite(value) ? value : 0;
+    }
+
+    _compareViews(a, b, key, origRank) {
+      if (!a || !b) return a ? -1 : (b ? 1 : 0);
+      const rankA = origRank?.get(a.id) ?? 1e9;
+      const rankB = origRank?.get(b.id) ?? 1e9;
+      if (key === 'default') return rankA - rankB;
+      const vA = this._metricValue(a, key);
+      const vB = this._metricValue(b, key);
+      if (key === 'priceAsc') return (vA - vB) || (rankA - rankB);
+      return (vB - vA) || (rankA - rankB);
+    }
+
+    _annotatePriceTiers(views, metricKey, origRank) {
+      const eligible = views.filter((v) => this._metricValue(v, metricKey) > 0);
+      const tierCount = Math.min(4, eligible.length);
+      const ranked = eligible.slice().sort((a, b) => {
+        return (this._metricValue(b, metricKey) - this._metricValue(a, metricKey))
+          || ((origRank?.get(a.id) ?? 1e9) - (origRank?.get(b.id) ?? 1e9));
+      });
+      ranked.forEach((v, i) => {
+        v.tier = Math.floor(i * tierCount / ranked.length) + 1;
+      });
+      for (const v of views) {
+        v.tierMetric = metricKey;
+        v.tierCount = tierCount;
+        if (!eligible.includes(v)) v.tier = 0;
+      }
+
+      for (let tier = 1; tier <= tierCount; tier++) {
+        const group = eligible.filter((v) => v.tier === tier);
+        const priced = group
+          .filter((v) => Number.isFinite(v.priceScore) && v.priceScore > 0 && v.priceScore < Number.MAX_SAFE_INTEGER)
+          .slice()
+          .sort((a, b) => a.priceScore - b.priceScore);
+        if (priced.length < 3) continue;
+        const mid = Math.floor(priced.length / 2);
+        const median = priced.length % 2
+          ? priced[mid].priceScore
+          : (priced[mid - 1].priceScore + priced[mid].priceScore) / 2;
+        if (!(median > 0)) continue;
+        for (const v of group) {
+          if (!Number.isFinite(v.priceScore) || v.priceScore <= 0 || v.priceScore >= Number.MAX_SAFE_INTEGER) continue;
+          v.priceDiscountPct = Math.round((1 - v.priceScore / median) * 100);
+          v.lowPrice = v.priceScore <= median * 0.8 && v.priceScore < median;
+          v.tierMedianPrice = median;
+        }
+      }
+    }
+
+    /**
+     * Snapshot for the ranked list. The list follows the selected data metric,
+     * while price tiers are calculated inside a performance/data gradient
+     * (the active metric, or the recommended metric for original/price sort).
+     */
+    getRankedViews(metricKey = this.activeSort, limit = 0) {
+      const key = metricKey || 'default';
+      let ids = this.allResultIds.length ? this.allResultIds.slice() : this.originalOrder.slice();
+      if (limit > 0) ids = ids.slice(0, limit);
+      const origRank = new Map(this.originalOrder.map((id, idx) => [id, idx]));
+      const views = ids.map((id) => this.getActiveView(id)).filter(Boolean);
+      views.sort((a, b) => this._compareViews(a, b, key, origRank));
+      views.forEach((v, i) => { v.rank = i + 1; });
+
+      const tierMetric = (key !== 'default' && key !== 'priceAsc') ? key : this.getRecommendedSortKey();
+      for (const v of views) {
+        v.tier = 0;
+        v.tierCount = 0;
+        v.lowPrice = false;
+        v.priceDiscountPct = 0;
+        v.tierMetric = tierMetric;
+      }
+      if (tierMetric && tierMetric !== 'default' && tierMetric !== 'priceAsc') {
+        this._annotatePriceTiers(views, tierMetric, origRank);
+      }
+      return views;
     }
 
     /**
@@ -652,10 +790,7 @@
         }
         const vA = this.getActiveView(idA);
         const vB = this.getActiveView(idB);
-        if (this.activeSort === 'priceAsc') {
-          return (vA ? vA.priceScore : Number.MAX_SAFE_INTEGER) - (vB ? vB.priceScore : Number.MAX_SAFE_INTEGER);
-        }
-        return (vB ? (vB[this.activeSort] || 0) : -1) - (vA ? (vA[this.activeSort] || 0) : -1);
+        return this._compareViews(vA, vB, this.activeSort, origRank);
       });
 
       const frag = document.createDocumentFragment();

@@ -152,7 +152,7 @@
 
         if (type === 'SEARCH_CAPTURED') {
           this.rawEntriesById.clear();
-          window.NexusCalcEngine.reset();
+          window.NexusCalcEngine.onSearchCaptured(payload);
           window.NexusSellerEngine.onSearchCaptured(payload);
           window.NexusHudUI.refreshQuickSortOptions();
           return;

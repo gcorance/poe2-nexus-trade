@@ -398,6 +398,41 @@
       color: var(--cyan);
       font-weight: 700;
     }
+    .calc-batch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .calc-qty-input { width: 70px; text-align: center; font-family: var(--mono); font-weight: 700; color: var(--cyan); }
+    .calc-batch-msg { margin-top: 6px; }
+    .calc-rank-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+    .calc-rank-item {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      padding: 6px 8px;
+      text-align: left;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-dim);
+      border-radius: 8px;
+      cursor: pointer;
+      font: inherit;
+    }
+    .calc-rank-item:hover { border-color: rgba(0, 240, 255, 0.65); background: rgba(0, 240, 255, 0.07); }
+    .calc-rank-item.low-price {
+      border-color: rgba(251, 191, 36, 0.7);
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.15), rgba(16, 185, 129, 0.07));
+      box-shadow: inset 3px 0 0 #fbbf24;
+    }
+    .calc-rank-no { font-family: var(--mono); font-size: 11px; font-weight: 700; color: #64748b; text-align: center; }
+    .calc-rank-item.low-price .calc-rank-no { color: #fbbf24; }
+    .calc-rank-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 650; color: #f1f5f9; }
+    .calc-rank-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px; font-size: 10px; color: #94a3b8; }
+    .calc-rank-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+    .calc-rank-val { font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: #67e8f9; }
+    .calc-rank-price { font-family: var(--mono); font-size: 10.5px; color: #fcd34d; }
+    .calc-rank-item.low-price .calc-rank-price { color: #86efac; }
+    .calc-tier-tag { border-color: rgba(147, 197, 253, 0.3); color: #93c5fd; background: rgba(59, 130, 246, 0.1); }
+    .calc-low-tag { background: rgba(245, 158, 11, 0.22); color: #fde68a; border-color: rgba(251, 191, 36, 0.55); }
 
     .toast {
       position: fixed;
@@ -696,6 +731,12 @@
     }
     .nexus-mini-btn:hover { background: rgba(0, 240, 255, 0.28); color: #fff; }
     .nexus-seller-hl { outline: 2px solid #00f0ff !important; box-shadow: 0 0 20px rgba(0, 240, 255, 0.35) !important; }
+    .nexus-calc-jump-hl {
+      outline: 2px solid #fbbf24 !important;
+      box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.18), 0 0 28px rgba(251, 191, 36, 0.38) !important;
+      transition: box-shadow 0.2s ease;
+      scroll-margin-top: 92px;
+    }
   `;
 
   function escHtml(str) {
@@ -743,6 +784,7 @@
       this.specialJewelPickedPills = new Set();
       this.specialJewelPickedExtras = new Set();
       this.toastTimer = null;
+      this.calcJumpTimer = null;
     }
 
     mount(settings) {
@@ -2129,6 +2171,176 @@
     }
 
     // ==================== TAB 2: SMART CONTEXT-AWARE CALC & SORT ====================
+    _calcShortMetricLabel(key) {
+      return ({
+        totalDps: '总DPS', pDps: '物理DPS', eDps: '元素DPS', totalDph: '总DPH', pDph: '物理DPH',
+        aps: '攻速', crit: '暴击', es: '能量护盾', evasion: '闪避', armour: '护甲', totalDef: '总防御',
+        totalAllRes: '总抗性', totalEleRes: '总元素抗', chaosRes: '混沌抗'
+      })[key] || '';
+    }
+
+    _formatCalcMetricValue(view, key) {
+      if (!view || !key) return '';
+      const value = Number(view[key]);
+      if (!Number.isFinite(value)) return '';
+      const label = this._calcShortMetricLabel(key) || key;
+      if (['totalAllRes', 'totalEleRes', 'chaosRes', 'crit'].includes(key)) return `${label} ${Math.round(value)}%`;
+      if (key === 'aps') return `${label} ${value.toFixed(2)}`;
+      return `${label} ${Math.round(value).toLocaleString('en-US')}`;
+    }
+
+    _calcSortLabel(key) {
+      const opt = window.NexusCalcEngine.getContextSortOptions().find((x) => x.key === key);
+      return opt ? opt.label : (key || '默认排序');
+    }
+
+    _syncCalcQuickSortSelect() {
+      const sel = this.shadow?.querySelector('#nx-quick-sort');
+      if (sel) sel.value = window.NexusCalcEngine.activeSort;
+    }
+
+    _calcDomRows() {
+      return Array.from(document.querySelectorAll('.results .resultset > .row[data-id]'));
+    }
+
+    _findCalcLoadMoreButton() {
+      const direct = document.querySelector('.results .btn.load-more-btn, .btn.load-more-btn');
+      if (direct) return direct;
+      const scope = document.querySelector('.results') || document;
+      for (const btn of scope.querySelectorAll('button')) {
+        const label = String(btn.textContent || '').trim();
+        if (/^(加载更多|load more)(\s*\(|\s*$)/i.test(label) || /load-more/i.test(btn.className)) return btn;
+      }
+      return null;
+    }
+
+    _updateCalcBatchView() {
+      const msg = this.shadow?.querySelector('#nx-calc-batch-msg');
+      if (msg) msg.textContent = window.NexusCalcEngine.batch.message || '';
+    }
+
+    _startCalcBatch() {
+      const calc = window.NexusCalcEngine;
+      if (calc.batch.running) return;
+      const input = this.shadow?.querySelector('#nx-calc-qty');
+      let requested = Math.floor(Number(input?.value));
+      if (!Number.isFinite(requested) || requested < 1) {
+        this.showToast('请输入有效的计算数量（1–100）');
+        return;
+      }
+      if (!calc.allResultIds.length) {
+        this.showToast('请先在官方市集发起一次搜索，再按数量自动拉取');
+        return;
+      }
+      requested = calc.setRequestedLimit(requested);
+      const target = Math.min(requested, calc.getAvailableLimit());
+      if (target < 1) {
+        this.showToast('当前搜索没有可拉取的结果');
+        return;
+      }
+      const rows = this._calcDomRows().length;
+      if (calc.activeSort === 'default') {
+        const recommended = calc.getRecommendedSortKey();
+        if (recommended !== 'default') calc.activeSort = recommended;
+      }
+      calc.sortResultDom(calc.activeSort);
+      this._syncCalcQuickSortSelect();
+
+      if (rows >= target) {
+        calc.rankLimit = target;
+        calc.batch = {
+          running: false, aborted: false, target, loaded: Math.min(rows, target),
+          message: `当前页面已加载 ${rows} 条，已计算前 ${target} 条。`
+        };
+        this.showToast(`已计算前 ${target} 条，页面与列表已按所选数据指标排序`);
+        if (this.drawerOpen && this.activeTab === 'calc') this.renderTab();
+        return;
+      }
+
+      const batch = {
+        running: true, aborted: false, target, loaded: Math.min(rows, target),
+        message: `准备自动拉取前 ${target} 条；当前页面已有 ${rows} 条…`,
+        generation: calc.searchGeneration
+      };
+      calc.batch = batch;
+      if (this.drawerOpen && this.activeTab === 'calc') this.renderTab();
+      this._runCalcBatch(batch);
+    }
+
+    _stopCalcBatch() {
+      const calc = window.NexusCalcEngine;
+      if (!calc.batch.running) return;
+      calc.batch.aborted = true;
+      calc.batch.message = `正在停止… 当前已加载 ${Math.min(this._calcDomRows().length, calc.batch.target)}/${calc.batch.target} 条`;
+      this._updateCalcBatchView();
+      this.showToast('已请求停止自动拉取');
+    }
+
+    async _runCalcBatch(batch) {
+      const calc = window.NexusCalcEngine;
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const isActive = () => calc.batch === batch && batch.generation === calc.searchGeneration;
+      try {
+        for (;;) {
+          if (!isActive() || batch.aborted) break;
+          const rows = this._calcDomRows().length;
+          batch.loaded = Math.min(rows, batch.target);
+          if (rows >= batch.target) {
+            batch.message = `已加载 ${batch.loaded}/${batch.target} 条，正在完成排序…`;
+            this._updateCalcBatchView();
+            break;
+          }
+          batch.message = `正在拉取：页面已加载 ${batch.loaded}/${batch.target} 条…`;
+          this._updateCalcBatchView();
+          const btn = this._findCalcLoadMoreButton();
+          if (!btn) {
+            batch.message = `页面只加载了 ${batch.loaded}/${batch.target} 条，未找到「加载更多」按钮。`;
+            break;
+          }
+          if (btn.disabled) {
+            batch.message = `等待官方「加载更多」按钮恢复… 已加载 ${batch.loaded}/${batch.target} 条`;
+            this._updateCalcBatchView();
+            await sleep(400);
+            continue;
+          }
+          const before = rows;
+          btn.click();
+          const startedAt = Date.now();
+          let grew = false;
+          while (Date.now() - startedAt < 20000) {
+            await sleep(250);
+            if (!isActive() || batch.aborted) break;
+            if (this._calcDomRows().length > before) { grew = true; break; }
+          }
+          if (!isActive() || batch.aborted) break;
+          if (!grew) {
+            batch.message = `等待官方返回超时：已加载 ${batch.loaded}/${batch.target} 条，请稍后重试。`;
+            break;
+          }
+          batch.loaded = Math.min(this._calcDomRows().length, batch.target);
+          batch.message = `已加载 ${batch.loaded}/${batch.target} 条，继续拉取…`;
+          this._updateCalcBatchView();
+          await sleep(900);
+        }
+      } catch (err) {
+        if (isActive()) batch.message = `拉取失败：${err?.message || err}`;
+      } finally {
+        if (calc.batch !== batch) return;
+        const rows = this._calcDomRows().length;
+        batch.running = false;
+        batch.loaded = Math.min(rows, batch.target);
+        if (batch.aborted) {
+          batch.message = `已停止：当前已加载 ${batch.loaded}/${batch.target} 条。`;
+        } else if (rows >= batch.target) {
+          batch.message = `已完成：拉取前 ${batch.target} 条并计算；低于同梯度中位价 20% 的挂单已高亮。`;
+        }
+        if (rows > 0) calc.rankLimit = Math.max(1, Math.min(rows, batch.target));
+        calc.sortResultDom(calc.activeSort);
+        this._syncCalcQuickSortSelect();
+        if (this.drawerOpen && this.activeTab === 'calc') this.renderTab();
+      }
+    }
+
     _renderCalcTab(body) {
       const calc = window.NexusCalcEngine;
       const opts = calc.getContextSortOptions();
@@ -2136,10 +2348,47 @@
       const topDps = allViews.reduce((mx, x) => Math.max(mx, x.totalDps || 0), 0);
       const topRes = allViews.reduce((mx, x) => Math.max(mx, x.totalAllRes || x.totalEleRes || 0), 0);
       const topDef = allViews.reduce((mx, x) => Math.max(mx, x.totalDef || 0), 0);
+      const available = calc.getAvailableLimit();
+      const qtyValue = Math.max(1, Math.min(calc.requestedLimit || 60, available || 100));
+      const batch = calc.batch;
+      const ranked = calc.getRankedViews(calc.activeSort, calc.rankLimit || 0);
+      const sortLabel = this._calcSortLabel(calc.activeSort);
+      const tierMetric = ranked.length ? ranked[0].tierMetric : null;
+      const tierLabel = tierMetric ? this._calcSortLabel(tierMetric) : '';
+      const tierCount = ranked.find((v) => v.tierCount > 0)?.tierCount || 0;
+      const displayMetric = (calc.activeSort === 'default' || calc.activeSort === 'priceAsc')
+        ? (tierMetric && tierMetric !== 'default' ? tierMetric : calc.getRecommendedSortKey())
+        : calc.activeSort;
+      const hasSearch = calc.allResultIds.length > 0 || calc.searchTotal > 0;
+      const defaultMessage = !hasSearch
+        ? '请先在官方市集发起一次搜索。'
+        : `当前搜索共 ${calc.searchTotal || calc.allResultIds.length} 条匹配，页面可提供前 ${available} 条结果 ID；将自动点击「加载更多」拉取前 ${qtyValue} 条并计算。`;
+      const batchMessage = batch.message || defaultMessage;
+      const tierDescription = (tierCount > 0 && tierMetric && tierMetric !== 'default')
+        ? `同一批结果按「${tierLabel}」分成 ${tierCount} 个梯度；组内挂单价格低于同梯度中位价 20% 以上时，会以金色边框和「梯度低价」标记高亮。价格与梯度仅针对本批 ${ranked.length} 条结果，不等同市场估价。`
+        : '当前没有可用的数据指标可用于价格梯度比较；请切换到 DPS、防御或抗性等指标，或先拉取并计算。';
 
       const chips = opts.map((opt) => `
         <button class="sort-chip ${calc.activeSort === opt.key ? 'active' : ''}" data-sort="${opt.key}">
           ${escHtml(opt.label)}
+        </button>
+      `).join('');
+
+      const rankHtml = ranked.map((v) => `
+        <button type="button" class="calc-rank-item ${v.lowPrice ? 'low-price' : ''}" data-calc-rank-id="${escHtml(v.id)}" title="点击定位并高亮页面中的挂单">
+          <span class="calc-rank-no">#${v.rank}</span>
+          <span style="min-width:0;">
+            <span class="calc-rank-name" style="display:block;">${escHtml(v.name || '未命名物品')}</span>
+            <span class="calc-rank-sub">
+              ${v.tier > 0 ? `<span class="tag calc-tier-tag">梯度 ${v.tier}/${v.tierCount || tierCount}</span>` : ''}
+              ${v.lowPrice ? `<span class="tag calc-low-tag">梯度低价 −${Math.max(20, v.priceDiscountPct || 0)}%</span>` : ''}
+              ${v.account ? `<span>${escHtml(v.account)}</span>` : ''}
+            </span>
+          </span>
+          <span class="calc-rank-right">
+            <span class="calc-rank-val">${escHtml(this._formatCalcMetricValue(v, displayMetric) || '-')}</span>
+            <span class="calc-rank-price">${escHtml(v.priceText || '-')}</span>
+          </span>
         </button>
       `).join('');
 
@@ -2148,6 +2397,18 @@
           <div class="kpi-box"><div class="kpi-val">${allViews.length}</div><div class="kpi-lbl">已解析物品</div></div>
           <div class="kpi-box"><div class="kpi-val">${topDps > 0 ? topDps.toFixed(0) : (topRes > 0 ? topRes + '%' : '-')}</div><div class="kpi-lbl">${topDps > 0 ? '最高DPS' : '最高总抗性'}</div></div>
           <div class="kpi-box"><div class="kpi-val">${topDef > 0 ? topDef : '-'}</div><div class="kpi-lbl">最高防御</div></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span>按数量自动拉取并计算</span><span class="muted">已解析 ${allViews.length} · 可拉取 ${available}</span></div>
+          <div class="calc-batch-row">
+            <label class="muted" for="nx-calc-qty">计算数量</label>
+            <input class="input calc-qty-input" id="nx-calc-qty" type="number" min="1" max="${Math.max(1, available || 100)}" step="1" value="${qtyValue}" ${batch.running ? 'disabled' : ''} />
+            <span class="muted">条</span>
+            <button class="btn primary" id="nx-calc-load" style="flex:1;" ${batch.running || !available ? 'disabled' : ''}>${batch.running ? '⏳ 自动拉取中…' : '⬇ 按数量自动拉取'}</button>
+            ${batch.running ? '<button class="btn danger" id="nx-calc-stop">停止</button>' : ''}
+          </div>
+          <div class="muted calc-batch-msg" id="nx-calc-batch-msg">${escHtml(batchMessage)}</div>
         </div>
 
         <div class="section-card">
@@ -2168,10 +2429,24 @@
           <div class="section-title"><span>按当前搜索结果智能推荐排序项</span></div>
           <div class="sort-grid">${chips}</div>
           <div class="muted" style="margin-top:8px;">
-            已根据当前已加载的物品自动隐藏无关属性（例如搜索武器时不显示护甲/闪避/护盾排序）。
+            当前排序：${escHtml(sortLabel)} · 列表 ${ranked.length} 条。点击列表项会定位并高亮页面中的原始挂单。
+          </div>
+        </div>
+
+        <div class="section-card" id="nx-calc-rank-card">
+          <div class="section-title"><span>按数据排序的列表</span><span class="muted">${ranked.length} 条 · ${escHtml(displayMetric && displayMetric !== 'default' ? this._calcShortMetricLabel(displayMetric) : '暂无指标')}</span></div>
+          <div class="muted">${escHtml(tierDescription)}</div>
+          <div class="calc-rank-list" id="nx-calc-rank-list">
+            ${rankHtml || `<div class="muted" style="padding:8px 0;">${hasSearch ? '当前还没有可排序的计算结果。确认数量后点击「按数量自动拉取」。' : '先发起一次搜索；结果返回后这里会显示排序列表。'}</div>`}
           </div>
         </div>
       `;
+
+      body.querySelector('#nx-calc-load')?.addEventListener('click', () => this._startCalcBatch());
+      body.querySelector('#nx-calc-stop')?.addEventListener('click', () => this._stopCalcBatch());
+      body.querySelector('#nx-calc-qty')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); this._startCalcBatch(); }
+      });
 
       const onToggleCalcMode = () => {
         calc.excludeSockets = body.querySelector('#nx-chk-nosock').checked;
@@ -2194,6 +2469,23 @@
           this.showToast(`已完成 ${n} 件物品极速重排`);
           this.renderTab();
         });
+      });
+
+      body.querySelector('#nx-calc-rank-list')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-calc-rank-id]');
+        if (!btn) return;
+        const id = btn.getAttribute('data-calc-rank-id');
+        const row = document.querySelector(`.results .resultset > .row[data-id="${CSS.escape(id)}"]`);
+        if (!row) {
+          this.showToast('该挂单尚未出现在页面结果中，请增加自动拉取数量或稍后重试');
+          return;
+        }
+        document.querySelectorAll('.nexus-calc-jump-hl').forEach((el) => el.classList.remove('nexus-calc-jump-hl'));
+        row.classList.add('nexus-calc-jump-hl');
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        clearTimeout(this.calcJumpTimer);
+        this.calcJumpTimer = setTimeout(() => row.classList.remove('nexus-calc-jump-hl'), 3200);
+        this.showToast('已定位到所选挂单并高亮');
       });
     }
 
