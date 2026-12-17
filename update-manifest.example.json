@@ -1,8 +1,8 @@
 {
-  "extensionVersion": "1.3.8",
+  "extensionVersion": "1.3.9",
   "dataVersion": "2026.12.16.4",
-  "changelog": "v1.3.8: 完善抗性统计：优先读取官方 extended.hashes 精确 stat，按需回退词缀文本与 pseudoMods；汇总所有装备词缀数组与镶嵌物自带词缀，计算页概览改为显示最高总抗性。",
-  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/latest/download/poe2-nexus-trade.zip",
+  "changelog": "v1.3.9: 修复收藏跨页面不同步：通过浏览器本地存储事件在所有已打开市集页面间实时同步收藏、文件夹与同步设置；修复 HTTP WebDAV 无法连接，新增 http 后台权限、连接测试、远端文件路径与完整文件地址处理，并完善认证、重定向和异常响应错误提示。",
+  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/download/v1.3.9/poe2-nexus-trade.zip",
   "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
   "files": {
     "poe2-site-cn.json": {

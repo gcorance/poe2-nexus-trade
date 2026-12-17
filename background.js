@@ -408,7 +408,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         if (responseType === 'json' && text) {
           try { data = JSON.parse(text); } catch (_) {}
         }
-        sendResponse({ ok: resp.ok, status: resp.status, statusText: resp.statusText, data });
+        sendResponse({
+          ok: resp.ok,
+          status: resp.status,
+          statusText: resp.statusText,
+          data,
+          url: resp.url || url,
+          redirected: Boolean(resp.redirected)
+        });
       })
       .catch((err) => {
         sendResponse({ ok: false, status: 0, error: String(err.message || err) });

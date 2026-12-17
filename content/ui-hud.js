@@ -1277,6 +1277,23 @@
       if (this.favOpen) this._renderFavPanel();
     }
 
+    onBookmarksChanged() {
+      const data = window.NexusSyncEngine?.data || {};
+      const alive = new Set([...(data.searches || []), ...(data.items || [])].map((x) => x.id));
+      for (const id of Array.from(this.favSelected || [])) {
+        if (!alive.has(id)) this.favSelected.delete(id);
+      }
+      if (this.favOpen) this.refreshFavPanel();
+    }
+
+    onSyncConfigChanged() {
+      if (!this.favOpen || !this.favSyncOpen) return;
+      const active = this.shadow?.activeElement;
+      const syncBox = this.shadow?.querySelector('#nx-bm-sync-box');
+      if (active && syncBox?.contains(active) && ['INPUT', 'SELECT', 'TEXTAREA'].includes(active.tagName)) return;
+      this._renderFavPanel(false);
+    }
+
     openDrawer(tab) {
       if (tab === 'fav') {
         this.openFavPanel();
@@ -1302,7 +1319,8 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(this.toastTimer);
-      this.toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      const duration = Math.min(7000, Math.max(2600, String(msg || '').length * 90));
+      this.toastTimer = setTimeout(() => el.classList.remove('show'), duration);
     }
 
     updateDupCounter(count) {
@@ -2258,12 +2276,24 @@
       }
     }
 
-    _renderFavPanel() {
+    _renderFavPanel(preserveDrafts = true) {
       const host = this.shadow?.querySelector('#nx-fav-content');
       if (!host) return;
       const sync = window.NexusSyncEngine;
       const data = sync.data;
       const cfg = sync.syncConfig;
+      const focusedBefore = this.shadow?.activeElement;
+      const focusId = focusedBefore && host.contains(focusedBefore) ? focusedBefore.id : '';
+      const focusSelection = focusId && typeof focusedBefore.selectionStart === 'number'
+        ? [focusedBefore.selectionStart, focusedBefore.selectionEnd]
+        : null;
+      const drafts = new Map();
+      if (preserveDrafts) {
+        host.querySelectorAll('input[id], select[id], textarea[id]').forEach((el) => {
+          if (el.type === 'file' || el.type === 'checkbox') return;
+          drafts.set(el.id, el.value);
+        });
+      }
       const curUrlNorm = this._normalizeTradeUrl(window.location.href);
       const q = String(this.favQuery || '').trim().toLowerCase();
 
@@ -2363,6 +2393,7 @@
               <input class="input" id="nx-gist-id" type="text" autocomplete="off" spellcheck="false" value="${escHtml(cfg.gistId || '')}" placeholder="Gist ID (留空首次自动创建)" />
             ` : `
               <input class="input" id="nx-dav-url" type="text" autocomplete="off" spellcheck="false" value="${escHtml(cfg.webdavUrl || '')}" placeholder="WebDAV 地址，如 https://dav.jianguoyun.com/dav/poe2" />
+              <input class="input" id="nx-dav-path" type="text" autocomplete="off" spellcheck="false" value="${escHtml(cfg.webdavPath || 'poe2-nexus-bookmarks.json')}" placeholder="远端文件路径（默认 poe2-nexus-bookmarks.json）" />
               <div class="row-flex">
                 <input class="input" id="nx-dav-user" type="text" autocomplete="off" value="${escHtml(cfg.webdavUser || '')}" placeholder="用户名" />
                 <input class="input" id="nx-dav-pass" type="password" autocomplete="off" value="${escHtml(cfg.webdavPass || '')}" placeholder="应用密码" />
@@ -2370,6 +2401,9 @@
             `}
             <div class="row-flex">
               <button class="btn primary" id="nx-sync-now" style="flex:1;">☁ 立即双向同步</button>
+              <button class="btn" id="nx-sync-test">🔌 测试连接</button>
+            </div>
+            <div class="row-flex">
               <button class="btn" id="nx-export-json">导出</button>
               <button class="btn" id="nx-import-json">导入</button>
               <input type="file" id="nx-import-file" accept=".json" style="display:none;" />
@@ -2392,6 +2426,22 @@
         <div class="bm-tree" id="nx-bm-tree">${treeHtml}</div>
         ${syncBoxHtml}
       `;
+
+      // Preserve in-progress form input and focus when another page syncs
+      // bookmarks and triggers a live re-render.
+      for (const [id, value] of drafts) {
+        const el = host.querySelector(`#${id}`);
+        if (el && el.type !== 'file') el.value = value;
+      }
+      if (focusId) {
+        const focusEl = host.querySelector(`#${focusId}`);
+        if (focusEl) {
+          focusEl.focus({ preventScroll: true });
+          if (focusSelection && typeof focusEl.setSelectionRange === 'function') {
+            try { focusEl.setSelectionRange(focusSelection[0], focusSelection[1]); } catch (_) {}
+          }
+        }
+      }
 
       // View switch
       host.querySelectorAll('button[data-bm-view]').forEach((b) => {
@@ -2645,6 +2695,7 @@
             next.gistId = host.querySelector('#nx-gist-id')?.value.trim() || '';
           } else {
             next.webdavUrl = host.querySelector('#nx-dav-url')?.value.trim() || '';
+            next.webdavPath = host.querySelector('#nx-dav-path')?.value.trim() || 'poe2-nexus-bookmarks.json';
             next.webdavUser = host.querySelector('#nx-dav-user')?.value.trim() || '';
             next.webdavPass = host.querySelector('#nx-dav-pass')?.value || '';
           }
@@ -2661,6 +2712,16 @@
             const res = await sync.syncNow();
             this.showToast(`同步成功 (${res.provider})，共 ${res.count} 条记录`);
             this._renderFavPanel();
+          } catch (err) {
+            this.showToast(String(err.message || err));
+          }
+        });
+        host.querySelector('#nx-sync-test')?.addEventListener('click', async () => {
+          try {
+            await persistSyncCfg();
+            this.showToast('正在测试 WebDAV 连接...');
+            const res = await sync.testWebDav();
+            this.showToast(res.message);
           } catch (err) {
             this.showToast(String(err.message || err));
           }

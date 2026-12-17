@@ -45,6 +45,10 @@
       }
       try {
         chrome.runtime.sendMessage({ action: 'NEXUS_FETCH', ...opts }, (resp) => {
+          if (chrome.runtime.lastError) {
+            resolve({ ok: false, status: 0, error: chrome.runtime.lastError.message || '后台网络请求失败' });
+            return;
+          }
           resolve(resp || { ok: false, error: 'No response from service worker' });
         });
       } catch (_) {
@@ -57,20 +61,121 @@
     return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
   }
 
+  function normalizeData(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return structuredClone(DEFAULT_DATA);
+    const data = { ...structuredClone(DEFAULT_DATA), ...structuredClone(raw) };
+    data.version = Number(data.version) || 1;
+    data.updatedAt = Number(data.updatedAt) || 0;
+    data.folders = Array.isArray(data.folders) ? data.folders.filter((x) => x && typeof x === 'object' && x.id) : [];
+    data.searches = Array.isArray(data.searches) ? data.searches.filter((x) => x && typeof x === 'object' && x.id) : [];
+    data.items = Array.isArray(data.items) ? data.items.filter((x) => x && typeof x === 'object' && x.id) : [];
+    if (!data.folders.some((f) => f.id === 'default')) {
+      data.folders.unshift(structuredClone(DEFAULT_DATA.folders[0]));
+    }
+    return data;
+  }
+
+  function encodeBasicAuth(user, pass) {
+    const bytes = new TextEncoder().encode(`${user || ''}:${pass || ''}`);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+
+  function responseDetail(resp) {
+    if (!resp) return '';
+    let text = resp.error || '';
+    if (!text && typeof resp.data === 'string') text = resp.data;
+    if (!text && resp.data && typeof resp.data === 'object') text = resp.data.message || resp.data.error || '';
+    return String(text || '')
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 180);
+  }
+
+  function webDavError(action, resp) {
+    const status = Number(resp?.status) || 0;
+    if (!status) {
+      const detail = resp?.error || '网络请求无响应';
+      return new Error(`无法连接 WebDAV：${detail}（请检查地址、服务状态、证书和代理）`);
+    }
+    if (status === 401 || status === 403) {
+      return new Error(`WebDAV 认证失败 (HTTP ${status})，请检查用户名、应用密码和访问权限`);
+    }
+    const detail = responseDetail(resp);
+    return new Error(`WebDAV ${action}失败 (HTTP ${status})${detail ? `：${detail}` : ''}`);
+  }
+
+  function parseRemoteBookmarks(raw) {
+    if (raw === null || raw === undefined) return null;
+    let parsed = raw;
+    if (typeof raw === 'string') {
+      const text = raw.replace(/^\uFEFF/, '').trim();
+      if (!text) return null;
+      try {
+        parsed = JSON.parse(text);
+      } catch (_) {
+        throw new Error('远端返回的内容不是有效的收藏 JSON，请检查 WebDAV 地址和文件路径');
+      }
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+        !['folders', 'searches', 'items'].some((key) => Array.isArray(parsed[key]))) {
+      throw new Error('远端收藏文件格式不正确（缺少 folders / searches / items），已停止写入以避免覆盖');
+    }
+    return normalizeData(parsed);
+  }
+
   class SyncEngine {
     constructor() {
       this.data = structuredClone(DEFAULT_DATA);
       this.syncConfig = { ...DEFAULT_SYNC };
+      this._storageListenerBound = false;
     }
 
     async init() {
+      this._bindStorageSync();
       const res = await chrome.storage.local.get([STORAGE_KEY_DATA, STORAGE_KEY_SYNC]);
-      if (res[STORAGE_KEY_DATA]) {
-        this.data = { ...structuredClone(DEFAULT_DATA), ...res[STORAGE_KEY_DATA] };
-      }
+      if (res[STORAGE_KEY_DATA]) this.data = normalizeData(res[STORAGE_KEY_DATA]);
       if (res[STORAGE_KEY_SYNC]) {
         this.syncConfig = { ...DEFAULT_SYNC, ...res[STORAGE_KEY_SYNC] };
       }
+    }
+
+    _bindStorageSync() {
+      if (this._storageListenerBound || !isExtAlive() || !chrome.storage?.onChanged) return;
+      this._storageListenerBound = true;
+      chrome.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName !== 'local') return;
+        let dataChanged = false;
+        let configChanged = false;
+        const dataChange = changes[STORAGE_KEY_DATA];
+        if (dataChange) {
+          const incoming = normalizeData(dataChange.newValue);
+          if (JSON.stringify(incoming) !== JSON.stringify(this.data)) {
+            this.data = incoming;
+            dataChanged = true;
+          }
+        }
+        const configChange = changes[STORAGE_KEY_SYNC];
+        if (configChange) {
+          const incoming = { ...DEFAULT_SYNC, ...(configChange.newValue || {}) };
+          if (JSON.stringify(incoming) !== JSON.stringify(this.syncConfig)) {
+            this.syncConfig = incoming;
+            configChanged = true;
+          }
+        }
+        if (dataChanged) {
+          const ui = window.NexusHudUI;
+          if (ui && typeof ui.onBookmarksChanged === 'function') ui.onBookmarksChanged();
+        }
+        if (configChanged) {
+          const ui = window.NexusHudUI;
+          if (ui && typeof ui.onSyncConfigChanged === 'function') ui.onSyncConfigChanged();
+        }
+      });
     }
 
     async saveLocal() {
@@ -306,10 +411,9 @@
 
     async syncNow() {
       const cfg = this.syncConfig;
-      if (cfg.provider === 'gist') {
-        return this._syncGitHubGist(cfg);
-      }
-      return this._syncWebDav(cfg);
+      if (cfg.provider === 'gist') return this._syncGitHubGist(cfg);
+      if (cfg.provider === 'webdav') return this._syncWebDav(cfg);
+      throw new Error(`不支持的同步方式：${cfg.provider || '未设置'}`);
     }
 
     async _syncGitHubGist(cfg) {
@@ -365,31 +469,133 @@
       return { ok: true, provider: 'gist', gistId: newGistId, count: this.data.searches.length + this.data.items.length };
     }
 
+    _buildWebDavContext(cfg = this.syncConfig) {
+      const rawUrl = String(cfg.webdavUrl || '').trim();
+      if (!rawUrl) throw new Error('请先填写 WebDAV 服务器地址');
+      let base;
+      try {
+        base = new URL(rawUrl);
+      } catch (_) {
+        throw new Error('WebDAV 地址格式无效，请填写完整的 http:// 或 https:// 地址');
+      }
+      if (base.protocol !== 'http:' && base.protocol !== 'https:') {
+        throw new Error('WebDAV 地址仅支持 http:// 或 https://');
+      }
+      base.hash = '';
+
+      // Keep credentials out of the URL passed to fetch; fetch rejects URLs that
+      // embed a username/password. Explicit form fields take precedence.
+      let embeddedUser = '';
+      let embeddedPass = '';
+      try {
+        embeddedUser = decodeURIComponent(base.username || '');
+        embeddedPass = decodeURIComponent(base.password || '');
+      } catch (_) {}
+      base.username = '';
+      base.password = '';
+
+      const basePath = base.pathname.replace(/\/+$/, '');
+      let relPath = String(cfg.webdavPath || 'poe2-nexus-bookmarks.json').trim().replace(/\\/g, '/').replace(/^\/+/, '');
+      if (!relPath) relPath = 'poe2-nexus-bookmarks.json';
+      let targetUrl;
+      if (/\.json$/i.test(basePath)) {
+        // A pasted full file URL is used as-is instead of appending the
+        // filename a second time.
+        targetUrl = base.href;
+      } else {
+        const encodedPath = relPath.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+        base.pathname = `${basePath}/${encodedPath}`.replace(/\/{2,}/g, '/');
+        targetUrl = base.href;
+      }
+
+      const user = cfg.webdavUser !== undefined && cfg.webdavUser !== '' ? String(cfg.webdavUser) : embeddedUser;
+      const pass = cfg.webdavPass !== undefined && cfg.webdavPass !== '' ? String(cfg.webdavPass) : embeddedPass;
+      const headers = {};
+      if (user || pass) headers.Authorization = `Basic ${encodeBasicAuth(user, pass)}`;
+      const collection = new URL(targetUrl);
+      collection.pathname = collection.pathname.replace(/[^/]*$/, '');
+      return { targetUrl, collectionUrl: collection.href, headers };
+    }
+
+    async _webDavFetch(url, opts) {
+      let resp = await swFetch({ url, ...opts });
+      // A server may redirect http -> https (or add a missing slash) and the
+      // browser drops Authorization across origins. Retry once at the final
+      // redirected URL with the same credentials.
+      if ((resp.status === 401 || resp.status === 403) && resp.url && resp.url !== url) {
+        resp = await swFetch({ url: resp.url, ...opts });
+      }
+      return resp;
+    }
+
+    async testWebDav() {
+      const { targetUrl, collectionUrl, headers } = this._buildWebDavContext(this.syncConfig);
+      const propPayload = '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>';
+      const propResp = await this._webDavFetch(collectionUrl, {
+        method: 'PROPFIND',
+        headers: { ...headers, 'Depth': '0', 'Content-Type': 'application/xml; charset=utf-8' },
+        body: propPayload,
+        responseType: 'text'
+      });
+      if (!propResp.status) throw webDavError('连接', propResp);
+      if (propResp.status === 401 || propResp.status === 403) throw webDavError('连接', propResp);
+      if (propResp.status === 404) {
+        throw new Error('WebDAV 目标文件夹不存在 (HTTP 404)，请先在服务器上创建该文件夹，或检查地址和文件路径');
+      }
+      if (propResp.status === 405 || propResp.status === 501) {
+        // Some minimal WebDAV gateways only allow GET/PUT. Fall back to
+        // checking whether the target file can be read.
+        return this._testWebDavFile(targetUrl, headers);
+      }
+      if (!propResp.ok) throw webDavError('连接', propResp);
+      return { ok: true, message: '连接成功，WebDAV 服务与目标文件夹可访问' };
+    }
+
+    async _testWebDavFile(targetUrl, headers) {
+      const resp = await this._webDavFetch(targetUrl, { method: 'GET', headers, responseType: 'text' });
+      if (!resp.status) throw webDavError('读取', resp);
+      if (resp.status === 401 || resp.status === 403) throw webDavError('读取', resp);
+      if (resp.status === 404) {
+        return { ok: true, exists: false, count: 0, message: '连接成功，远端文件尚不存在，首次同步将创建它' };
+      }
+      if (!resp.ok) throw webDavError('读取', resp);
+      const remote = parseRemoteBookmarks(resp.data);
+      if (!remote) return { ok: true, exists: true, count: 0, message: '连接成功，远端文件目前为空' };
+      const count = remote.searches.length + remote.items.length;
+      return { ok: true, exists: true, count, message: `连接成功，远端已有 ${count} 条收藏` };
+    }
+
     async _syncWebDav(cfg) {
-      if (!cfg.webdavUrl) throw new Error('请先填写 WebDAV 服务器地址');
-      const baseUrl = cfg.webdavUrl.trim().replace(/\/+$/, '');
-      const relPath = (cfg.webdavPath || 'poe2-nexus-bookmarks.json').replace(/^\/+/, '');
-      const targetUrl = `${baseUrl}/${relPath}`;
-      const auth = btoa(unescape(encodeURIComponent(`${cfg.webdavUser || ''}:${cfg.webdavPass || ''}`)));
-      const headers = { 'Authorization': `Basic ${auth}` };
+      const { targetUrl, headers } = this._buildWebDavContext(cfg);
 
       // 1. Pull remote
-      const getResp = await swFetch({ url: targetUrl, method: 'GET', headers, responseType: 'json' });
-      if (getResp.ok && getResp.data && typeof getResp.data === 'object') {
-        this.data = this.mergeData(this.data, getResp.data);
+      const getResp = await this._webDavFetch(targetUrl, { method: 'GET', headers, responseType: 'text' });
+      let remoteData = null;
+      if (getResp.status === 404) {
+        // The file does not exist yet; the first PUT below creates it.
+      } else if (!getResp.ok) {
+        throw webDavError('读取', getResp);
+      } else {
+        remoteData = parseRemoteBookmarks(getResp.data);
+      }
+      if (remoteData) {
+        this.data = this.mergeData(this.data, remoteData);
         await this.saveLocal();
       }
 
       // 2. Push merged
-      const putResp = await swFetch({
-        url: targetUrl,
+      const writeUrl = getResp.url || targetUrl;
+      const putResp = await this._webDavFetch(writeUrl, {
         method: 'PUT',
         headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' },
         body: JSON.stringify(this.data, null, 2),
         responseType: 'text'
       });
-      if (!putResp.ok && putResp.status !== 201 && putResp.status !== 204) {
-        throw new Error(`WebDAV 推送失败 (HTTP ${putResp.status})`);
+      if (!putResp.ok) {
+        if (putResp.status === 404 || putResp.status === 409) {
+          throw new Error(`WebDAV 写入失败 (HTTP ${putResp.status})：目标文件夹不存在或无权访问，请先在 WebDAV 中创建对应文件夹`);
+        }
+        throw webDavError('写入', putResp);
       }
       await this.saveSyncConfig({ lastSyncAt: Date.now() });
       return { ok: true, provider: 'webdav', count: this.data.searches.length + this.data.items.length };
