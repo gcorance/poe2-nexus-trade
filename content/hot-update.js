@@ -105,12 +105,20 @@
           if (!resp.ok || typeof resp.data !== 'object') {
             throw new Error(`下载 ${fn} 失败 (HTTP ${resp.status})`);
           }
-          await window.NexusI18nEngine.saveHotPatch(fn, resp.data);
+          const saved = await window.NexusI18nEngine.saveHotPatch(fn, resp.data);
+          if (saved === false) throw new Error(`写入词库缓存失败: ${fn}`);
           updatedCount++;
         }
 
         if (status.remoteDataVersion) {
+          const marked = await window.NexusI18nEngine.markHotDataVersion(status.remoteDataVersion);
+          if (marked === false) throw new Error('写入词库版本标记失败');
           await chrome.storage.local.set({ nexusDataVersion: status.remoteDataVersion });
+          if (this.status) {
+            this.status.localDataVersion = status.remoteDataVersion;
+            this.status.hasDataUpdate = false;
+            await chrome.storage.local.set({ nexusUpdateStatus: this.status });
+          }
         }
 
         if (onProgress) onProgress('正在热重载词库索引...');

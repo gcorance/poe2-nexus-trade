@@ -308,13 +308,13 @@
       this.searchTotal = 0;
       this.allResultIds = [];
       this.searchGeneration = 0;
-      this.requestedLimit = 60;
+      this.requestedLimit = 100;
       this.rankLimit = 0;
       this.batch = { running: false, aborted: false, target: 0, loaded: 0, message: '' };
       try {
-        const savedLimit = Number(localStorage.getItem('poe2-nexus-calc-limit'));
+        const savedLimit = Number(localStorage.getItem('poe2-nexus-calc-limit-v2'));
         if (Number.isFinite(savedLimit) && savedLimit >= 1) {
-          this.requestedLimit = Math.min(100, Math.floor(savedLimit));
+          this.requestedLimit = Math.floor(savedLimit);
         }
       } catch (_) {}
     }
@@ -337,15 +337,15 @@
     }
 
     getAvailableLimit() {
-      return Math.min(100, this.allResultIds.length);
+      return this.allResultIds.length;
     }
 
     setRequestedLimit(value) {
       let n = Math.floor(Number(value));
-      if (!Number.isFinite(n) || n < 1) n = this.requestedLimit || 60;
-      n = Math.max(1, Math.min(100, n));
+      if (!Number.isFinite(n) || n < 1) n = this.requestedLimit || 100;
+      n = Math.max(1, n);
       this.requestedLimit = n;
-      try { localStorage.setItem('poe2-nexus-calc-limit', String(n)); } catch (_) {}
+      try { localStorage.setItem('poe2-nexus-calc-limit-v2', String(n)); } catch (_) {}
       return n;
     }
 

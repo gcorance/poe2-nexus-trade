@@ -306,10 +306,13 @@
 
   // ---------- Vue 3 / Vuex Store Direct Bridge ----------
   function getVuexStore() {
+    try {
+      if (window.app && window.app.$store) return window.app.$store;
+    } catch (_) {}
     const host = document.querySelector('#trade') || document.querySelector('#app');
     const comp = host && host._vnode && host._vnode.component;
     const gp = comp && comp.appContext && comp.appContext.config && comp.appContext.config.globalProperties;
-    return (gp && gp.$store) || null;
+    return (gp && gp.$store) || (host && host.__vue__ && host.__vue__.$store) || null;
   }
 
   function getPersistentQuery() {
@@ -442,23 +445,48 @@
     const store = getVuexStore();
     const q = getPersistentQuery();
     if (!store || !q) return { ok: false };
-    try {
-      store.commit('setName', nameEn || null);
-    } catch (_) {
-      q.name = nameEn || undefined;
+    const itemPayload = {
+      name: nameEn || null,
+      type: baseEn || null,
+      disc: null,
+      term: null
+    };
+    // Trade2 persists name/type through the combined `setItem` mutation.
+    // `setName`/`setType` do not exist on current Trade2 and Vuex ignores
+    // unknown mutation names, which previously left only the unique rarity
+    // filter and returned unrelated unique items.
+    const hasMutation = (name) => !store._mutations || Object.prototype.hasOwnProperty.call(store._mutations, name);
+    let itemApplied = false;
+    if (hasMutation('setItem')) {
+      try {
+        store.commit('setItem', itemPayload);
+        itemApplied = (q.name || null) === itemPayload.name && (q.type || null) === itemPayload.type;
+      } catch (_) {}
     }
-    try {
-      store.commit('setType', baseEn || null);
-    } catch (_) {
-      q.type = baseEn || undefined;
+    if (!itemApplied) {
+      q.name = itemPayload.name;
+      q.type = itemPayload.type;
+      q.disc = null;
+      q.term = null;
     }
+    const rarityValue = { option: 'unique' };
+    let rarityApplied = false;
     try {
       store.commit('setPropertyFilter', {
         group: 'type_filters',
         index: 'rarity',
-        value: { option: 'unique' }
+        value: rarityValue
       });
+      rarityApplied = Boolean(q.filters?.type_filters?.filters?.rarity?.option === 'unique');
     } catch (_) {}
+    if (!rarityApplied) {
+      if (!q.filters || typeof q.filters !== 'object') q.filters = {};
+      if (!q.filters.type_filters || typeof q.filters.type_filters !== 'object') q.filters.type_filters = {};
+      if (!q.filters.type_filters.filters || typeof q.filters.type_filters.filters !== 'object') {
+        q.filters.type_filters.filters = {};
+      }
+      q.filters.type_filters.filters.rarity = rarityValue;
+    }
     if (autoSearch) {
       setTimeout(() => triggerSearchClick(), 80);
     }

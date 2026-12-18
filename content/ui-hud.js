@@ -379,6 +379,7 @@
     }
     .kpi-val { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--cyan); }
     .kpi-lbl { font-size: 10px; color: #94a3b8; margin-top: 2px; }
+    .kpi-target { font-family: var(--mono); font-size: 10px; font-weight: 700; color: #fbbf24; margin-top: 3px; }
 
     .sort-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
     .sort-chip {
@@ -785,6 +786,7 @@
       this.specialJewelPickedExtras = new Set();
       this.toastTimer = null;
       this.calcJumpTimer = null;
+      this.updateBusy = false;
     }
 
     mount(settings) {
@@ -1600,7 +1602,7 @@
               <button class="btn sm gold" id="nx-trigger-search-2">⚡ 立即搜索</button>
             </div>
           </div>
-          <input class="input" id="nx-affix-q" autocomplete="off" spellcheck="false" value="${escHtml(this.affixQuery)}" placeholder="搜索当前装备词条，如: 火焰抗性 / life / 精魂 / 攻速..." />
+          <input class="input" id="nx-affix-q" autocomplete="off" spellcheck="false" value="${escHtml(this.affixQuery)}" placeholder="搜索当前装备词条（含基底 / 赋予技能），如: 火焰抗性 / 赋予技能 / 精魂..." />
           ${sectHtml}
         </div>
         <div id="nx-affix-list"></div>
@@ -1632,7 +1634,7 @@
           this.selectedBaseEn = '';
           this.eqGridCollapsed = true;
           window.NexusMain.sendBridge('SET_CATEGORY', { category: cat });
-          const totalPool = i18n._getBarePoolForCategory(cat).length;
+          const totalPool = i18n.getCategoryAffixCount(cat);
           this.showToast(`已加载「${btn.textContent.trim()}」专用词库 (${totalPool} 条词缀)`);
           this.renderTab();
         });
@@ -1906,6 +1908,9 @@
         const sideTag = a.side === 'p'
           ? '<span class="tag cyan">前</span>'
           : (a.side === 's' ? '<span class="tag gold">后</span>' : '');
+        const sourceTag = a.source === 'skill'
+          ? '<span class="tag gold">赋予技能</span>'
+          : (a.source === 'implicit' ? '<span class="tag cyan">基底</span>' : '');
         const fmtTierBtn = (t, extra = false) => {
           const minAttr = t.min !== '' && t.min != null ? String(t.min) : '';
           const maxAttr = t.max !== '' && t.max != null ? String(t.max) : '';
@@ -1931,7 +1936,7 @@
           <div class="affix-card ${this.pickedStatIds.has(a.id) ? 'picked' : ''}" data-affix-card="${escHtml(a.id)}">
             <div class="affix-top">
               <div class="item-main">
-                <div class="item-title">${sideTag} ${escHtml(a.label)}</div>
+                <div class="item-title">${sideTag} ${sourceTag} ${escHtml(a.label)}</div>
                 <div class="item-sub">${escHtml(a.en)}</div>
               </div>
               <input class="input min-input" type="text" autocomplete="off" data-affix-min="${escHtml(a.id)}" placeholder="最小">
@@ -2225,7 +2230,7 @@
       const input = this.shadow?.querySelector('#nx-calc-qty');
       let requested = Math.floor(Number(input?.value));
       if (!Number.isFinite(requested) || requested < 1) {
-        this.showToast('请输入有效的计算数量（1–100）');
+        this.showToast('请输入大于 0 的整数计算数量');
         return;
       }
       if (!calc.allResultIds.length) {
@@ -2265,6 +2270,19 @@
       calc.batch = batch;
       if (this.drawerOpen && this.activeTab === 'calc') this.renderTab();
       this._runCalcBatch(batch);
+    }
+
+    _startMaxCalcBatch() {
+      const calc = window.NexusCalcEngine;
+      const max = calc.getAvailableLimit();
+      if (max < 1) {
+        this.showToast('请先在官方市集发起一次搜索，再按最大数量拉取');
+        return;
+      }
+      const input = this.shadow?.querySelector('#nx-calc-qty');
+      if (input) input.value = String(max);
+      calc.setRequestedLimit(max);
+      this._startCalcBatch();
     }
 
     _stopCalcBatch() {
@@ -2349,7 +2367,7 @@
       const topRes = allViews.reduce((mx, x) => Math.max(mx, x.totalAllRes || x.totalEleRes || 0), 0);
       const topDef = allViews.reduce((mx, x) => Math.max(mx, x.totalDef || 0), 0);
       const available = calc.getAvailableLimit();
-      const qtyValue = Math.max(1, Math.min(calc.requestedLimit || 60, available || 100));
+      const qtyValue = Math.max(1, Math.min(calc.requestedLimit || 100, available || calc.requestedLimit || 100));
       const batch = calc.batch;
       const ranked = calc.getRankedViews(calc.activeSort, calc.rankLimit || 0);
       const sortLabel = this._calcSortLabel(calc.activeSort);
@@ -2403,8 +2421,9 @@
           <div class="section-title"><span>按数量自动拉取并计算</span><span class="muted">已解析 ${allViews.length} · 可拉取 ${available}</span></div>
           <div class="calc-batch-row">
             <label class="muted" for="nx-calc-qty">计算数量</label>
-            <input class="input calc-qty-input" id="nx-calc-qty" type="number" min="1" max="${Math.max(1, available || 100)}" step="1" value="${qtyValue}" ${batch.running ? 'disabled' : ''} />
+            <input class="input calc-qty-input" id="nx-calc-qty" type="number" min="1" step="1" value="${qtyValue}" ${batch.running ? 'disabled' : ''} />
             <span class="muted">条</span>
+            <button class="btn" id="nx-calc-max" title="填入当前可拉取的最大数量并立即自动拉取" ${batch.running || !available ? 'disabled' : ''}>最大数量</button>
             <button class="btn primary" id="nx-calc-load" style="flex:1;" ${batch.running || !available ? 'disabled' : ''}>${batch.running ? '⏳ 自动拉取中…' : '⬇ 按数量自动拉取'}</button>
             ${batch.running ? '<button class="btn danger" id="nx-calc-stop">停止</button>' : ''}
           </div>
@@ -2443,6 +2462,7 @@
       `;
 
       body.querySelector('#nx-calc-load')?.addEventListener('click', () => this._startCalcBatch());
+      body.querySelector('#nx-calc-max')?.addEventListener('click', () => this._startMaxCalcBatch());
       body.querySelector('#nx-calc-stop')?.addEventListener('click', () => this._stopCalcBatch());
       body.querySelector('#nx-calc-qty')?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); this._startCalcBatch(); }
@@ -3051,13 +3071,69 @@
       const localDataVer = window.NexusI18nEngine.dataVersion;
       const extId = ni?.extId || (extAlive ? (() => { try { return chrome.runtime.id || CACHED_EXT_ID; } catch (_) { return CACHED_EXT_ID; } })() : CACHED_EXT_ID);
       const connected = Boolean(ni?.connected);
+      const isNewerVersion = (a, b) => {
+        const pa = String(a || '0').replace(/^v/i, '').split('.').map((x) => parseInt(x, 10) || 0);
+        const pb = String(b || '0').replace(/^v/i, '').split('.').map((x) => parseInt(x, 10) || 0);
+        const len = Math.max(pa.length, pb.length);
+        for (let i = 0; i < len; i++) {
+          if ((pa[i] || 0) > (pb[i] || 0)) return true;
+          if ((pa[i] || 0) < (pb[i] || 0)) return false;
+        }
+        return false;
+      };
+      const extOutdated = Boolean(st && !st.error && st.remoteExtVersion && isNewerVersion(st.remoteExtVersion, localExtVer));
+      const dataOutdated = Boolean(st && !st.error && st.remoteDataVersion && isNewerVersion(st.remoteDataVersion, localDataVer));
+      const hasUpdates = extOutdated || dataOutdated;
+      const updateBoth = Boolean(cfg.updateBoth);
+      const checkedAtText = st?.checkedAt ? new Date(st.checkedAt).toLocaleTimeString('zh-CN', { hour12: false }) : '';
+      const topDataTarget = dataOutdated && (updateBoth || !extOutdated);
+      let topSyncLabel = '';
+      if (extOutdated && topDataTarget) {
+        topSyncLabel = connected
+          ? `🔄 同时更新插件 v${st.remoteExtVersion} 与词库 ${st.remoteDataVersion}`
+          : `⬇ 热更词库 ${st.remoteDataVersion} 并下载插件 v${st.remoteExtVersion}`;
+      } else if (extOutdated) {
+        topSyncLabel = connected
+          ? `🚀 更新插件至 v${st.remoteExtVersion} 并自动重载`
+          : `⬇ 下载插件 v${st.remoteExtVersion} 安装包`;
+      } else if (topDataTarget) {
+        topSyncLabel = `⚡ 热更词库至 ${st.remoteDataVersion}`;
+      }
+      const statusText = st?.error ? '检查失败' : (!st?.checkedAt ? '未检查' : (hasUpdates ? '有更新' : '最新'));
+      const statusColor = st?.error ? '#fda4af' : (hasUpdates ? 'var(--gold)' : 'var(--emerald)');
+      const nativeBtnLabel = updateBoth && dataOutdated ? '🚀 同时更新版本与词库并自动重载' : '🚀 立即整包更新并自动重载';
+      const dataBtnLabel = updateBoth && extOutdated ? '⚡ 同时热更词库并更新插件版本' : '⚡ 词库/汉化零重启热更新 (写入 IndexedDB)';
+      const zipBtnLabel = updateBoth && dataOutdated ? '⬇ 同时热更词库并下载最新插件包 (.zip)' : '⬇ 手动下载最新插件安装包 (.zip)';
+      const syncHint = updateBoth
+        ? (connected
+          ? '已勾选：会先热更词库，再整包更新插件并自动重载。'
+          : '已勾选：会先热更词库，再下载新版 ZIP；未连接本地助手时需手动解压覆盖并重新加载。')
+        : (extOutdated && dataOutdated
+          ? '当前未勾选：顶部主按钮只更新插件版本；勾选后可一次同时更新插件与词库，也可在下方分别操作。'
+          : '勾选后，下一次更新会同时处理可用的插件版本和词库更新。');
 
       body.innerHTML = `
         ${!extAlive ? '<div class="section-card" style="border-color:rgba(245,158,11,0.6);color:#fcd34d;font-size:12px;">⚠ 检测到扩展刚刚重载或更新，请按 <strong>F5</strong> 刷新当前市集页面以恢复连接。</div>' : ''}
         <div class="kpi-grid">
-          <div class="kpi-box"><div class="kpi-val">v${escHtml(localExtVer)}</div><div class="kpi-lbl">插件版本</div></div>
-          <div class="kpi-box"><div class="kpi-val" style="font-size:12px;">${escHtml(localDataVer)}</div><div class="kpi-lbl">词库版本</div></div>
-          <div class="kpi-box"><div class="kpi-val" style="color:${st?.hasDataUpdate || st?.hasExtUpdate ? 'var(--gold)' : 'var(--emerald)'}">${st?.hasDataUpdate || st?.hasExtUpdate ? '有更新' : '最新'}</div><div class="kpi-lbl">状态</div></div>
+          <div class="kpi-box"><div class="kpi-val">v${escHtml(localExtVer)}</div><div class="kpi-lbl">当前插件</div>${extOutdated ? `<div class="kpi-target">最新 v${escHtml(st.remoteExtVersion)}</div>` : ''}</div>
+          <div class="kpi-box"><div class="kpi-val" style="font-size:12px;">${escHtml(localDataVer)}</div><div class="kpi-lbl">当前词库</div>${dataOutdated ? `<div class="kpi-target">最新 ${escHtml(st.remoteDataVersion)}</div>` : ''}</div>
+          <div class="kpi-box"><div class="kpi-val" style="color:${statusColor}">${statusText}</div><div class="kpi-lbl">更新状态</div></div>
+        </div>
+
+        <div class="section-card" id="nx-upd-version-card" style="border-color:${hasUpdates ? 'rgba(245,158,11,0.48)' : 'var(--border-dim)'};">
+          <div class="section-title"><span>版本与词库更新</span><span class="muted">${checkedAtText ? `检查于 ${escHtml(checkedAtText)}` : '尚未检查'}</span></div>
+          <div class="col-flex">
+            ${st?.error ? `<div class="muted" style="color:#fca5a5;">检查失败：${escHtml(st.error)}</div>` : (st ? `
+              <div class="muted">插件：当前 <strong>v${escHtml(localExtVer)}</strong>${extOutdated ? ` → 需要更新的最新版本 <strong style="color:#fbbf24;">v${escHtml(st.remoteExtVersion)}</strong>` : '（已是最新）'}</div>
+              <div class="muted">词库：当前 <strong>${escHtml(localDataVer)}</strong>${dataOutdated ? ` → 需要更新的最新版本 <strong style="color:#fbbf24;">${escHtml(st.remoteDataVersion)}</strong>` : '（已是最新）'}</div>
+            ` : '<div class="muted">点击下方「立即检查更新」，获取最新的插件版本号与词库版本号。</div>')}
+            <label class="chk-row" style="font-size:11.5px;" title="勾选后，更新操作会同时处理插件版本与词库">
+              <input type="checkbox" id="nx-upd-both" ${updateBoth ? 'checked' : ''} />
+              <span><strong>同时更新插件版本和词库</strong>（一个勾选，一起完成）</span>
+            </label>
+            ${topSyncLabel ? `<button class="btn primary" id="nx-upd-sync">${escHtml(topSyncLabel)}</button>` : ''}
+            <div class="muted" id="nx-upd-sync-hint">${escHtml(syncHint)}</div>
+          </div>
         </div>
 
         <div class="section-card">
@@ -3078,7 +3154,7 @@
                 <input type="checkbox" id="nx-auto-self-upd" ${cfg.autoSelfUpdate ? 'checked' : ''} />
                 <span>后台检测到新版本时自动覆盖更新并重载扩展</span>
               </label>
-              <button class="btn primary" id="nx-run-native-upd">🚀 立即整包更新并自动重载</button>
+              <button class="btn primary" id="nx-run-native-upd">${escHtml(nativeBtnLabel)}</button>
             ` : `
               <div class="muted">
                 首次启用只需注册一次当前用户（HKCU，无需管理员权限，自动识别无需手填）：<br/>
@@ -3117,11 +3193,11 @@
         <div class="section-card">
           <div class="section-title"><span>词库热更与手动包操作</span></div>
           <div class="col-flex">
-            <button class="btn primary" id="nx-apply-data-upd">⚡ 词库/汉化零重启热更新 (写入 IndexedDB)</button>
-            <button class="btn gold" id="nx-dl-ext-upd">⬇ 手动下载最新插件安装包 (.zip)</button>
+            <button class="btn primary" id="nx-apply-data-upd">${escHtml(dataBtnLabel)}</button>
+            <button class="btn gold" id="nx-dl-ext-upd">${escHtml(zipBtnLabel)}</button>
             <button class="btn danger" id="nx-rollback-data">↩ 回滚至插件内置离线词库</button>
             <div class="muted" id="nx-upd-log">
-              ${st?.error ? `错误: ${escHtml(st.error)}` : (st ? `来源: ${escHtml(st.resolvedFrom || 'GitHub')} | 远程词库: ${escHtml(st.remoteDataVersion)} | 远程插件: v${escHtml(st.remoteExtVersion)} ${st.changelog ? '<br/>更新日志: ' + escHtml(st.changelog) : ''}` : '配置好 GitHub 仓库或自定义链接后，即可一键检查并热更新。')}
+              ${st?.error ? `错误: ${escHtml(st.error)}` : (st ? `来源: ${escHtml(st.resolvedFrom || 'GitHub')} | 当前词库: ${escHtml(localDataVer)} | 最新词库: ${escHtml(st.remoteDataVersion)} | 最新插件: v${escHtml(st.remoteExtVersion)} ${st.changelog ? '<br/>更新日志: ' + escHtml(st.changelog) : ''}` : '配置好 GitHub 仓库或自定义链接后，即可一键检查并热更新。')}
             </div>
           </div>
         </div>
@@ -3158,9 +3234,20 @@
         }
         const autoChk = body.querySelector('#nx-auto-self-upd');
         if (autoChk) settings.updateConfig.autoSelfUpdate = autoChk.checked;
+        const bothChk = body.querySelector('#nx-upd-both');
+        if (bothChk) settings.updateConfig.updateBoth = bothChk.checked;
         await window.NexusMain.saveSettings();
         try { if (isExtAlive()) chrome.runtime.sendMessage({ action: 'NEXUS_REFRESH_ALARM' }); } catch (_) {}
       };
+
+      const bothChk = body.querySelector('#nx-upd-both');
+      if (bothChk) {
+        bothChk.addEventListener('change', async () => {
+          await persistUpdCfg();
+          this.showToast(bothChk.checked ? '已开启：更新时同时更新插件版本和词库' : '已关闭同时更新，更新按钮只执行各自操作');
+          this.renderTab();
+        });
+      }
 
       const autoChk = body.querySelector('#nx-auto-self-upd');
       if (autoChk) {
@@ -3170,22 +3257,102 @@
         });
       }
 
-      const runBtn = body.querySelector('#nx-run-native-upd');
-      if (runBtn) {
-        runBtn.addEventListener('click', async () => {
-          const nlog = body.querySelector('#nx-native-log');
-          try {
-            await persistUpdCfg();
-            if (nlog) nlog.textContent = '正在下载最新版本并覆盖解压目录...';
-            const res = await window.NexusHotUpdate.runNativeSelfUpdate();
-            if (nlog) nlog.textContent = `更新完成 (v${res.version})，扩展正在自动重载，请稍后刷新市集页！`;
-            this.showToast('整包更新完成，正在重载扩展...');
-          } catch (err) {
-            if (nlog) nlog.textContent = `更新失败: ${err.message || err}`;
-            this.showToast('整包更新失败');
+      const runUpdateFlow = async (mode) => {
+        if (this.updateBusy) {
+          this.showToast('正在执行更新，请稍候...');
+          return;
+        }
+        this.updateBusy = true;
+        let dataDone = false;
+        let reloadScheduled = false;
+        const log = body.querySelector('#nx-upd-log');
+        const nlog = body.querySelector('#nx-native-log');
+        const setLog = (text) => { if (log) log.textContent = text; };
+        try {
+          await persistUpdCfg();
+          setLog('正在检查最新插件版本与词库版本...');
+          const status = await window.NexusHotUpdate.checkUpdates();
+          if (status?.error) throw new Error(status.error);
+          const extOut = Boolean(status?.hasExtUpdate);
+          const dataOut = Boolean(status?.hasDataUpdate);
+          const updateAll = Boolean(settings.updateConfig.updateBoth);
+          if (mode === 'sync' && !extOut && !dataOut) {
+            setLog('当前插件版本与词库均为最新，无需更新。');
+            this.showToast('当前插件版本与词库均为最新');
+            return;
           }
-        });
-      }
+
+          let doData = false;
+          let doExt = false;
+          if (mode === 'sync') {
+            doExt = extOut;
+            doData = dataOut && (updateAll || !extOut);
+          } else if (mode === 'data') {
+            doData = true;
+            doExt = updateAll && extOut;
+          } else {
+            doExt = true;
+            doData = updateAll && dataOut;
+          }
+
+          let nativeConnected = false;
+          if (mode === 'native' || (doExt && mode !== 'zip')) {
+            try {
+              const info = await window.NexusHotUpdate.pingNativeUpdater();
+              nativeConnected = Boolean(info?.connected);
+            } catch (_) { nativeConnected = false; }
+            if (mode === 'native' && !nativeConnected) {
+              throw new Error('本地自更新助手未连接，无法整包更新；请重新检测或改用手动 ZIP');
+            }
+          }
+
+          if (doData) {
+            setLog(dataOut ? '步骤 1/2：正在热更词库...' : '正在重新拉取词库文件...');
+            const res = await window.NexusHotUpdate.applyDataHotUpdate((m) => { if (log) log.textContent = m; });
+            if (!res || !res.ok) throw new Error('词库热更新没有完成');
+            dataDone = true;
+            if (nlog) nlog.textContent = `词库已热更新至 ${res.version || window.NexusI18nEngine.dataVersion}`;
+          }
+
+          if (doExt) {
+            if (dataDone && status.remoteExtVersion) {
+              await window.NexusI18nEngine.preservePatchesForExtension(status.remoteExtVersion);
+            }
+            if (nativeConnected) {
+              if (nlog) nlog.textContent = dataDone ? '词库已完成，正在下载并安装最新插件...' : '正在下载最新版本并覆盖解压目录...';
+              setLog(dataDone ? '词库已更新，正在整包更新插件并准备自动重载...' : '正在下载最新版本并准备自动重载...');
+              reloadScheduled = true;
+              const res = await window.NexusHotUpdate.runNativeSelfUpdate();
+              if (nlog) nlog.textContent = `更新完成 (v${res.version})，扩展正在自动重载，请稍后刷新市集页！`;
+              setLog(dataDone
+                ? `词库已更新，插件 v${res.version} 正在自动重载。`
+                : `插件 v${res.version} 已更新，正在自动重载。`);
+              this.showToast(dataDone ? '插件与词库已同时更新，正在重载扩展...' : '整包更新完成，正在重载扩展...');
+              return;
+            }
+            await window.NexusHotUpdate.downloadExtensionPackage();
+            if (nlog) nlog.textContent = dataDone ? '词库已热更新，新版插件包已开始下载。' : '最新插件包已开始下载。';
+            setLog(dataDone
+              ? `词库已热更新至 ${status.remoteDataVersion}，并开始下载插件 v${status.remoteExtVersion} 安装包；解压覆盖并重新加载扩展即可。`
+              : `已开始下载插件 v${status.remoteExtVersion} 安装包；解压覆盖并重新加载扩展即可。`);
+            this.showToast(dataDone ? '已同时热更词库并下载最新插件包' : '已开始下载最新插件包');
+          } else if (dataDone) {
+            setLog(`词库热更新完成，当前词库 ${window.NexusI18nEngine.dataVersion}。`);
+            this.showToast(`词库热更新完成 (${window.NexusI18nEngine.dataVersion})`);
+          }
+        } catch (err) {
+          const msg = `${dataDone ? '词库已更新，但插件更新失败：' : '更新失败：'}${String(err?.message || err)}`;
+          if (log) log.textContent = msg;
+          if (nlog) nlog.textContent = msg;
+          this.showToast(msg);
+        } finally {
+          this.updateBusy = false;
+          if (!reloadScheduled && isExtAlive() && this.drawerOpen && this.activeTab === 'update') this.renderTab();
+        }
+      };
+
+      body.querySelector('#nx-upd-sync')?.addEventListener('click', () => runUpdateFlow('sync'));
+      body.querySelector('#nx-run-native-upd')?.addEventListener('click', () => runUpdateFlow('native'));
 
       const dlSetupBtn = body.querySelector('#nx-dl-updater-setup');
       if (dlSetupBtn) {
@@ -3216,6 +3383,7 @@
 
       body.querySelector('#nx-save-upd-cfg').addEventListener('click', async () => { await persistUpdCfg(); this.showToast('热更新源已保存'); });
       body.querySelector('#nx-check-upd').addEventListener('click', async () => {
+        if (this.updateBusy) { this.showToast('正在执行更新，请稍候...'); return; }
         const log = body.querySelector('#nx-upd-log');
         try {
           await persistUpdCfg();
@@ -3227,25 +3395,13 @@
           if (log) log.textContent = String(err.message || err);
         }
       });
-      body.querySelector('#nx-apply-data-upd').addEventListener('click', async () => {
-        const log = body.querySelector('#nx-upd-log');
-        try {
-          await persistUpdCfg();
-          const res = await window.NexusHotUpdate.applyDataHotUpdate((m) => { if (log) log.textContent = m; });
-          this.showToast(`词库热更新完成 (${res.updatedCount} 个文件已生效)`);
-          this.renderTab();
-        } catch (err) {
-          if (log) log.textContent = `热更新失败: ${err.message || err}`;
-          this.showToast('词库热更新失败');
-        }
-      });
-      body.querySelector('#nx-dl-ext-upd').addEventListener('click', async () => {
-        try { await persistUpdCfg(); await window.NexusHotUpdate.downloadExtensionPackage(); this.showToast('已开始下载最新插件包'); }
-        catch (err) { this.showToast(String(err.message || err)); }
-      });
+      body.querySelector('#nx-apply-data-upd').addEventListener('click', () => runUpdateFlow('data'));
+      body.querySelector('#nx-dl-ext-upd').addEventListener('click', () => runUpdateFlow('zip'));
       body.querySelector('#nx-rollback-data').addEventListener('click', async () => {
+        if (this.updateBusy) { this.showToast('正在执行更新，请稍候...'); return; }
         await window.NexusHotUpdate.rollbackDataPatches();
         this.showToast('已回滚至内置离线词库');
+        try { await window.NexusHotUpdate.checkUpdates(); } catch (_) {}
         this.renderTab();
       });
     }
@@ -3287,24 +3443,12 @@
         ${pills.join('')}
         <span class="nexus-card-act">
           <button class="nexus-mini-btn" data-nx-act="pick">⚡词条</button>
-          <button class="nexus-mini-btn" data-nx-act="fav">★收藏</button>
         </span>
       `;
 
       bar.querySelector('[data-nx-act="pick"]').addEventListener('click', (e) => {
         e.stopPropagation();
         this.openItemAffixPicker(entry);
-      });
-      bar.querySelector('[data-nx-act="fav"]').addEventListener('click', async (e) => {
-        e.stopPropagation();
-        const name = [entry.item?.name, entry.item?.typeLine].filter(Boolean).join(' ');
-        await window.NexusSyncEngine.saveItem({
-          itemId: entry.id,
-          name: window.NexusI18nEngine.translateName(entry.item?.name) || name,
-          priceText: view.priceText,
-          metrics: view
-        });
-        this.showToast(`已收藏装备: ${name}`);
       });
 
       targetHost.appendChild(bar);

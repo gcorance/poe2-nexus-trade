@@ -1,8 +1,8 @@
 {
-  "extensionVersion": "1.3.10",
+  "extensionVersion": "1.3.11",
   "dataVersion": "2026.12.16.4",
-  "changelog": "v1.3.10: 计算页新增计算数量（1–100）并按数量自动点击「加载更多」拉取；新增按当前数据指标排序的可点击列表与梯度低价高亮，点击可定位原始挂单。",
-  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/download/v1.3.10/poe2-nexus-trade.zip",
+  "changelog": "v1.3.11: 计算数量默认100并取消固定100上限，新增最大数量按钮；移除装备卡片收藏按钮；热更新显示最新插件和词库版本号并支持同时更新；修复传奇填入通过官方 setItem 写入名称与底材；词条过滤新增基底词缀与赋予技能支持。",
+  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/download/v1.3.11/poe2-nexus-trade.zip",
   "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
   "files": {
     "poe2-site-cn.json": {

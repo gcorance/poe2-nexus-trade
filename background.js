@@ -21,6 +21,7 @@ const DEFAULT_SETTINGS = {
   updateConfig: {
     autoCheck: true,
     autoSelfUpdate: false,
+    updateBoth: false,
     intervalHours: 6,
     sourceType: 'github',
     githubRepo: DEFAULT_REPO,
@@ -332,11 +333,19 @@ async function checkRemoteUpdatesBackground(allowAutoApply = false) {
   try {
     const { source, data: remote } = await fetchRemoteManifestSmart(cfg);
     const localExtVer = chrome.runtime.getManifest().version;
-    const { nexusDataVersion = '2026.12.15.6' } = await chrome.storage.local.get(['nexusDataVersion']);
+    let { nexusDataVersion: localDataVer } = await chrome.storage.local.get(['nexusDataVersion']);
+    if (!localDataVer) {
+      try {
+        const manifestResp = await fetch(chrome.runtime.getURL('data/manifest-data.json'), { cache: 'no-store' });
+        if (manifestResp.ok) localDataVer = String((await manifestResp.json()).dataVersion || '');
+      } catch (_) {}
+    }
+    if (!localDataVer) localDataVer = '2026.12.16.4';
 
     const remoteExtVer = remote.extensionVersion || localExtVer;
-    const remoteDataVer = remote.dataVersion || nexusDataVersion;
+    const remoteDataVer = remote.dataVersion || localDataVer;
     const hasExtUpdate = compareSemver(remoteExtVer, localExtVer) > 0;
+    const hasDataUpdate = Boolean(remote.dataVersion && compareSemver(remote.dataVersion, localDataVer) > 0);
 
     const status = {
       checkedAt: Date.now(),
@@ -345,8 +354,8 @@ async function checkRemoteUpdatesBackground(allowAutoApply = false) {
       localExtVersion: localExtVer,
       hasExtUpdate,
       remoteDataVersion: remoteDataVer,
-      localDataVersion: nexusDataVersion,
-      hasDataUpdate: Boolean(remote.dataVersion && remote.dataVersion !== nexusDataVersion),
+      localDataVersion: localDataVer,
+      hasDataUpdate,
       downloadUrl: remote.downloadUrl || '',
       changelog: remote.changelog || '',
       dataBaseUrl: remote.dataBaseUrl || '',

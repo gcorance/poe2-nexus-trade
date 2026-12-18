@@ -320,6 +320,8 @@
       this.liveUniqueSynced = false;
       this.liveCategoryIds = new Set();
       this.liveCategories = [];
+      this.skillStats = [];
+      this._baseImplicitCache = new Map();
     }
 
     async init(settings = {}) {
@@ -328,6 +330,7 @@
 
       const t0 = performance.now();
       // Auto-clear stale IndexedDB hot-patches whenever the extension bundle version changes
+      let clearedStalePatches = false;
       try {
         const extVer = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest)
           ? chrome.runtime.getManifest().version
@@ -335,8 +338,16 @@
         if (extVer) {
           const cachedVer = await idbGet('meta:extVersion');
           if (cachedVer !== extVer) {
-            await idbClear();
-            await idbSet('meta:extVersion', extVer);
+            const preserveFor = await idbGet('meta:preserveForExtVersion');
+            if (preserveFor === extVer) {
+              // A combined update prepared fresh data patches for this exact extension version.
+              await idbSet('meta:extVersion', extVer);
+            } else {
+              await idbClear();
+              await idbSet('meta:extVersion', extVer);
+              clearedStalePatches = true;
+              try { await chrome.storage.local.remove(['nexusDataVersion']); } catch (_) {}
+            }
           }
         }
       } catch (_) {}
@@ -366,7 +377,16 @@
       this.tiersData = tiersData.ids || {};
       this.s2tMap = s2t.map || s2t.m || s2t || {};
       this.siteCnRaw = siteCn.m || siteCn || {};
-      this.dataVersion = manifest.dataVersion || '2026.12.15.2';
+      const bundledDataVersion = manifest.dataVersion || '2026.12.15.2';
+      let activePatchVersion = '';
+      if (!clearedStalePatches) {
+        try { activePatchVersion = String((await idbGet('meta:dataVersion')) || ''); } catch (_) {}
+      }
+      this.dataVersion = activePatchVersion || bundledDataVersion;
+      try {
+        if (activePatchVersion) await chrome.storage.local.set({ nexusDataVersion: activePatchVersion });
+        else await chrome.storage.local.remove(['nexusDataVersion']);
+      } catch (_) {}
 
       this._buildIndices();
       this._initUniquesIndex();
@@ -428,6 +448,8 @@
       this.statObjByBare.clear();
       this.statObjById.clear();
       this.allStatsIndex = [];
+      this.skillStats = [];
+      this._baseImplicitCache.clear();
 
       // Case-insensitive site UI map (1315+ official POE2 terms)
       for (const [k, v] of Object.entries(this.siteCnRaw || {})) {
@@ -512,16 +534,23 @@
 
         if (!seen.has(id)) {
           seen.add(id);
+          let sourceAlias = '';
+          if (id.startsWith('implicit.')) {
+            sourceAlias = '|基底|基底词缀|基底詞綴|固有|implicit';
+          } else if (id.startsWith('skill.')) {
+            sourceAlias = '|赋予技能|授予技能|获得技能|技能词缀|技能詞綴|基底技能|grants skill|grant skill|skill';
+          }
           const obj = {
             id,
             bareId,
             en,
             cn,
             tw: tw || cn,
-            searchKey: `${cn}|${tw || cn}|${en}|${id}`.toLowerCase()
+            searchKey: `${cn}|${tw || cn}|${en}|${id}${sourceAlias}`.toLowerCase()
           };
           this.allStatsIndex.push(obj);
           this.statObjById.set(id, obj);
+          if (id.startsWith('skill.')) this.skillStats.push(obj);
           const prevBare = this.statObjByBare.get(bareId);
           if (!prevBare || statPrefixRank(id) < statPrefixRank(prevBare.id)) {
             this.statObjByBare.set(bareId, obj);
@@ -871,6 +900,47 @@
       return out;
     }
 
+    /**
+     * Base/implicit modifiers available to a category, including granted-skill
+     * implicits that the compact base bank cannot express as an offline stat id.
+     */
+    getBaseImplicitStats(catId) {
+      const raw = String(catId || '').trim().toLowerCase();
+      if (!raw) return [];
+      if (this._baseImplicitCache.has(raw)) return this._baseImplicitCache.get(raw);
+      const ids = new Set();
+      let includeGrantedSkills = false;
+      for (const cid of this._expandCategoryIds(raw)) {
+        const bases = this.baseBank?.[cid];
+        if (Array.isArray(bases)) {
+          for (const base of bases) {
+            const imps = Array.isArray(base?.imp) ? base.imp : [];
+            for (const imp of imps) {
+              if (!imp) continue;
+              if (imp.id && this.statObjById.has(imp.id)) ids.add(imp.id);
+              if (!imp.id && /(?:获得|賦予|赋予|授予).*技能|grants?\s+skill/i.test(String(imp.n || ''))) {
+                includeGrantedSkills = true;
+              }
+            }
+          }
+        }
+        // Amulet bases (e.g. Portent / Lament families) can roll granted-skill
+        // implicits; the compact base bank only lists their affix-slot limits.
+        if (cid === 'accessory.amulet') includeGrantedSkills = true;
+      }
+      if (includeGrantedSkills) {
+        for (const obj of this.skillStats) ids.add(obj.id);
+      }
+      const out = Array.from(ids).map((id) => this.statObjById.get(id)).filter(Boolean);
+      this._baseImplicitCache.set(raw, out);
+      return out;
+    }
+
+    getCategoryAffixCount(catId) {
+      if (!catId) return 0;
+      return this._getBarePoolForCategory(catId).length + this.getBaseImplicitStats(catId).length;
+    }
+
     getCategoryLabel(catId) {
       if (!catId) return this._localizeText('全部装备 (未限定部位)', 'All Equipment');
       const isTw = this.lang === 'zh-TW';
@@ -917,8 +987,8 @@
             return !it.liveOnly;
           })
           .map((it) => {
-            const cnt = this._getBarePoolForCategory(it.effId).length;
-            return {
+              const cnt = this.getCategoryAffixCount(it.effId);
+              return {
               id: it.effId,
               label: isEn ? it.en : (isTw ? it.tw : it.cn),
               en: it.en,
@@ -953,6 +1023,15 @@
             count: seen.size
           });
         }
+      }
+      const baseCount = this.getBaseImplicitStats(catId).length;
+      if (baseCount > 0) {
+        out.push({
+          id: 'base',
+          src: 'implicit',
+          label: isEn ? 'Base / Granted Skill' : (isTw ? '基底詞綴 / 賦予技能' : '基底词缀 / 赋予技能'),
+          count: baseCount
+        });
       }
       return out;
     }
@@ -1044,9 +1123,12 @@
         if (!isSanctumCat && (obj.id.startsWith('sanctum.') || obj.id.startsWith('pseudo.'))) return false;
         return true;
       };
+      const baseObjects = category && !isSanctumCat ? this.getBaseImplicitStats(category) : [];
 
       let candidates = null;
-      if (category && section) {
+      if (category && section === 'base') {
+        candidates = baseObjects.slice();
+      } else if (category && section) {
         const ids = this._expandCategoryIds(category);
         const sectMeta = (this.poolsData.sect || []).find((s) => s.id === section);
         const prefSrc = sectMeta?.src || 'explicit';
@@ -1068,12 +1150,19 @@
         }
       } else if (category) {
         const bareList = this._getBarePoolForCategory(category);
-        if (bareList.length > 0) {
+        if (bareList.length > 0 || baseObjects.length > 0) {
           candidates = [];
           const seen = new Set();
           for (let i = 0; i < bareList.length; i++) {
             const bare = bareList[i];
             const obj = this.statObjById.get(`explicit.${bare}`) || this.statObjByBare.get(bare);
+            if (allowStatObj(obj) && !seen.has(obj.id)) {
+              seen.add(obj.id);
+              candidates.push(obj);
+            }
+          }
+          for (let i = 0; i < baseObjects.length; i++) {
+            const obj = baseObjects[i];
             if (allowStatObj(obj) && !seen.has(obj.id)) {
               seen.add(obj.id);
               candidates.push(obj);
@@ -1120,6 +1209,7 @@
           id: item.id,
           label: isEn ? item.en : (isTw ? (this.statTwById.get(item.id) || this.toTraditional(item.cn)) : item.cn),
           en: item.en,
+          source: item.id.startsWith('skill.') ? 'skill' : (item.id.startsWith('implicit.') ? 'implicit' : ''),
           side: tierRec?.sd || '',
           tiers,
           tierMax: tiers[0]?.label || null,
@@ -1131,6 +1221,17 @@
     }
 
     async saveHotPatch(filename, jsonObj) { return idbSet(`patch:${filename}`, jsonObj); }
+    async markHotDataVersion(version) {
+      if (!version) return false;
+      const v = String(version);
+      const ok = await idbSet('meta:dataVersion', v);
+      if (ok) this.dataVersion = v;
+      return ok;
+    }
+    async preservePatchesForExtension(version) {
+      if (!version) return false;
+      return idbSet('meta:preserveForExtVersion', String(version));
+    }
     async clearHotPatches() { return idbClear(); }
 
     // ---------- Unique Items Library (Offline Curated + Live /api/trade2/data/items) ----------

@@ -17,6 +17,7 @@
         uniqueAutoSearch: false,
         updateConfig: {
           autoCheck: true,
+          updateBoth: false,
           intervalHours: 6,
           sourceType: 'github',
           githubRepo: 'gcorance/poe2-nexus-trade',
