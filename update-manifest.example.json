@@ -1,8 +1,8 @@
 {
-  "extensionVersion": "1.3.11",
-  "dataVersion": "2026.12.16.4",
-  "changelog": "v1.3.11: 计算数量默认100并取消固定100上限，新增最大数量按钮；移除装备卡片收藏按钮；热更新显示最新插件和词库版本号并支持同时更新；修复传奇填入通过官方 setItem 写入名称与底材；词条过滤新增基底词缀与赋予技能支持。",
-  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/download/v1.3.11/poe2-nexus-trade.zip",
+  "extensionVersion": "1.3.12",
+  "dataVersion": "2026.12.18.1",
+  "changelog": "v1.3.12: 物品词条按钮改为专用精简弹层，支持全部/前缀/后缀/基底/赋予技能过滤；词条页和原生联动浮窗新增前缀/后缀过滤；按具体基底数据库校正赋予技能，仅显示该基底实际拥有的词条。",
+  "downloadUrl": "https://github.com/gcorance/poe2-nexus-trade/releases/download/v1.3.12/poe2-nexus-trade.zip",
   "dataBaseUrl": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data",
   "files": {
     "poe2-site-cn.json": {
@@ -25,6 +25,9 @@
     },
     "poe2-classes.json": {
       "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-classes.json"
+    },
+    "poe2-base-bank.json": {
+      "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-base-bank.json"
     },
     "poe2-pools.json": {
       "url": "https://raw.githubusercontent.com/gcorance/poe2-nexus-trade/main/data/poe2-pools.json"

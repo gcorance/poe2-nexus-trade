@@ -1,7 +1,7 @@
 {
-  "dataVersion": "2026.12.16.4",
-  "builtAt": "2026-12-15T19:34:00Z",
-  "source": "https://poe2db.tw/",
+  "dataVersion": "2026.12.18.1",
+  "builtAt": "2026-12-18T02:13:21Z",
+  "source": "https://poe2db.tw/ + RePoE PoE2 base data",
   "files": {
     "poe2-names.json": {
       "size": 109000,
@@ -24,8 +24,8 @@
       "sha256": "6698673bad693a0ccd6efc0b2322f94179ccf1de67ded4d9af8dfb8a95b11cd7"
     },
     "poe2-base-bank.json": {
-      "size": 121309,
-      "sha256": "02739dc0f95b4515"
+      "size": 208854,
+      "sha256": "6559c70d4d014233"
     },
     "poe2tiers.json": {
       "size": 27655,

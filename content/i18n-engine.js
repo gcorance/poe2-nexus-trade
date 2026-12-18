@@ -296,6 +296,7 @@
       this.classesData = {};
       this.poolsData = { sect: [], pool: {} };
       this.baseBank = {};
+      this.baseCategories = {};
       this.tiersData = {};
       this.s2tMap = {};
 
@@ -374,6 +375,7 @@
       this.classesData = classesData.classes || {};
       this.poolsData = poolsData || { sect: [], pool: {} };
       this.baseBank = baseBank.cats || {};
+      this.baseCategories = baseBank.baseCategories || {};
       this.tiersData = tiersData.ids || {};
       this.s2tMap = s2t.map || s2t.m || s2t || {};
       this.siteCnRaw = siteCn.m || siteCn || {};
@@ -900,45 +902,57 @@
       return out;
     }
 
+    getCategoryForBase(baseEn) {
+      const key = String(baseEn || '').trim().toLowerCase();
+      if (!key) return '';
+      const mapped = this.baseCategories?.[key];
+      if (mapped) return mapped;
+      for (const [cid, bases] of Object.entries(this.baseBank || {})) {
+        if (!Array.isArray(bases)) continue;
+        if (bases.some((base) => String(base?.en || '').toLowerCase() === key)) return cid;
+      }
+      return '';
+    }
+
     /**
-     * Base/implicit modifiers available to a category, including granted-skill
-     * implicits that the compact base bank cannot express as an offline stat id.
+     * Base/implicit modifiers available to a category or one exact base type.
+     * Granted skills come from base-bank `skills`, which is built from
+     * base_items.skills_granted + skill_gems rather than every skill stat.
      */
-    getBaseImplicitStats(catId) {
+    getBaseImplicitStats(catId, baseEn = '') {
       const raw = String(catId || '').trim().toLowerCase();
       if (!raw) return [];
-      if (this._baseImplicitCache.has(raw)) return this._baseImplicitCache.get(raw);
+      const wantedBase = String(baseEn || '').trim().toLowerCase();
+      const cacheKey = `${raw}|${wantedBase}`;
+      if (this._baseImplicitCache.has(cacheKey)) return this._baseImplicitCache.get(cacheKey);
       const ids = new Set();
-      let includeGrantedSkills = false;
+      let foundBase = false;
       for (const cid of this._expandCategoryIds(raw)) {
         const bases = this.baseBank?.[cid];
         if (Array.isArray(bases)) {
           for (const base of bases) {
+            if (wantedBase && String(base?.en || '').trim().toLowerCase() !== wantedBase) continue;
+            foundBase = true;
             const imps = Array.isArray(base?.imp) ? base.imp : [];
             for (const imp of imps) {
               if (!imp) continue;
               if (imp.id && this.statObjById.has(imp.id)) ids.add(imp.id);
-              if (!imp.id && /(?:获得|賦予|赋予|授予).*技能|grants?\s+skill/i.test(String(imp.n || ''))) {
-                includeGrantedSkills = true;
-              }
+            }
+            const grantedSkills = Array.isArray(base?.skills) ? base.skills : [];
+            for (const sid of grantedSkills) {
+              if (this.statObjById.has(sid)) ids.add(sid);
             }
           }
         }
-        // Amulet bases (e.g. Portent / Lament families) can roll granted-skill
-        // implicits; the compact base bank only lists their affix-slot limits.
-        if (cid === 'accessory.amulet') includeGrantedSkills = true;
-      }
-      if (includeGrantedSkills) {
-        for (const obj of this.skillStats) ids.add(obj.id);
       }
       const out = Array.from(ids).map((id) => this.statObjById.get(id)).filter(Boolean);
-      this._baseImplicitCache.set(raw, out);
+      this._baseImplicitCache.set(cacheKey, foundBase ? out : []);
       return out;
     }
 
-    getCategoryAffixCount(catId) {
+    getCategoryAffixCount(catId, baseEn = '') {
       if (!catId) return 0;
-      return this._getBarePoolForCategory(catId).length + this.getBaseImplicitStats(catId).length;
+      return this._getBarePoolForCategory(catId).length + this.getBaseImplicitStats(catId, baseEn).length;
     }
 
     getCategoryLabel(catId) {
@@ -999,7 +1013,7 @@
       })).filter((g) => g.items.length > 0);
     }
 
-    getSectionsForCategory(catId) {
+    getSectionsForCategory(catId, baseEn = '') {
       if (!catId) return [];
       const ids = this._expandCategoryIds(catId);
       const isTw = this.lang === 'zh-TW';
@@ -1024,7 +1038,7 @@
           });
         }
       }
-      const baseCount = this.getBaseImplicitStats(catId).length;
+      const baseCount = this.getBaseImplicitStats(catId, baseEn).length;
       if (baseCount > 0) {
         out.push({
           id: 'base',
@@ -1112,7 +1126,7 @@
       };
     }
 
-    searchAffixes({ category = '', section = '', query = '', limit = 60 } = {}) {
+    searchAffixes({ category = '', section = '', query = '', limit = 60, sideFilter = '', baseEn = '', includeBase = false } = {}) {
       const tokens = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
       const isTw = this.lang === 'zh-TW';
       const isEn = this.lang === 'en';
@@ -1123,7 +1137,7 @@
         if (!isSanctumCat && (obj.id.startsWith('sanctum.') || obj.id.startsWith('pseudo.'))) return false;
         return true;
       };
-      const baseObjects = category && !isSanctumCat ? this.getBaseImplicitStats(category) : [];
+      const baseObjects = category && !isSanctumCat ? this.getBaseImplicitStats(category, baseEn) : [];
 
       let candidates = null;
       if (category && section === 'base') {
@@ -1142,6 +1156,15 @@
             const obj = this.statObjById.get(`${prefSrc}.${bare}`)
               || this.statObjById.get(`explicit.${bare}`)
               || this.statObjByBare.get(bare);
+            if (allowStatObj(obj) && !seen.has(obj.id)) {
+              seen.add(obj.id);
+              candidates.push(obj);
+            }
+          }
+        }
+        if (includeBase && !isSanctumCat) {
+          for (let i = 0; i < baseObjects.length; i++) {
+            const obj = baseObjects[i];
             if (allowStatObj(obj) && !seen.has(obj.id)) {
               seen.add(obj.id);
               candidates.push(obj);
@@ -1186,6 +1209,8 @@
           if (!matched) continue;
         }
         const tierRec = this.tiersData[item.id] || null;
+        const itemSide = tierRec?.sd || '';
+        if (sideFilter && sideFilter !== 'all' && itemSide !== sideFilter) continue;
         let rawTiers = null;
         if (tierRec && tierRec.lt && category) {
           if (Array.isArray(tierRec.lt[category])) {
@@ -1210,7 +1235,7 @@
           label: isEn ? item.en : (isTw ? (this.statTwById.get(item.id) || this.toTraditional(item.cn)) : item.cn),
           en: item.en,
           source: item.id.startsWith('skill.') ? 'skill' : (item.id.startsWith('implicit.') ? 'implicit' : ''),
-          side: tierRec?.sd || '',
+          side: itemSide,
           tiers,
           tierMax: tiers[0]?.label || null,
           tiersCount: tiers.length

@@ -519,6 +519,7 @@ def write_manifests(out_dir: str, repo: str, branch: str, ext_ver: str):
         "poe2-stat-cn.json",
         "poe2-tw.json",
         "poe2-classes.json",
+        "poe2-base-bank.json",
         "poe2-pools.json",
         "poe2tiers.json",
         "poe2-site-cn.json",

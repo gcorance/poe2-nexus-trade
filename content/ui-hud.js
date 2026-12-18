@@ -501,6 +501,11 @@
       font-weight: 700;
       color: #fbbf24;
     }
+    .item-affix-card { width: min(680px, calc(100vw - 28px)); max-height: 86vh; gap: 9px; }
+    .item-affix-card .item-affix-scroll { overflow-y: auto; min-height: 0; max-height: 58vh; padding-right: 3px; }
+    .item-affix-card .affix-card { margin-bottom: 5px; }
+    .item-affix-tools { display: flex; flex-direction: column; gap: 6px; }
+    .item-affix-context { line-height: 1.5; }
     .nx-policy-box {
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid rgba(148, 163, 184, 0.2);
@@ -762,6 +767,7 @@
       this.inlinePopMode = 'stat'; // 'stat' | 'cat'
       this.inlinePopQuery = '';
       this.inlinePopSection = '';
+      this.inlinePopSide = '';
       this.inlinePopAnchor = null;
       this.inlinePopGroupIdx = null;
       this.inlinePopGroupLabel = '';
@@ -771,10 +777,12 @@
       this.selectedBaseEn = '';
       this.eqGridCollapsed = false;
       this.affixQuery = '';
+      this.affixSide = '';
       this.uniqueQuery = '';
       this.uniqueCat = 'all';
       this.pickedStatIds = new Set();
-      this.extractedItemMods = null;
+      this.itemAffixPicker = null;
+      this.itemAffixModal = null;
       this.selectedUnique = null;
       this.uniquePickedStats = new Set();
       this.specialJewelOrMode = false;
@@ -810,6 +818,10 @@
       const wrapper = document.createElement('div');
       wrapper.innerHTML = this._renderShellHtml(settings);
       this.shadow.appendChild(wrapper);
+      this.itemAffixModal = document.createElement('div');
+      this.itemAffixModal.className = 'nx-modal-overlay';
+      this.itemAffixModal.id = 'nx-item-affix-modal';
+      this.shadow.appendChild(this.itemAffixModal);
       document.documentElement.appendChild(this.host);
 
       this._bindShellEvents();
@@ -875,6 +887,7 @@
         this.inlinePopGroupLabel = hit.groupLabel || '';
         this.inlinePopQuery = '';
         this.inlinePopSection = '';
+        this.inlinePopSide = '';
         this._openInlinePop(hit.anchor);
       };
 
@@ -951,7 +964,7 @@
       const i18n = window.NexusI18nEngine;
       const isCat = this.inlinePopMode === 'cat';
       const activeCatLabel = i18n.getCategoryLabel(this.selectedCategory);
-      const sections = isCat ? [] : i18n.getSectionsForCategory(this.selectedCategory);
+      const sections = isCat ? [] : i18n.getSectionsForCategory(this.selectedCategory, this.selectedBaseEn);
 
       const sectHtml = !isCat && sections.length ? `
         <div class="sect-bar" id="nx-ipop-sects">
@@ -961,6 +974,14 @@
               ${escHtml(s.label)} <span style="opacity:.7">(${s.count})</span>
             </button>
           `).join('')}
+        </div>
+      ` : '';
+      const sideHtml = !isCat ? `
+        <div class="row-flex" id="nx-ipop-sides" style="margin-top:6px;flex-wrap:wrap;" title="与关键词、装备分类和分区一起过滤">
+          <span class="muted">词缀位置</span>
+          <button class="sect-pill ${this.inlinePopSide === '' ? 'active' : ''}" data-iside="">全部</button>
+          <button class="sect-pill ${this.inlinePopSide === 'p' ? 'active' : ''}" data-iside="p">前缀</button>
+          <button class="sect-pill ${this.inlinePopSide === 's' ? 'active' : ''}" data-iside="s">后缀</button>
         </div>
       ` : '';
 
@@ -980,6 +1001,7 @@
         <div class="ipop-top">
           <input class="input" id="nx-ipop-q" type="text" autocomplete="off" spellcheck="false" value="${escHtml(this.inlinePopQuery)}" placeholder="${isCat ? '搜索道具分类，如：单手近战 / 胸甲 / 法杖 / 戒指 / 珠宝...' : '搜索当前装备词条 (中/繁/英)，左键点 T阶填最小，右键填精确区间...'}" />
           ${sectHtml}
+          ${sideHtml}
         </div>
         <div class="ipop-body" id="nx-ipop-body"></div>
       `;
@@ -1012,6 +1034,13 @@
         if (!pill) return;
         this.inlinePopSection = pill.getAttribute('data-isect');
         pop.querySelectorAll('#nx-ipop-sects .sect-pill').forEach((p) => p.classList.toggle('active', p === pill));
+        this._renderInlinePopBody();
+      });
+      pop.querySelector('#nx-ipop-sides')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-iside]');
+        if (!btn) return;
+        this.inlinePopSide = btn.getAttribute('data-iside') || '';
+        pop.querySelectorAll('#nx-ipop-sides button').forEach((b) => b.classList.toggle('active', b === btn));
         this._renderInlinePopBody();
       });
     }
@@ -1063,6 +1092,8 @@
         category: this.selectedCategory,
         section: this.inlinePopSection,
         query: this.inlinePopQuery,
+        baseEn: this.selectedBaseEn,
+        sideFilter: this.inlinePopSection === 'base' ? '' : this.inlinePopSide,
         limit: 80
       });
       bodyEl.innerHTML = this._renderAffixCardsHtml(affixes, { inlineMode: true });
@@ -1375,19 +1406,115 @@
 
     openItemAffixPicker(entry) {
       if (!entry || !entry.item) return;
+      const i18n = window.NexusI18nEngine;
       const item = entry.item;
-      const allMods = [
-        ...(item.implicitMods || []).map((t) => ({ group: '基底', text: t })),
-        ...(item.explicitMods || []).map((t) => ({ group: '外延', text: t })),
-        ...(item.fracturedMods || []).map((t) => ({ group: '分裂', text: t })),
-        ...(item.enchantMods || []).map((t) => ({ group: '附魔', text: t })),
-        ...(item.desecratedMods || []).map((t) => ({ group: '渎灵', text: t }))
-      ];
-      this.extractedItemMods = {
+      const baseEn = String(item.baseType || item.typeLine || '').trim();
+      const category = i18n.getCategoryForBase(baseEn) || i18n.resolveCategoryByText(baseEn) || '';
+      const currentIds = new Set();
+      const hashes = item.extended?.hashes;
+      if (hashes && typeof hashes === 'object') {
+        for (const entries of Object.values(hashes)) {
+          if (!Array.isArray(entries)) continue;
+          for (const pair of entries) {
+            if (Array.isArray(pair) && pair[0]) currentIds.add(String(pair[0]));
+          }
+        }
+      }
+      for (const key of ['implicitMods', 'explicitMods', 'fracturedMods', 'enchantMods', 'desecratedMods']) {
+        for (const text of item[key] || []) {
+          const match = i18n.matchRolledMod(text);
+          if (match.statId) currentIds.add(match.statId);
+        }
+      }
+      this.itemAffixPicker = {
+        entryId: entry.id,
         name: [item.name, item.typeLine].filter(Boolean).join(' '),
-        mods: allMods.map((m) => ({ group: m.group, ...window.NexusI18nEngine.matchRolledMod(m.text) }))
+        baseEn,
+        category,
+        rarity: String(item.rarity || ''),
+        side: 'all',
+        query: '',
+        currentIds
       };
-      this.openDrawer('affix');
+      this._renderItemAffixModal();
+    }
+
+    _closeItemAffixModal() {
+      this.itemAffixModal?.classList.remove('open');
+      this.itemAffixPicker = null;
+    }
+
+    _renderItemAffixModal() {
+      const modal = this.itemAffixModal;
+      const picker = this.itemAffixPicker;
+      if (!modal || !picker) return;
+      const i18n = window.NexusI18nEngine;
+      const side = picker.side || 'all';
+      let affixes = [];
+      if (picker.category) {
+        if (side === 'base') {
+          affixes = i18n.searchAffixes({
+            category: picker.category, section: 'base', baseEn: picker.baseEn,
+            query: picker.query, limit: 300
+          });
+        } else {
+          affixes = i18n.searchAffixes({
+            category: picker.category, section: 'normal', baseEn: picker.baseEn,
+            query: picker.query, limit: 300, includeBase: true,
+            sideFilter: side === 'p' || side === 's' ? side : ''
+          });
+        }
+      }
+      const categoryLabel = picker.category ? i18n.getCategoryLabel(picker.category) : '未识别';
+      const sideButtons = [
+        ['all', '全部'],
+        ['p', '前缀'],
+        ['s', '后缀'],
+        ['base', '基底 / 赋予技能']
+      ].map(([id, label]) => `<button class="sort-chip ${side === id ? 'active' : ''}" data-item-affix-side="${id}">${label}</button>`).join('');
+      const emptyText = !picker.category
+        ? '无法根据词库识别该物品的基底分类；请打开控制台「词条」页手动选择装备类别。'
+        : '当前筛选下没有匹配的词条，请切换侧别或减少关键词。';
+      const contents = affixes.length
+        ? this._renderAffixCardsHtml(affixes, { currentIds: picker.currentIds })
+        : `<div class="muted" style="padding:12px 4px;text-align:center;">${emptyText}</div>`;
+
+      modal.innerHTML = `
+        <div class="nx-modal-card item-affix-card" id="nx-item-affix-card">
+          <div class="nx-modal-title">
+            <span>⚡ 该装备可用词条</span>
+            <button class="btn sm" id="nx-item-affix-close">关闭</button>
+          </div>
+          <div class="muted item-affix-context">
+            <strong style="color:#f1f5f9;">${escHtml(picker.name || '未命名物品')}</strong><br/>
+            基底：${escHtml(picker.baseEn || '未知')} · 分类：${escHtml(categoryLabel)}${picker.rarity ? ` · 稀有度：${escHtml(picker.rarity)}` : ''}<br/>
+            按该基底与装备分类列出可用词条；切换前缀／后缀即可筛选，标记「当前」的是该物品已有词条。
+          </div>
+          <div class="item-affix-tools">
+            <input class="input" id="nx-item-affix-q" type="text" autocomplete="off" spellcheck="false" value="${escHtml(picker.query)}" placeholder="搜索可用词条，如：抗性 / 生命 / 赋予技能..." />
+            <div class="row-flex" id="nx-item-affix-side-bar">${sideButtons}</div>
+            <div class="muted" id="nx-item-affix-count">显示 ${affixes.length} 条 · 点击 +添加 写入当前市集筛选</div>
+          </div>
+          <div class="item-affix-scroll" id="nx-item-affix-list">${contents}</div>
+        </div>
+      `;
+      modal.classList.add('open');
+      modal.onclick = (e) => { if (e.target === modal) this._closeItemAffixModal(); };
+      modal.querySelector('#nx-item-affix-close')?.addEventListener('click', () => this._closeItemAffixModal());
+      modal.querySelector('#nx-item-affix-q')?.addEventListener('input', (e) => {
+        picker.query = e.target.value;
+        const pos = e.target.selectionStart;
+        this._renderItemAffixModal();
+        const next = modal.querySelector('#nx-item-affix-q');
+        if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+      });
+      modal.querySelectorAll('button[data-item-affix-side]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          picker.side = btn.getAttribute('data-item-affix-side') || 'all';
+          this._renderItemAffixModal();
+        });
+      });
+      this._bindAffixContainerEvents(modal.querySelector('#nx-item-affix-list'));
     }
 
     renderTab() {
@@ -1404,7 +1531,7 @@
     _renderAffixTab(body) {
       const i18n = window.NexusI18nEngine;
       const eqGroups = i18n.getEquipmentGroups();
-      const sections = i18n.getSectionsForCategory(this.selectedCategory);
+      const sections = i18n.getSectionsForCategory(this.selectedCategory, this.selectedBaseEn);
       const bases = i18n.getBasesForCategory(this.selectedCategory);
 
       let activeEqLabel = '全部装备 (未限定部位)';
@@ -1521,33 +1648,6 @@
         `;
       }
 
-      let extractedHtml = '';
-      if (this.extractedItemMods) {
-        const rows = this.extractedItemMods.mods.map((m, idx) => `
-          <div class="list-item">
-            <div class="item-main">
-              <div class="item-title"><span class="tag cyan">${m.group}</span> ${escHtml(m.localized)}</div>
-              <div class="item-sub">${escHtml(m.en)}</div>
-            </div>
-            <input class="input min-input" type="number" autocomplete="off" data-ext-min="${idx}" value="${m.value !== '' ? Math.floor(m.value * 0.85) : ''}" placeholder="Min">
-            <button class="btn sm primary" data-ext-add="${idx}" ${m.statId ? '' : 'disabled'}>+添加</button>
-          </div>
-        `).join('');
-        extractedHtml = `
-          <div class="section-card">
-            <div class="section-title">
-              <span>⚡ 已提取物品词条: ${escHtml(this.extractedItemMods.name)}</span>
-              <button class="btn sm danger" id="nx-clear-ext">清除</button>
-            </div>
-            ${rows}
-            <div class="row-flex" style="margin-top:8px;">
-              <button class="btn primary" id="nx-add-all-ext" style="flex:1;">一键全部填入搜索</button>
-              <button class="btn gold" id="nx-run-search">立即搜索</button>
-            </div>
-          </div>
-        `;
-      }
-
       const eqGridHtml = eqGroups.map((g) => `
         <div class="eq-group-lbl">${escHtml(g.label)}</div>
         <div class="eq-grid">
@@ -1576,10 +1676,17 @@
           `).join('')}
         </div>
       ` : '';
+      const affixSideHtml = this.selectedSection !== 'base' ? `
+        <div class="row-flex" id="nx-affix-side-bar" style="margin-top:6px;flex-wrap:wrap;" title="与关键词、部位和分区一起过滤">
+          <span class="muted">词缀位置</span>
+          <button class="sect-pill ${this.affixSide === '' ? 'active' : ''}" data-affix-side="">全部</button>
+          <button class="sect-pill ${this.affixSide === 'p' ? 'active' : ''}" data-affix-side="p">前缀</button>
+          <button class="sect-pill ${this.affixSide === 's' ? 'active' : ''}" data-affix-side="s">后缀</button>
+        </div>
+      ` : '';
 
       body.innerHTML = `
         ${uniqueModsHtml}
-        ${extractedHtml}
         <div class="section-card">
           <div class="section-title">
             <span>① 选择装备部位：<strong style="color:#fff">${escHtml(activeEqLabel)}</strong></span>
@@ -1603,6 +1710,7 @@
             </div>
           </div>
           <input class="input" id="nx-affix-q" autocomplete="off" spellcheck="false" value="${escHtml(this.affixQuery)}" placeholder="搜索当前装备词条（含基底 / 赋予技能），如: 火焰抗性 / 赋予技能 / 精魂..." />
+          ${affixSideHtml}
           ${sectHtml}
         </div>
         <div id="nx-affix-list"></div>
@@ -1619,6 +1727,7 @@
         this.selectedCategory = '';
         this.selectedSection = '';
         this.selectedBaseEn = '';
+        this.affixSide = '';
         this.eqGridCollapsed = false;
         window.NexusMain.sendBridge('SET_CATEGORY', { category: '' });
         window.NexusMain.sendBridge('SET_BASE_TYPE', { baseEn: '' });
@@ -1642,15 +1751,31 @@
 
       body.querySelector('#nx-base-sel')?.addEventListener('change', (e) => {
         this.selectedBaseEn = e.target.value;
+        const nextSections = i18n.getSectionsForCategory(this.selectedCategory, this.selectedBaseEn);
+        if (this.selectedSection && !nextSections.some((s) => s.id === this.selectedSection)) {
+          this.selectedSection = nextSections.some((s) => s.id === 'normal') ? 'normal' : '';
+        }
         window.NexusMain.sendBridge('SET_BASE_TYPE', { baseEn: this.selectedBaseEn });
         this.showToast(this.selectedBaseEn ? `已限定底材: ${this.selectedBaseEn}` : '已取消底材限定');
+        this.renderTab();
       });
 
       body.querySelector('#nx-sect-bar')?.addEventListener('click', (e) => {
         const pill = e.target.closest('button[data-sect]');
         if (!pill) return;
         this.selectedSection = pill.getAttribute('data-sect');
+        if (this.selectedSection === 'base') this.affixSide = '';
         body.querySelectorAll('#nx-sect-bar .sect-pill').forEach((p) => p.classList.toggle('active', p === pill));
+        const sideBar = body.querySelector('#nx-affix-side-bar');
+        if (sideBar) sideBar.style.display = this.selectedSection === 'base' ? 'none' : '';
+        this._renderAffixListOnly(body);
+      });
+
+      body.querySelector('#nx-affix-side-bar')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-affix-side]');
+        if (!btn) return;
+        this.affixSide = btn.getAttribute('data-affix-side') || '';
+        body.querySelectorAll('#nx-affix-side-bar button').forEach((b) => b.classList.toggle('active', b === btn));
         this._renderAffixListOnly(body);
       });
 
@@ -1835,36 +1960,6 @@
         });
       }
 
-      body.querySelector('#nx-clear-ext')?.addEventListener('click', () => { this.extractedItemMods = null; this.renderTab(); });
-      body.querySelector('#nx-run-search')?.addEventListener('click', () => window.NexusMain.sendBridge('TRIGGER_SEARCH', {}));
-
-      body.querySelector('#nx-add-all-ext')?.addEventListener('click', () => {
-        const stats = [];
-        this.extractedItemMods.mods.forEach((m, idx) => {
-          if (!m.statId) return;
-          const minVal = body.querySelector(`input[data-ext-min="${idx}"]`)?.value;
-          stats.push({ statId: m.statId, min: minVal, groupType: 'and' });
-          this.pickedStatIds.add(m.statId);
-        });
-        window.NexusMain.sendBridge('ADD_STATS_BATCH', { stats });
-        this.showToast(`已批量填入 ${stats.length} 条词缀`);
-      });
-
-      body.addEventListener('click', (e) => {
-        const extBtn = e.target.closest('button[data-ext-add]');
-        if (extBtn) {
-          const idx = Number(extBtn.getAttribute('data-ext-add'));
-          const m = this.extractedItemMods?.mods[idx];
-          if (m?.statId) {
-            const minVal = body.querySelector(`input[data-ext-min="${idx}"]`)?.value;
-            window.NexusMain.sendBridge('ADD_STAT', { statId: m.statId, min: minVal });
-            this.pickedStatIds.add(m.statId);
-            this.showToast(`已添加: ${m.localized}`);
-          }
-          return;
-        }
-
-      });
     }
 
     _renderSpecialJewelPickerList(spjBox, spjCfg) {
@@ -1900,7 +1995,7 @@
       }).join('');
     }
 
-    _renderAffixCardsHtml(affixes, { inlineMode = false } = {}) {
+    _renderAffixCardsHtml(affixes, { inlineMode = false, currentIds = null } = {}) {
       if (!affixes.length) {
         return '<div class="muted" style="padding:10px;text-align:center;">当前装备/分区下未匹配到词条，可切换「全部」分区或更换关键词。</div>';
       }
@@ -1911,6 +2006,7 @@
         const sourceTag = a.source === 'skill'
           ? '<span class="tag gold">赋予技能</span>'
           : (a.source === 'implicit' ? '<span class="tag cyan">基底</span>' : '');
+        const currentTag = currentIds?.has(a.id) ? '<span class="tag gold">当前</span>' : '';
         const fmtTierBtn = (t, extra = false) => {
           const minAttr = t.min !== '' && t.min != null ? String(t.min) : '';
           const maxAttr = t.max !== '' && t.max != null ? String(t.max) : '';
@@ -1936,7 +2032,7 @@
           <div class="affix-card ${this.pickedStatIds.has(a.id) ? 'picked' : ''}" data-affix-card="${escHtml(a.id)}">
             <div class="affix-top">
               <div class="item-main">
-                <div class="item-title">${sideTag} ${sourceTag} ${escHtml(a.label)}</div>
+                <div class="item-title">${sideTag} ${sourceTag} ${currentTag} ${escHtml(a.label)}</div>
                 <div class="item-sub">${escHtml(a.en)}</div>
               </div>
               <input class="input min-input" type="text" autocomplete="off" data-affix-min="${escHtml(a.id)}" placeholder="最小">
@@ -2023,7 +2119,9 @@
         category: this.selectedCategory,
         section: this.selectedSection,
         query: this.affixQuery,
-        limit: 80
+        limit: 80,
+        baseEn: this.selectedBaseEn,
+        sideFilter: this.selectedSection === 'base' ? '' : this.affixSide
       });
       listEl.innerHTML = this._renderAffixCardsHtml(affixes);
       this._bindAffixContainerEvents(listEl);
@@ -2144,6 +2242,7 @@
           if (u.equipCat) {
             this.selectedCategory = u.equipCat;
             this.selectedSection = '';
+            this.selectedBaseEn = u.base || '';
           }
 
           if (doAuto) {
