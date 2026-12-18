@@ -768,6 +768,7 @@
       this.inlinePopQuery = '';
       this.inlinePopSection = '';
       this.inlinePopSide = '';
+      this.inlinePopAttr = '';
       this.inlinePopAnchor = null;
       this.inlinePopGroupIdx = null;
       this.inlinePopGroupLabel = '';
@@ -775,6 +776,7 @@
       this.selectedCategory = '';
       this.selectedSection = '';
       this.selectedBaseEn = '';
+      this.armourAttr = '';
       this.eqGridCollapsed = false;
       this.affixQuery = '';
       this.affixSide = '';
@@ -888,6 +890,11 @@
         this.inlinePopQuery = '';
         this.inlinePopSection = '';
         this.inlinePopSide = '';
+        this.inlinePopAttr = '';
+        if (hit.mode === 'stat' && this.selectedBaseEn) {
+          this.inlinePopAttr = window.NexusI18nEngine.getArmourAttrForBase(this.selectedBaseEn, this.selectedCategory) || '';
+          if (this.inlinePopAttr) this.inlinePopSection = 'normal';
+        }
         this._openInlinePop(hit.anchor);
       };
 
@@ -964,7 +971,8 @@
       const i18n = window.NexusI18nEngine;
       const isCat = this.inlinePopMode === 'cat';
       const activeCatLabel = i18n.getCategoryLabel(this.selectedCategory);
-      const sections = isCat ? [] : i18n.getSectionsForCategory(this.selectedCategory, this.selectedBaseEn);
+      const sections = isCat ? [] : i18n.getSectionsForCategory(this.selectedCategory, this.selectedBaseEn, this.inlinePopAttr);
+      const armourAttrs = !isCat ? i18n.getArmourAttrs(this.selectedCategory) : [];
 
       const sectHtml = !isCat && sections.length ? `
         <div class="sect-bar" id="nx-ipop-sects">
@@ -982,6 +990,15 @@
           <button class="sect-pill ${this.inlinePopSide === '' ? 'active' : ''}" data-iside="">全部</button>
           <button class="sect-pill ${this.inlinePopSide === 'p' ? 'active' : ''}" data-iside="p">前缀</button>
           <button class="sect-pill ${this.inlinePopSide === 's' ? 'active' : ''}" data-iside="s">后缀</button>
+        </div>
+      ` : '';
+      const attrHtml = !isCat
+        && (this.inlinePopSection === '' || this.inlinePopSection === 'normal')
+        && armourAttrs.length > 1 ? `
+        <div class="row-flex" id="nx-ipop-attrs" style="margin-top:6px;flex-wrap:wrap;" title="参照 poe2db 的防具属性分类；仅筛选基础分区词缀，点击后自动切到基础分区">
+          <span class="muted">防具属性</span>
+          <button class="sect-pill ${this.inlinePopAttr === '' ? 'active' : ''}" data-iattr="">全部</button>
+          ${armourAttrs.map((a) => `<button class="sect-pill ${this.inlinePopAttr === a.id ? 'active' : ''}" data-iattr="${escHtml(a.id)}">${escHtml(a.label)}</button>`).join('')}
         </div>
       ` : '';
 
@@ -1002,6 +1019,7 @@
           <input class="input" id="nx-ipop-q" type="text" autocomplete="off" spellcheck="false" value="${escHtml(this.inlinePopQuery)}" placeholder="${isCat ? '搜索道具分类，如：单手近战 / 胸甲 / 法杖 / 戒指 / 珠宝...' : '搜索当前装备词条 (中/繁/英)，左键点 T阶填最小，右键填精确区间...'}" />
           ${sectHtml}
           ${sideHtml}
+          ${attrHtml}
         </div>
         <div class="ipop-body" id="nx-ipop-body"></div>
       `;
@@ -1033,8 +1051,8 @@
         const pill = e.target.closest('button[data-isect]');
         if (!pill) return;
         this.inlinePopSection = pill.getAttribute('data-isect');
-        pop.querySelectorAll('#nx-ipop-sects .sect-pill').forEach((p) => p.classList.toggle('active', p === pill));
-        this._renderInlinePopBody();
+        this.inlinePopAttr = '';
+        this._renderInlinePop();
       });
       pop.querySelector('#nx-ipop-sides')?.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-iside]');
@@ -1042,6 +1060,14 @@
         this.inlinePopSide = btn.getAttribute('data-iside') || '';
         pop.querySelectorAll('#nx-ipop-sides button').forEach((b) => b.classList.toggle('active', b === btn));
         this._renderInlinePopBody();
+      });
+      pop.querySelector('#nx-ipop-attrs')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-iattr]');
+        if (!btn) return;
+        this.inlinePopAttr = btn.getAttribute('data-iattr') || '';
+        if (this.inlinePopAttr && this.inlinePopSection !== 'normal') this.inlinePopSection = 'normal';
+        this._renderInlinePop();
+        this._positionInlinePop(this.inlinePopAnchor);
       });
     }
 
@@ -1078,8 +1104,12 @@
             const cat = btn.getAttribute('data-ipop-cat');
             this.selectedCategory = cat;
             this.selectedSection = '';
+            this.selectedBaseEn = '';
+            this.armourAttr = '';
             this.inlinePopSection = '';
+            this.inlinePopAttr = '';
             window.NexusMain.sendBridge('SET_CATEGORY', { category: cat });
+            window.NexusMain.sendBridge('SET_BASE_TYPE', { baseEn: '' });
             this.showToast(cat ? `已限定分类：${btn.textContent.trim()}` : '已取消分类限定');
             if (this.drawerOpen && this.activeTab === 'affix') this.renderTab();
             this.closeInlinePop();
@@ -1094,6 +1124,7 @@
         query: this.inlinePopQuery,
         baseEn: this.selectedBaseEn,
         sideFilter: this.inlinePopSection === 'base' ? '' : this.inlinePopSide,
+        armourAttr: this.inlinePopSection === 'normal' ? this.inlinePopAttr : '',
         limit: 80
       });
       bodyEl.innerHTML = this._renderAffixCardsHtml(affixes, { inlineMode: true });
@@ -1410,6 +1441,7 @@
       const item = entry.item;
       const baseEn = String(item.baseType || item.typeLine || '').trim();
       const category = i18n.getCategoryForBase(baseEn) || i18n.resolveCategoryByText(baseEn) || '';
+      const baseAttr = i18n.getArmourAttrForBase(baseEn, category) || '';
       const currentIds = new Set();
       const hashes = item.extended?.hashes;
       if (hashes && typeof hashes === 'object') {
@@ -1431,6 +1463,8 @@
         name: [item.name, item.typeLine].filter(Boolean).join(' '),
         baseEn,
         category,
+        baseAttr,
+        armourAttr: baseAttr,
         rarity: String(item.rarity || ''),
         side: 'all',
         query: '',
@@ -1450,6 +1484,9 @@
       if (!modal || !picker) return;
       const i18n = window.NexusI18nEngine;
       const side = picker.side || 'all';
+      const baseAttr = picker.baseAttr || '';
+      const attrFilter = picker.armourAttr || '';
+      const armourAttrs = i18n.getArmourAttrs(picker.category);
       let affixes = [];
       if (picker.category) {
         if (side === 'base') {
@@ -1460,8 +1497,10 @@
         } else {
           affixes = i18n.searchAffixes({
             category: picker.category, section: 'normal', baseEn: picker.baseEn,
-            query: picker.query, limit: 300, includeBase: true,
-            sideFilter: side === 'p' || side === 's' ? side : ''
+            query: picker.query, limit: 300,
+            includeBase: !attrFilter || !baseAttr || attrFilter === baseAttr,
+            sideFilter: side === 'p' || side === 's' ? side : '',
+            armourAttr: attrFilter
           });
         }
       }
@@ -1472,9 +1511,19 @@
         ['s', '后缀'],
         ['base', '基底 / 赋予技能']
       ].map(([id, label]) => `<button class="sort-chip ${side === id ? 'active' : ''}" data-item-affix-side="${id}">${label}</button>`).join('');
+      const attrButtons = [
+        ['', '全部'],
+        ...armourAttrs.map((a) => [a.id, a.label])
+      ].map(([id, label]) => `<button class="sort-chip ${attrFilter === id ? 'active' : ''}" data-item-affix-attr="${escHtml(id)}">${escHtml(label)}</button>`).join('');
+      const attrBar = side !== 'base' && armourAttrs.length > 1 ? `
+        <div class="row-flex" id="nx-item-affix-attr-bar" style="margin-top:5px;flex-wrap:wrap;" title="参照 poe2db 的防具属性分类；按普通词缀筛选">
+          <span class="muted">防具属性</span>${attrButtons}
+        </div>
+      ` : '';
+      const activeAttrLabel = attrFilter ? i18n.getArmourAttrLabel(attrFilter) : '';
       const emptyText = !picker.category
         ? '无法根据词库识别该物品的基底分类；请打开控制台「词条」页手动选择装备类别。'
-        : '当前筛选下没有匹配的词条，请切换侧别或减少关键词。';
+        : '当前筛选下没有匹配的词条，请切换侧别、属性或减少关键词。';
       const contents = affixes.length
         ? this._renderAffixCardsHtml(affixes, { currentIds: picker.currentIds })
         : `<div class="muted" style="padding:12px 4px;text-align:center;">${emptyText}</div>`;
@@ -1487,13 +1536,14 @@
           </div>
           <div class="muted item-affix-context">
             <strong style="color:#f1f5f9;">${escHtml(picker.name || '未命名物品')}</strong><br/>
-            基底：${escHtml(picker.baseEn || '未知')} · 分类：${escHtml(categoryLabel)}${picker.rarity ? ` · 稀有度：${escHtml(picker.rarity)}` : ''}<br/>
-            按该基底与装备分类列出可用词条；切换前缀／后缀即可筛选，标记「当前」的是该物品已有词条。
+            基底：${escHtml(picker.baseEn || '未知')} · 分类：${escHtml(categoryLabel)}${picker.rarity ? ` · 稀有度：${escHtml(picker.rarity)}` : ''}${baseAttr ? ` · 防具属性：${escHtml(i18n.getArmourAttrLabel(baseAttr))}` : ''}<br/>
+            按该基底、防具属性与装备分类列出可用词条；切换前缀／后缀即可筛选，标记「当前」的是该物品已有词条。
           </div>
           <div class="item-affix-tools">
             <input class="input" id="nx-item-affix-q" type="text" autocomplete="off" spellcheck="false" value="${escHtml(picker.query)}" placeholder="搜索可用词条，如：抗性 / 生命 / 赋予技能..." />
             <div class="row-flex" id="nx-item-affix-side-bar">${sideButtons}</div>
-            <div class="muted" id="nx-item-affix-count">显示 ${affixes.length} 条 · 点击 +添加 写入当前市集筛选</div>
+            ${attrBar}
+            <div class="muted" id="nx-item-affix-count">显示 ${affixes.length} 条${activeAttrLabel ? ` · 防具属性：${escHtml(activeAttrLabel)}` : ''} · 点击 +添加 写入当前市集筛选</div>
           </div>
           <div class="item-affix-scroll" id="nx-item-affix-list">${contents}</div>
         </div>
@@ -1514,6 +1564,12 @@
           this._renderItemAffixModal();
         });
       });
+      modal.querySelectorAll('button[data-item-affix-attr]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          picker.armourAttr = btn.getAttribute('data-item-affix-attr') || '';
+          this._renderItemAffixModal();
+        });
+      });
       this._bindAffixContainerEvents(modal.querySelector('#nx-item-affix-list'));
     }
 
@@ -1531,7 +1587,9 @@
     _renderAffixTab(body) {
       const i18n = window.NexusI18nEngine;
       const eqGroups = i18n.getEquipmentGroups();
-      const sections = i18n.getSectionsForCategory(this.selectedCategory, this.selectedBaseEn);
+      const armourAttrs = i18n.getArmourAttrs(this.selectedCategory);
+      if (this.armourAttr && !armourAttrs.some((a) => a.id === this.armourAttr)) this.armourAttr = '';
+      const sections = i18n.getSectionsForCategory(this.selectedCategory, this.selectedBaseEn, this.armourAttr);
       const bases = i18n.getBasesForCategory(this.selectedCategory);
 
       let activeEqLabel = '全部装备 (未限定部位)';
@@ -1684,6 +1742,17 @@
           <button class="sect-pill ${this.affixSide === 's' ? 'active' : ''}" data-affix-side="s">后缀</button>
         </div>
       ` : '';
+      const armourAttrHtml = (this.selectedSection === '' || this.selectedSection === 'normal') && armourAttrs.length > 1 ? `
+        <div class="row-flex" id="nx-armour-attr-bar" style="margin-top:6px;flex-wrap:wrap;" title="参照 poe2db 的防具属性分类；仅筛选基础分区词缀，点击后自动切到基础分区">
+          <span class="muted">防具属性</span>
+          <button class="sect-pill ${this.armourAttr === '' ? 'active' : ''}" data-armour-attr="">全部</button>
+          ${armourAttrs.map((a) => `
+            <button class="sect-pill ${this.armourAttr === a.id ? 'active' : ''}" data-armour-attr="${escHtml(a.id)}">
+              ${escHtml(a.label)} <span style="opacity:.7">(${a.count})</span>
+            </button>
+          `).join('')}
+        </div>
+      ` : '';
 
       body.innerHTML = `
         ${uniqueModsHtml}
@@ -1711,6 +1780,7 @@
           </div>
           <input class="input" id="nx-affix-q" autocomplete="off" spellcheck="false" value="${escHtml(this.affixQuery)}" placeholder="搜索当前装备词条（含基底 / 赋予技能），如: 火焰抗性 / 赋予技能 / 精魂..." />
           ${affixSideHtml}
+          ${armourAttrHtml}
           ${sectHtml}
         </div>
         <div id="nx-affix-list"></div>
@@ -1727,6 +1797,7 @@
         this.selectedCategory = '';
         this.selectedSection = '';
         this.selectedBaseEn = '';
+        this.armourAttr = '';
         this.affixSide = '';
         this.eqGridCollapsed = false;
         window.NexusMain.sendBridge('SET_CATEGORY', { category: '' });
@@ -1741,6 +1812,7 @@
           const sects = i18n.getSectionsForCategory(cat);
           this.selectedSection = sects.some((s) => s.id === 'normal') ? 'normal' : '';
           this.selectedBaseEn = '';
+          this.armourAttr = '';
           this.eqGridCollapsed = true;
           window.NexusMain.sendBridge('SET_CATEGORY', { category: cat });
           const totalPool = i18n.getCategoryAffixCount(cat);
@@ -1751,7 +1823,9 @@
 
       body.querySelector('#nx-base-sel')?.addEventListener('change', (e) => {
         this.selectedBaseEn = e.target.value;
-        const nextSections = i18n.getSectionsForCategory(this.selectedCategory, this.selectedBaseEn);
+        this.armourAttr = i18n.getArmourAttrForBase(this.selectedBaseEn, this.selectedCategory) || '';
+        if (this.armourAttr) this.selectedSection = 'normal';
+        const nextSections = i18n.getSectionsForCategory(this.selectedCategory, this.selectedBaseEn, this.armourAttr);
         if (this.selectedSection && !nextSections.some((s) => s.id === this.selectedSection)) {
           this.selectedSection = nextSections.some((s) => s.id === 'normal') ? 'normal' : '';
         }
@@ -1765,10 +1839,16 @@
         if (!pill) return;
         this.selectedSection = pill.getAttribute('data-sect');
         if (this.selectedSection === 'base') this.affixSide = '';
-        body.querySelectorAll('#nx-sect-bar .sect-pill').forEach((p) => p.classList.toggle('active', p === pill));
-        const sideBar = body.querySelector('#nx-affix-side-bar');
-        if (sideBar) sideBar.style.display = this.selectedSection === 'base' ? 'none' : '';
-        this._renderAffixListOnly(body);
+        this.armourAttr = '';
+        this.renderTab();
+      });
+
+      body.querySelector('#nx-armour-attr-bar')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-armour-attr]');
+        if (!btn) return;
+        this.armourAttr = btn.getAttribute('data-armour-attr') || '';
+        if (this.armourAttr && this.selectedSection !== 'normal') this.selectedSection = 'normal';
+        this.renderTab();
       });
 
       body.querySelector('#nx-affix-side-bar')?.addEventListener('click', (e) => {
@@ -2121,7 +2201,8 @@
         query: this.affixQuery,
         limit: 80,
         baseEn: this.selectedBaseEn,
-        sideFilter: this.selectedSection === 'base' ? '' : this.affixSide
+        sideFilter: this.selectedSection === 'base' ? '' : this.affixSide,
+        armourAttr: this.selectedSection === 'normal' ? this.armourAttr : ''
       });
       listEl.innerHTML = this._renderAffixCardsHtml(affixes);
       this._bindAffixContainerEvents(listEl);
@@ -2243,6 +2324,7 @@
             this.selectedCategory = u.equipCat;
             this.selectedSection = '';
             this.selectedBaseEn = u.base || '';
+            this.armourAttr = '';
           }
 
           if (doAuto) {

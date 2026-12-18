@@ -1,15 +1,15 @@
 {
-  "dataVersion": "2026.12.18.1",
-  "builtAt": "2026-12-18T02:13:21Z",
+  "dataVersion": "2026.12.18.2",
+  "builtAt": "2026-12-18T04:30:11Z",
   "source": "https://poe2db.tw/ + RePoE PoE2 base data",
   "files": {
     "poe2-names.json": {
-      "size": 109000,
-      "sha256": "4d5368dba352e342"
+      "size": 297189,
+      "sha256": "8a3f07b7267ac505"
     },
     "poe2-names-tw.json": {
-      "size": 128605,
-      "sha256": "43e9c65b8310fbdf"
+      "size": 146326,
+      "sha256": "def2eb472d15e823"
     },
     "poe2-stat-cn.json": {
       "size": 987679,
@@ -21,19 +21,19 @@
     },
     "poe2-classes.json": {
       "size": 72003,
-      "sha256": "6698673bad693a0ccd6efc0b2322f94179ccf1de67ded4d9af8dfb8a95b11cd7"
+      "sha256": "6698673bad693a0c"
     },
     "poe2-base-bank.json": {
-      "size": 208854,
-      "sha256": "6559c70d4d014233"
+      "size": 255270,
+      "sha256": "8c50f7b07a36c0e7"
     },
     "poe2tiers.json": {
-      "size": 27655,
-      "sha256": "14a68efcd6c3c534"
+      "size": 885425,
+      "sha256": "8d7c5f490dd7a044"
     },
     "poe2-pools.json": {
-      "size": 89481,
-      "sha256": "10700a9d3935c732"
+      "size": 124152,
+      "sha256": "3c68c196e9d7a6d9"
     },
     "zh-hant.json": {
       "size": 54225,

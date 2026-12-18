@@ -215,6 +215,17 @@
     }
   ];
 
+  const ARMOUR_ATTR_ORDER = ['str', 'dex', 'int', 'str_dex', 'str_int', 'dex_int', 'str_dex_int'];
+  const ARMOUR_ATTR_LABELS = {
+    str: { cn: '纯力', tw: '純力', en: 'Str' },
+    dex: { cn: '纯敏', tw: '純敏', en: 'Dex' },
+    int: { cn: '纯智', tw: '純智', en: 'Int' },
+    str_dex: { cn: '力敏', tw: '力敏', en: 'Str/Dex' },
+    str_int: { cn: '力智', tw: '力智', en: 'Str/Int' },
+    dex_int: { cn: '敏智', tw: '敏智', en: 'Dex/Int' },
+    str_dex_int: { cn: '力敏智', tw: '力敏智', en: 'Str/Dex/Int' }
+  };
+
   const TW_TERM_FIXES = [
     ['搜索', '搜尋'], ['设置', '設定'], ['默认', '預設'], ['筛选', '篩選'],
     ['保存', '儲存'], ['加载', '載入'], ['护甲', '護甲'], ['闪避', '閃避'],
@@ -297,6 +308,7 @@
       this.poolsData = { sect: [], pool: {} };
       this.baseBank = {};
       this.baseCategories = {};
+      this.baseAttrs = {};
       this.tiersData = {};
       this.s2tMap = {};
 
@@ -376,6 +388,7 @@
       this.poolsData = poolsData || { sect: [], pool: {} };
       this.baseBank = baseBank.cats || {};
       this.baseCategories = baseBank.baseCategories || {};
+      this.baseAttrs = baseBank.baseAttrs || {};
       this.tiersData = tiersData.ids || {};
       this.s2tMap = s2t.map || s2t.m || s2t || {};
       this.siteCnRaw = siteCn.m || siteCn || {};
@@ -914,6 +927,39 @@
       return '';
     }
 
+    getArmourAttrLabel(attrId) {
+      const label = ARMOUR_ATTR_LABELS[String(attrId || '').toLowerCase()];
+      if (!label) return String(attrId || '');
+      if (this.lang === 'en') return label.en;
+      return this.lang === 'zh-TW' ? label.tw : label.cn;
+    }
+
+    getArmourAttrs(catId) {
+      const maps = this.poolsData?.armourAttrs?.[String(catId || '').trim().toLowerCase()];
+      if (!maps) return [];
+      return ARMOUR_ATTR_ORDER
+        .filter((attr) => Array.isArray(maps[attr]?.normal) && maps[attr].normal.length > 0)
+        .map((attr) => ({
+          id: attr,
+          label: this.getArmourAttrLabel(attr),
+          count: maps[attr].normal.length
+        }));
+    }
+
+    getArmourAttrForBase(baseEn, category = '') {
+      const key = String(baseEn || '').trim().toLowerCase();
+      if (!key) return '';
+      const candidates = [
+        String(category || '').trim().toLowerCase(),
+        String(this.getCategoryForBase(baseEn) || '').trim().toLowerCase()
+      ].filter(Boolean);
+      for (const cid of candidates) {
+        const attr = this.baseAttrs?.[cid]?.[key] || '';
+        if (attr && Array.isArray(this.poolsData?.armourAttrs?.[cid]?.[attr]?.normal)) return attr;
+      }
+      return '';
+    }
+
     /**
      * Base/implicit modifiers available to a category or one exact base type.
      * Granted skills come from base-bank `skills`, which is built from
@@ -1013,12 +1059,15 @@
       })).filter((g) => g.items.length > 0);
     }
 
-    getSectionsForCategory(catId, baseEn = '') {
+    getSectionsForCategory(catId, baseEn = '', armourAttr = '') {
       if (!catId) return [];
       const ids = this._expandCategoryIds(catId);
       const isTw = this.lang === 'zh-TW';
       const isEn = this.lang === 'en';
       const sects = this.poolsData.sect || [];
+      const attrPool = armourAttr
+        ? this.poolsData?.armourAttrs?.[String(catId).trim().toLowerCase()]?.[armourAttr]
+        : null;
       const out = [];
       for (let i = 0; i < sects.length; i++) {
         const s = sects[i];
@@ -1029,12 +1078,20 @@
             for (let j = 0; j < arr.length; j++) seen.add(arr[j]);
           }
         }
-        if (seen.size > 0) {
+        let count = seen.size;
+        if (s.id === 'normal' && Array.isArray(attrPool?.normal)) {
+          const allowed = new Set(attrPool.normal);
+          count = 0;
+          for (const id of seen) {
+            if (allowed.has(id)) count++;
+          }
+        }
+        if (count > 0) {
           out.push({
             id: s.id,
             src: s.src || 'explicit',
             label: isEn ? s.en : (isTw ? this.toTraditional(s.label) : s.label),
-            count: seen.size
+            count
           });
         }
       }
@@ -1126,10 +1183,21 @@
       };
     }
 
-    searchAffixes({ category = '', section = '', query = '', limit = 60, sideFilter = '', baseEn = '', includeBase = false } = {}) {
+    searchAffixes({ category = '', section = '', query = '', limit = 60, sideFilter = '', baseEn = '', includeBase = false, armourAttr = '' } = {}) {
       const tokens = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
       const isTw = this.lang === 'zh-TW';
       const isEn = this.lang === 'en';
+      const rawCategory = String(category || '').trim().toLowerCase();
+      const attrPool = armourAttr && rawCategory
+        ? this.poolsData?.armourAttrs?.[rawCategory]?.[armourAttr]
+        : null;
+      // poe2db attribute pages are matched here for ordinary affixes (normal pool).
+      // The other pools (corrupted, essence, desecrated, ...) remain unfiltered.
+      const attrNormal = section === 'normal' && Array.isArray(attrPool?.normal)
+        ? new Set(attrPool.normal)
+        : null;
+      const useAttr = Boolean(attrNormal && attrNormal.size > 0);
+      const attrTierKey = useAttr ? `${rawCategory}|${armourAttr}` : '';
 
       const isSanctumCat = String(category || '').toLowerCase().startsWith('sanctum');
       const allowStatObj = (obj) => {
@@ -1149,8 +1217,9 @@
         candidates = [];
         const seen = new Set();
         for (const cid of ids) {
-          const bareList = this.poolsData.pool?.[cid]?.[section];
+          let bareList = this.poolsData.pool?.[cid]?.[section];
           if (!Array.isArray(bareList)) continue;
+          if (useAttr) bareList = bareList.filter((bare) => attrNormal.has(bare));
           for (let i = 0; i < bareList.length; i++) {
             const bare = bareList[i];
             const obj = this.statObjById.get(`${prefSrc}.${bare}`)
@@ -1213,7 +1282,9 @@
         if (sideFilter && sideFilter !== 'all' && itemSide !== sideFilter) continue;
         let rawTiers = null;
         if (tierRec && tierRec.lt && category) {
-          if (Array.isArray(tierRec.lt[category])) {
+          if (attrTierKey && Array.isArray(tierRec.lt[attrTierKey])) {
+            rawTiers = tierRec.lt[attrTierKey];
+          } else if (Array.isArray(tierRec.lt[category])) {
             rawTiers = tierRec.lt[category];
           } else {
             const expanded = this._expandCategoryIds(category);
